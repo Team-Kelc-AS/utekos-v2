@@ -7,13 +7,14 @@ export function TechDownViewerCard() {
   return (
     <section id="techdown-3d" aria-labelledby="techdown-3d-heading" className="my-10 grid scroll-mt-28 overflow-hidden rounded-2xl border border-white/20 bg-[#082421] text-[#f0eee9] sm:grid-cols-[2fr_3fr]">
       <div className="relative min-h-48 sm:min-h-80">
-        <Image src="/images/products/techdown_liten_in_hammock_915x1188.webp" alt="To personer i TechDown hviler i en hengekøye i skogen." fill sizes="(max-width: 639px) 92vw, 360px" className="m-0 object-cover object-center" />
+        <Image src="/images/kategorier/terrasse/terrasse_1600x900.webp" alt="Sitteplass ved bålpanna på terrassen." fill sizes="(max-width: 639px) 92vw, 360px" className="m-0 object-cover object-center" />
       </div>
       <div className="self-center p-5 sm:p-8">
         <h3 id="techdown-3d-heading" className="mt-0 text-2xl font-extrabold">Prøv TechDown™ Liten i 3D</h3>
-        <p>Se hvor langt plagget rekker i langform når du sitter i ro, eller prøv kortere rygglengde for mer bevegelsesfrihet på leirplassen.</p>
+        <p>Bruk langformen når du sitter ved bålpanna. Se hvordan du løfter nederdelen innvendig og fester den i parkasstilling før du går rundt på campingplassen eller inn i bobilen.</p>
         <p>Juster fra 80 til 152 cm, målt fra hettesømmen midt bak. Du kan også se hvordan sidesnoren trekker inn livet.</p>
         <div className="mt-4 flex flex-wrap gap-2">
+          <a className={link} href={viewer + '?guide=0'}>Slik bytter du modus</a>
           <a className={link} href={viewer + '?cm=152'}>Se langform</a>
           <a className={link} href={viewer + '?cm=103'}>Prøv parkas</a>
           <a className={link} href={viewer + '?view=waist'}>Se livssnoren</a>
