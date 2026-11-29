@@ -11,10 +11,10 @@ export function TechDownViewerCard() {
       </div>
       <div className="self-center p-5 sm:p-8">
         <h3 id="techdown-3d-heading" className="mt-0 text-2xl font-extrabold">Prøv TechDown™ Liten i 3D</h3>
-        <p>Bruk langformen når du sitter ved bålpanna. Se hvordan du løfter nederdelen innvendig og fester den i parkasstilling før du går rundt på campingplassen eller inn i bobilen.</p>
+        <p>Bruk langformen når du sitter ved bålpanna. Ta tak i hempene på modellen, løft nederdelen og stram snoren. Prøv parkaslengden til en tur over campingplassen eller inn i bobilen.</p>
         <p>Juster fra 80 til 152 cm, målt fra hettesømmen midt bak. Du kan også se hvordan sidesnoren trekker inn livet.</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <a className={link} href={viewer + '?guide=0'}>Slik bytter du modus</a>
+          <a className={link} href={viewer + '?guide=0'}>Bytt modus på modellen</a>
           <a className={link} href={viewer + '?cm=152'}>Se langform</a>
           <a className={link} href={viewer + '?cm=103'}>Prøv parkas</a>
           <a className={link} href={viewer + '?view=waist'}>Se livssnoren</a>
