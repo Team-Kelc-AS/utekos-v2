@@ -13,6 +13,14 @@ test('variant parameter changes on a product page are not a new page', () => {
   assert.equal(isVariantOnlyChange(`${base}?variant=1`, `${base}?variant=2&kjonn=unisex`), true)
 })
 
+test('a variant switch that drops ad parameters is not a new page', () => {
+  const landing = `${base}?farge=havdyp&storrelse=storre&utm_source=fb&utm_medium=Facebook_Mobile_Feed&audience=new_audience&fbclid=IwY2_Case&campaign_id=1&ad_id=2&media_type=image`
+  assert.equal(isVariantOnlyChange(landing, `${base}?farge=havdyp&storrelse=stor`), true)
+  assert.equal(isVariantOnlyChange(landing, `${base}?farge=havdyp&storrelse=stor&fbclid=OtherClick`), false)
+  assert.equal(isVariantOnlyChange(landing, `${base}?farge=havdyp&storrelse=stor&utm_source=ig`), false)
+  assert.equal(isVariantOnlyChange(landing, `${base}?farge=havdyp&storrelse=storre`), false)
+})
+
 test('other changes still start a new page view', () => {
   assert.equal(isVariantOnlyChange(base, base), false)
   assert.equal(isVariantOnlyChange(base, `${base}?fbclid=abc`), false)
