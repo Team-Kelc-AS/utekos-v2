@@ -217,14 +217,19 @@ export function isVariantOnlyChange(previousUrl: string, nextUrl: string): boole
   ) {
     return false
   }
+  // The variant selector rewrites the URL with only the variant keys, so the
+  // first switch after an ad click also drops utm_*, fbclid and similar keys.
+  // A variant change that drops keys is still the same page. Adding or
+  // changing a non-variant key (for example a new fbclid), or dropping keys
+  // without any variant change, is a new page view.
   const keys = new Set([...previous.searchParams.keys(), ...next.searchParams.keys()])
-  let changed = false
+  let variantChanged = false
   for (const key of keys) {
     const before = previous.searchParams.getAll(key).join('\u0000')
     const after = next.searchParams.getAll(key).join('\u0000')
     if (before === after) continue
-    if (!VARIANT_QUERY_KEYS.has(key)) return false
-    changed = true
+    if (VARIANT_QUERY_KEYS.has(key)) variantChanged = true
+    else if (next.searchParams.has(key)) return false
   }
-  return changed
+  return variantChanged
 }
