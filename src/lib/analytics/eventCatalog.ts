@@ -1441,8 +1441,6 @@ const eventCatalogBase = {
       googleRequired: ["item_list_id", "items"],
       meta: {
         eventName: "SelectItem",
-        productionDetail:
-          "Meta Pixel and CAPI map TechDown size-selector interactions to the standard CustomizeProduct event; other select_item surfaces remain SelectItem.",
         requiredParameters: ["currency", "value", "contents", "content_ids"],
       },
       microsoft: {

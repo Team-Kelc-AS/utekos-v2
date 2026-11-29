@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/Accordion";
 
 import { HelpCircle } from "lucide-react";
+import { slugifyVariantOption } from "@/lib/products/slugifyVariantOption";
 
 export interface FAQItem {
   question: string;
@@ -83,6 +84,7 @@ export function UtekosFAQ({
           {items.map((item, index) => (
             <AccordionItem
               key={item.question}
+              id={`faq-${slugifyVariantOption(item.question)}`}
               value={`item-${index + 1}`}
               variant="card"
               className="border-[#f0eee9]/15 bg-[#012622]/70 backdrop-blur-md hover:border-[#f0eee9]/30 data-[state=open]:border-[#b44701]/70 data-[state=open]:bg-[#01201d]/95 transition-all duration-300"

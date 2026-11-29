@@ -6,6 +6,7 @@ import {
 import { getVariantIntent, clearVariantIntent } from "./variant-selection";
 import { selectionKey } from "./selection-key";
 import { createJourneyReporter } from "./journey";
+import { slugifyVariantOption } from "@/lib/products/slugifyVariantOption";
 import {
   journeySectionSchema,
   sanitizeJourneyPath,
@@ -384,7 +385,11 @@ export function observeStorefront() {
       )
         continue;
       if (
-        element.matches('[data-slot="dialog-trigger"]') &&
+        // The product page opens the guide from a plain button with
+        // aria-haspopup="dialog" (OsCaravanSizeGuideDialog), not a dialog-trigger slot.
+        element.matches(
+          '[data-slot="dialog-trigger"], [aria-haspopup="dialog"]',
+        ) &&
         element.closest("[data-tracking-size-guide]") &&
         currentProduct()
       ) {
@@ -406,7 +411,13 @@ export function observeStorefront() {
       const item = element.closest(
         '[data-tracking-accordion-item], [data-slot="accordion-item"]',
       );
-      const id = item?.id || element.getAttribute("aria-controls");
+      // Prefer the item's own id. Base UI's generated aria-controls
+      // (base-ui-_r_2s_) changes between builds, so fall back to the title.
+      const controls = element.getAttribute("aria-controls");
+      const id =
+        item?.id ||
+        (controls && !controls.startsWith("base-ui-") ? controls : "") ||
+        slugifyVariantOption(element.textContent ?? "");
       if (!id) continue;
       const sequence = (openCounts.get(element) ?? 0) + 1;
       openCounts.set(element, sequence);

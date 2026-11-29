@@ -725,19 +725,6 @@
   }
 
   function metaEventNameForEntry(entry) {
-    var canonicalEvent = entry && entry.canonical_event
-    var customData = canonicalEvent && canonicalEvent.custom_data
-    var itemListId = customData && customData.item_list_id
-
-    if (
-      entry &&
-      entry.event === 'select_item' &&
-      (itemListId === 'techdown-size-selector' ||
-        itemListId === 'sticky-cta-catalog')
-    ) {
-      return 'CustomizeProduct'
-    }
-
     return entry ? EVENT_NAMES[entry.event] : null
   }
 
@@ -837,13 +824,7 @@
     data = eventData(entry.event, canonicalEvent)
     if (data === null) return
 
-    var command =
-      (
-        CUSTOM_EVENTS[entry.event] &&
-        metaEventName !== 'CustomizeProduct'
-      ) ?
-        'trackSingleCustom'
-      : 'trackSingle'
+    var command = CUSTOM_EVENTS[entry.event] ? 'trackSingleCustom' : 'trackSingle'
 
     w.fbq(command, PIXEL_ID, metaEventName, data, {
       eventID: entry.event_id
