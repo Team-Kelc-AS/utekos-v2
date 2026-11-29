@@ -14,6 +14,7 @@ import { UtekosFAQ } from "./UtekosFAQ";
 import { ProductMaterialGuide } from "@/components/knowledge/RelatedContent";
 import { Suspense } from "react";
 import { getProductPageContent } from "@/lib/products/content";
+import { slugifyVariantOption } from "@/lib/products/slugifyVariantOption";
 import styles from "./product.module.css";
 
 export function ProductDetails({
@@ -78,7 +79,11 @@ export function ProductDetails({
                       )}
                     </>;
                     return group.title ? (
-                      <AccordionItem key={i} value={`${section.id}-${i}`}>
+                      <AccordionItem
+                        key={i}
+                        id={`${section.id}-${slugifyVariantOption(group.title)}`}
+                        value={`${section.id}-${i}`}
+                      >
                         <AccordionTrigger headingLevel={3} typography="inherit">{group.title}</AccordionTrigger>
                         <AccordionContent keepMounted>{body}</AccordionContent>
                       </AccordionItem>

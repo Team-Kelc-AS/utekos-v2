@@ -34,7 +34,10 @@ async function buildHarness(environment) {
         createRoot(container).render(createElement(Accordion,null,
           createElement(AccordionItem,{id:'materialer',value:'materialer'},
             createElement(AccordionTrigger,null,'Materialer'),
-            createElement(AccordionContent,null,'Produktets materialer'))));
+            createElement(AccordionContent,null,'Produktets materialer')),
+          createElement(AccordionItem,{value:'funksjoner-0'},
+            createElement(AccordionTrigger,null,'YKK® Dual V-Zip™'),
+            createElement(AccordionContent,null,'Glidelås'))));
       }
       export function hydrateTrackingGate() {
         const container=document.createElement('div');container.id='hydrated-tracking-gate';document.body.append(container);
@@ -315,7 +318,8 @@ test('size guide dialog reports each opening without counting closing or other d
   await api.page.evaluate(() => {
     const wrapper = document.createElement('div');
     wrapper.setAttribute('data-tracking-size-guide', '');
-    wrapper.innerHTML = '<button id="size-guide" data-slot="dialog-trigger" aria-expanded="false">Størrelsesguide</button>';
+    // Same markup as OsCaravanSizeGuideDialog on the product page.
+    wrapper.innerHTML = '<button id="size-guide" type="button" data-slot="button" aria-haspopup="dialog" aria-expanded="false" data-track="OsCaravanSizeGuideOpen">Størrelsesguide</button>';
     document.querySelector('[data-tracking-product]').append(wrapper);
     document.getElementById('size-guide').onclick = event => {
       const trigger = event.currentTarget;
@@ -328,16 +332,31 @@ test('size guide dialog reports each opening without counting closing or other d
   await api.page.locator('#size-guide').click();
   await api.waitFor('size_guide_view', 2);
   await api.page.evaluate(() => {
-    const trigger = document.createElement('button');
-    trigger.setAttribute('data-slot', 'dialog-trigger');
-    trigger.setAttribute('aria-expanded', 'false');
-    document.body.append(trigger);
-    trigger.setAttribute('aria-expanded', 'true');
+    for (const attribute of [['data-slot', 'dialog-trigger'], ['aria-haspopup', 'dialog']]) {
+      const trigger = document.createElement('button');
+      trigger.setAttribute(attribute[0], attribute[1]);
+      trigger.setAttribute('aria-expanded', 'false');
+      document.body.append(trigger);
+      trigger.setAttribute('aria-expanded', 'true');
+    }
   });
   await api.page.waitForTimeout(100);
   assert.equal(api.events('size_guide_view').length, 2);
   assert.deepEqual(api.events('size_guide_view').map(event => event.custom_data.open_sequence), [1, 2]);
   assert.equal(api.events('interact_with_accordion').length, 0);
+});
+
+test('an accordion item without its own id reports a stable title-based accordion_id', async t => {
+  const api = await fixture(t);
+  await api.waitFor('view_item');
+  await api.page.evaluate(() => UtekosTrackingHarness.mountProductAccordion());
+  const trigger = api.page.getByRole('button', { name: 'YKK® Dual V-Zip™', exact: true });
+  await trigger.click();
+  await api.waitFor('interact_with_accordion');
+  assert.match(await trigger.getAttribute('aria-controls'), /^base-ui-/);
+  const [event] = api.events('interact_with_accordion');
+  assert.equal(event.custom_data.accordion_id, 'ykk-dual-v-zip');
+  assert.equal(event.custom_data.accordion_title, 'YKK® Dual V-Zip™');
 });
 
 for (const safariMode of [false, true]) test(`actual product Accordion reports each opening with commerce and identical Pixel identity (${safariMode ? 'WebKit' : 'Chromium'})`, async t => {
