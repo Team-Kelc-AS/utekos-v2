@@ -582,6 +582,17 @@ test('a variant switch on a product page keeps the page view and sends no new Pa
   assert.equal(second.previous_page_view_id, first.page_view_id);
 });
 
+test('a variant switch that drops ad parameters after an ad click keeps the page view', async t => {
+  const api = await fixture(t, 'https://utekos.no/produkter/test-product?storrelse=storre&utm_source=fb&utm_medium=Facebook_Mobile_Feed&audience=new_audience&campaign_id=1&ad_id=2');
+  await api.waitFor('page_view');
+  await api.page.evaluate(() => {
+    history.replaceState({}, '', '/produkter/test-product?storrelse=stor');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await api.page.waitForTimeout(1500);
+  assert.equal(api.events('page_view').length, 1, 'dropping ad parameters on a variant switch is not a new page');
+});
+
 test('Pixel sends a held event when its exact missing click cookie returns', async t => {
   const timestamp = Date.now() - 5000;
   const fbc = `fb.1.${timestamp}.RestoredClick`;
