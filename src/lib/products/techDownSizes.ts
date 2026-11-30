@@ -6,10 +6,16 @@ export const TECH_DOWN_SIZES = [
     id: 'liten',
     sizeCode: 'S',
     aliases: ['small', 's'],
-    heightGuide: '155–165 cm (evt. opptil 165 cm)',
+    heightGuide: '155–165 cm',
     fitGuidance: [
+      'Du er mellom 155–165 cm og ønsker en romslig passform.',
       'Du ligger i øvre sjiktet (mot 165 cm) og ønsker en mer kroppsnær passform.'
-    ]
+    ],
+    measurements: {
+      length: '152 cm',
+      chest: '54 cm',
+      armCenter: '78 cm'
+    }
   },
   {
     size: 'Middels',

@@ -69,7 +69,7 @@ export type UtekosTechDown = Omit<WithContext<ProductGroup>, 'hasVariant'> & {
  * - Storefront API 2026-10, country: NO: pris, kjøpbarhet, vekt og variantbilder.
  * - Judge.me offentlig produktwidget: 4,93 / 15 omtaler (alle 15 hentet).
  * - src/lib/products/content.ts: materialfordeling og glidelåser.
- * - src/lib/products/techDownSizes.ts: mål for Middels, Stor og Større.
+ * - src/lib/products/techDownSizes.ts: mål for Liten, Middels, Stor og Større.
  * - https://utekos.no/frakt-og-retur: frakt og retur, kontrollert samme dag.
  *
  * Til gjennomgang:
