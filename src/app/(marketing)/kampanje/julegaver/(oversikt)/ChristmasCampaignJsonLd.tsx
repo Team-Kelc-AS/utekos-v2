@@ -1,95 +1,55 @@
-import type { CollectionPage, ListItem, WithContext } from "schema-dts";
-import { cacheLife, cacheTag } from "next/cache";
-import { christmasCampaignPrices } from "../prices";
-export async function ChristmasCampaignJsonLd() {
-  "use cache";
-  cacheLife("max");
-  cacheTag("campaign-julegaver");
+import type { CollectionPage, WithContext } from "schema-dts";
+import { serializeJsonLd } from "@/lib/seo/JSON-LD/serializeJsonLd";
+import { absoluteUrl } from "@/lib/seo/site";
+import { SITE_WEBSITE_ID } from "@/lib/seo/siteIdentity";
+import type { GiftOffer } from "./_components/offers";
 
-  const baseUrl = "https://utekos.no";
+export const CAMPAIGN_TITLE = "Julegaver fra Utekos – gaven som blir med ut";
+export const CAMPAIGN_DESCRIPTION =
+  "Julegaver fra Utekos: TechDown™ og Comfyrobe™ med pris og lagerstatus. Gratis frakt fra 999 kr og gratis størrelsesbytte. Finn riktig størrelse og bestill.";
 
-  const products = [
-    {
-      position: 1,
-      name: "Utekos TechDown™",
-      url: `${baseUrl}/produkter/utekos-techdown`,
-      image: `${baseUrl}/images/campaigns/julegaver/techdown-1080.png`,
-      ...christmasCampaignPrices["utekos-techdown"],
-      description:
-        "Vår varmeste mest allsidige modell. Optimalisert etter erfaringer og tilbakemeldinger.",
-    },
-    {
-      position: 2,
-      name: "Utekos Mikrofiber",
-      url: `${baseUrl}/produkter/utekos-mikrofiber`,
-      image: `${baseUrl}/images/campaigns/julegaver/mikro-front-1080.png`,
-      ...christmasCampaignPrices["utekos-mikrofiber"],
-      description:
-        "Lettvekt møter varme og allsidighet. Gir deg følelsen av dun med ekstra fordeler.",
-    },
-    {
-      position: 3,
-      name: "Utekos Dun",
-      url: `${baseUrl}/produkter/utekos-dun`,
-      image: `${baseUrl}/images/campaigns/julegaver/dun-front-hvit-bakgrunn-1080.png`,
-      ...christmasCampaignPrices["utekos-dun"],
-      description: "Klassisk dun-kvalitet for de kaldeste dagene.",
-    },
-    {
-      position: 4,
-      name: "Utekos Comfyrobe",
-      url: `${baseUrl}/produkter/comfyrobe`,
-      image: `${baseUrl}/images/campaigns/julegaver/comfy-front-u-bakgrunn-1080.png`,
-      ...christmasCampaignPrices.comfyrobe,
-      description: "Den ultimate skifteroben. Vindtett, vanntett og foret.",
-    },
-  ];
-
-  const itemListElement: ListItem[] = products.map((product) => ({
-    "@type": "ListItem",
-    position: product.position,
-    url: product.url,
-    item: {
-      "@type": "Product",
-      name: product.name,
-      description: product.description,
-      image: product.image,
-      url: product.url,
-      offers: {
-        "@type": "Offer",
-        price: product.price,
-        priceCurrency: "NOK",
-        ...(product.originalPrice && {
-          priceSpecification: {
-            "@type": "UnitPriceSpecification",
-            priceType: "https://schema.org/ListPrice",
-            price: product.originalPrice,
-            priceCurrency: "NOK",
-          },
-        }),
-        url: product.url,
-      },
-    },
-  }));
-
+/**
+ * Describes the campaign as a collection page. The list points to each
+ * product page, which carries its own Product, Offer and review markup, so
+ * different products are never merged into one product, price or rating.
+ */
+export function ChristmasCampaignJsonLd({ offers }: { offers: GiftOffer[] | null }) {
+  const listed = (offers ?? []).filter((offer) => offer.purchasable);
   const jsonLd: WithContext<CollectionPage> = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: "Julegavetips | Utekos",
-    description: "Gi bort funksjonell varme | Julegavetips fra Utekos.",
-    url: `${baseUrl}/kampanje/julegaver`,
-    mainEntity: {
-      "@type": "ItemList",
-      itemListElement: itemListElement,
+    "@id": `${absoluteUrl("/kampanje/julegaver")}#webpage`,
+    name: CAMPAIGN_TITLE,
+    description: CAMPAIGN_DESCRIPTION,
+    url: absoluteUrl("/kampanje/julegaver"),
+    inLanguage: "nb-NO",
+    isPartOf: { "@id": SITE_WEBSITE_ID },
+    breadcrumb: {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Forsiden", item: absoluteUrl("/") },
+        { "@type": "ListItem", position: 2, name: "Julegaver", item: absoluteUrl("/kampanje/julegaver") },
+      ],
     },
+    ...(listed.length > 0 && {
+      mainEntity: {
+        "@type": "ItemList",
+        name: "Julegaver fra Utekos",
+        numberOfItems: listed.length,
+        itemListElement: listed.map((offer, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: offer.title,
+          url: absoluteUrl(offer.href),
+        })),
+      },
+    }),
   };
 
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-      }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
     />
   );
 }
