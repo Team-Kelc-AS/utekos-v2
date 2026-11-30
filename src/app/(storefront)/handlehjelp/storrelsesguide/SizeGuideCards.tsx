@@ -63,7 +63,7 @@ export const measurementSectionClasses =
 
 export function SizeGuideGrid({ children }: { children: ReactNode }) {
   return (
-    <div className="my-8 grid items-stretch gap-5 sm:grid-cols-2 lg:has-[>:nth-child(3)]:grid-cols-3">
+    <div className="my-8 grid items-stretch gap-5 sm:grid-cols-2 lg:has-[>:nth-child(3):last-child]:grid-cols-3">
       {children}
     </div>
   );
