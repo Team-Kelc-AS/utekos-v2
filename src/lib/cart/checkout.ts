@@ -14,6 +14,10 @@ import { resolveTrackingAuthorization } from "@/lib/consent/resolveTrackingAutho
 import { extractBrowserIds } from "@/lib/analytics/pageViewClientContext";
 import { extractFbclidFromFbc } from "@/lib/analytics/extractFbclidFromFbc";
 import type { CampaignAttribution } from "@/lib/analytics/campaignAttribution";
+import {
+  readUtmTouchFromCookieHeader,
+  utmTouchToShopifyAttributes,
+} from "@/lib/analytics/utmTouch";
 import { shopifyFetch } from "@/lib/shopify/client";
 import type { Cart } from "./types";
 import { CartError } from "./error";
@@ -158,6 +162,7 @@ export function checkoutAttributes(
     ...(!snapshot.user_data || Object.keys(snapshot.user_data).length === 0
       ? [{ key: 'utekos_customer_user_data_v1', value: '' }] : []),
     ...(!event ? [{ key: BEGIN_CHECKOUT_EVENT_ATTRIBUTE, value: "" }] : []),
+    ...utmTouchToShopifyAttributes(readUtmTouchFromCookieHeader(cookieHeader), consent),
     ...checkoutProductContextToShopifyAttributes(cart.commerce?.items ?? []),
     ...(event?.checkout_method
       ? [{ key: "utekos_checkout_method", value: event.checkout_method }]

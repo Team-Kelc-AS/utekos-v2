@@ -330,6 +330,54 @@ test('preview/local gateway rejects requests before fetch and the proxy writes n
   }
 })
 
+test('document proxy stores the newsletter UTM touch first-party in preview and production', () => {
+  const saved = { ...process.env }
+  const newsletter = 'https://utekos.no/?utm_campaign=%F0%9F%9A%90+MedlemsNytt+%E2%80%93++Desember+2026&utm_source=NBCC+Haugaland+og+Sunnhordland+%E2%80%93+MedlemsNytt&utm_medium=email&discount=NBCC128'
+  const browser = { accept: 'text/html', 'user-agent': 'Mozilla/5.0 Fixture browser' }
+  try {
+    process.env.NEXT_PUBLIC_TRACKING_ENABLED = 'true'
+    for (const environment of ['preview', 'production']) {
+      process.env.NEXT_PUBLIC_VERCEL_ENV = environment
+      process.env.VERCEL_ENV = environment
+      const response = proxy(new NextRequest(newsletter, { headers: browser }))
+      const header = response.headers.getSetCookie().find(value => value.startsWith('utekos_utm_v1='))
+      assert.ok(header, environment)
+      assert.match(header, /HttpOnly/i)
+      assert.match(header, /Max-Age=7776000/i)
+      assert.match(header, /SameSite=lax/i)
+      assert.equal(header.includes('NBCC128'), false)
+      assert.equal(response.headers.get('cdn-cache-control'), 'no-store')
+      if (environment === 'preview') assert.equal(response.headers.getSetCookie().length, 1)
+      const stored = response.cookies.get('utekos_utm_v1')?.value
+      // The browser returns exactly the encoded Set-Cookie value.
+      const returning = new NextRequest('https://utekos.no/api/cart/checkout', {
+        headers: { cookie: header.split(';', 1)[0] },
+      })
+      assert.equal(returning.cookies.get('utekos_utm_v1')?.value, stored)
+      assert.equal(new URLSearchParams(stored).get('utm_campaign'), '🚐 MedlemsNytt –  Desember 2026')
+      assert.equal(new URLSearchParams(stored).get('utm_source'), 'NBCC Haugaland og Sunnhordland – MedlemsNytt')
+
+      const internal = proxy(new NextRequest('https://utekos.no/produkter', {
+        headers: { ...browser, cookie: header.split(';', 1)[0] },
+      }))
+      assert.equal(internal.headers.getSetCookie().some(value => value.startsWith('utekos_utm_v1=')), false)
+      const paidClick = proxy(new NextRequest('https://utekos.no/?fbclid=fixture-click', {
+        headers: { ...browser, cookie: header.split(';', 1)[0] },
+      }))
+      assert.match(paidClick.headers.getSetCookie().find(value => value.startsWith('utekos_utm_v1=')) ?? '', /Max-Age=0/i)
+      const crawler = proxy(new NextRequest(newsletter, { headers: { accept: 'text/html', 'user-agent': 'Googlebot/2.1' } }))
+      assert.deepEqual(crawler.headers.getSetCookie(), [])
+      const prefetch = proxy(new NextRequest(newsletter, { headers: { ...browser, 'next-router-prefetch': '1' } }))
+      assert.deepEqual(prefetch.headers.getSetCookie(), [])
+    }
+  } finally {
+    for (const key of ['NEXT_PUBLIC_TRACKING_ENABLED', 'NEXT_PUBLIC_VERCEL_ENV', 'VERCEL_ENV']) {
+      if (saved[key] === undefined) delete process.env[key]
+      else process.env[key] = saved[key]
+    }
+  }
+})
+
 test('production document proxy captures genuine URL click once and retains browser IDs on return', () => {
   const saved = { ...process.env }
   try {
