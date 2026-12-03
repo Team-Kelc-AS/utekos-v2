@@ -24,7 +24,7 @@ function body(name, analytics = 'granted') {
   }));
 }
 
-test('a campaign touch adds one campaign_funnel step with only the step and campaign label', async () => {
+test('a campaign touch adds one partner funnel step with only the source and campaign labels', async () => {
   const subject = harness();
   const touch = new URLSearchParams({ utm_source: 'NBCC', utm_medium: 'email', utm_campaign: '🚐 MedlemsNytt –  Desember 2026' }).toString();
   const request = new Request('https://utekos.no/api/events/add-to-cart', { headers: {
@@ -35,15 +35,14 @@ test('a campaign touch adds one campaign_funnel step with only the step and camp
   subject.scheduleVercelCommerceEvent('/api/events/add-to-cart', 200, body('add_to_cart'), request);
   subject.scheduleVercelCommerceEvent('/api/events/add-to-cart', 202, body('add_to_cart', 'denied'), request);
   for (const callback of subject.callbacks) await callback();
-  assert.deepEqual(subject.tracked.map(call => call[0]), ['add_to_cart', 'campaign_funnel', 'begin_checkout', 'campaign_funnel']);
-  const funnel = subject.tracked.filter(call => call[0] === 'campaign_funnel');
-  assert.deepEqual(funnel.map(call => JSON.parse(JSON.stringify(call[1]))), [
-    { step: 'add_to_cart', utm_campaign: '🚐 MedlemsNytt –  Desember 2026' },
-    { step: 'begin_checkout', utm_campaign: '🚐 MedlemsNytt –  Desember 2026' },
-  ]);
+  assert.deepEqual(subject.tracked.map(call => call[0]), ['add_to_cart', 'campaign_add_to_cart', 'begin_checkout', 'campaign_begin_checkout']);
+  const funnel = subject.tracked.filter(call => call[0].startsWith('campaign_'));
+  for (const call of funnel) {
+    assert.deepEqual(JSON.parse(JSON.stringify(call[1])), { utm_source: 'NBCC', utm_campaign: '🚐 MedlemsNytt –  Desember 2026' });
+  }
   for (const call of subject.tracked) {
     assert.equal(call[2].headers.cookie, undefined);
-    assert.equal(JSON.stringify(call).includes('NBCC'), false);
+    assert.equal(JSON.stringify(call).includes('email'), false);
   }
 });
 

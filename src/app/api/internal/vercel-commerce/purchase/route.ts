@@ -2,19 +2,20 @@ import { track } from '@vercel/analytics/server'
 import { verifyVercelOidcToken } from '@vercel/oidc'
 import { z } from 'zod'
 import { isTrackingOrigin, productionTrackingEnabled } from '@/lib/tracking/environment'
-import { utmValue } from '@/lib/analytics/utmTouch'
+import { CAMPAIGN_FUNNEL_EVENTS, campaignFunnelProperties, utmValue } from '@/lib/analytics/utmTouch'
 
 const AUDIENCE = 'https://utekos.no/api/internal/vercel-commerce/purchase'
 const SOURCE_PROJECT_ID = 'prj_EHFI28tMUlIQsNguxjcKHPlLAlFE'
 const SOURCE_OWNER_ID = 'team_0B8gWWIxT2hGVIJnK8CwanAi'
-// A 200-character UTF-8 campaign label can use up to 800 bytes.
+// Two 200-character UTF-8 labels can use up to 1,600 bytes.
 const MAX_BODY_BYTES = 2048
 
 const purchaseProjectionSchema = z.strictObject({
   event_id: z.uuid(),
   currency: z.string().regex(/^[A-Z]{3}$/),
   value: z.number().finite().nonnegative(),
-  // The order's first-party utm_campaign attribute, read by the backend.
+  // The order's first-party UTM attributes, read by the backend.
+  utm_source: z.string().refine(value => utmValue(value) === value).optional(),
   utm_campaign: z.string().refine(value => utmValue(value) === value).optional()
 })
 
@@ -74,9 +75,10 @@ export async function POST(request: Request): Promise<Response> {
     currency: parsed.data.currency,
     value: parsed.data.value
   }, options)
-  if (parsed.data.utm_campaign) {
+  const campaign = campaignFunnelProperties(parsed.data)
+  if (campaign) {
     try {
-      await track('campaign_funnel', { step: 'purchase', utm_campaign: parsed.data.utm_campaign }, options)
+      await track(CAMPAIGN_FUNNEL_EVENTS.purchase, campaign, options)
     } catch {
       console.error('vercel_campaign_funnel_projection_failed', { event: 'purchase' })
     }
