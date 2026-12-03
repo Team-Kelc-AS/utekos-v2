@@ -13,7 +13,8 @@ import {
   previewTrackingEnabled,
 } from "@/lib/tracking/environment";
 import { telemetryRewriteUrl } from "@/lib/tracking/telemetryRoutes";
-import { isWebCrawler } from "@/lib/tracking/webCrawler";
+import { isPassiveWebCrawler, isWebCrawler } from "@/lib/tracking/webCrawler";
+import { discountQueryRedirect } from "@/lib/cart/discountLink";
 
 function noStore<T extends NextResponse>(response: T): T {
   response.headers.set("Cache-Control", "private, no-store, max-age=0");
@@ -51,6 +52,14 @@ export function proxy(request: NextRequest) {
         "x-nextjs-action-not-found": "1",
       },
     }));
+  }
+
+  // `?discount=CODE` links (partner newsletters) apply the code through the
+  // existing discount route. Passive crawlers keep the page; shopping and
+  // user-delegated agents get the same cart behavior as visitors.
+  if (isDocumentNavigation(request) && !isPassiveWebCrawler(request.headers.get('user-agent'))) {
+    const discountRedirect = discountQueryRedirect(new URL(request.url));
+    if (discountRedirect) return noStore(NextResponse.redirect(discountRedirect, 307));
   }
 
   if (!isDocumentNavigation(request) || isWebCrawler(request.headers.get('user-agent'))) return NextResponse.next();

@@ -330,9 +330,39 @@ test('preview/local gateway rejects requests before fetch and the proxy writes n
   }
 })
 
+test('document proxy forwards ?discount= links to the discount route before any tracking cookie', () => {
+  const saved = { ...process.env }
+  const link = 'https://utekos.no/?utm_campaign=%F0%9F%9A%90+MedlemsNytt+%E2%80%93++Desember+2026&utm_source=NBCC+Haugaland+og+Sunnhordland+%E2%80%93+MedlemsNytt&utm_medium=email&fbclid=Exact_Click-1&discount=NBCC128'
+  const browser = { accept: 'text/html', 'user-agent': 'Mozilla/5.0 Fixture browser' }
+  try {
+    process.env.NEXT_PUBLIC_TRACKING_ENABLED = 'true'
+    for (const environment of ['preview', 'production']) {
+      process.env.NEXT_PUBLIC_VERCEL_ENV = environment
+      process.env.VERCEL_ENV = environment
+      const response = proxy(new NextRequest(link, { headers: browser }))
+      assert.equal(response.status, 307)
+      const location = new URL(response.headers.get('location') ?? '')
+      assert.equal(location.pathname, '/discount/NBCC128')
+      assert.equal(location.searchParams.get('redirect'), link.slice('https://utekos.no'.length).replace('&discount=NBCC128', ''))
+      assert.deepEqual(response.headers.getSetCookie(), [])
+      assert.equal(response.headers.get('cdn-cache-control'), 'no-store')
+      for (const headers of [{ ...browser, 'next-router-prefetch': '1' }, { ...browser, rsc: '1' }, { accept: 'text/html', 'user-agent': 'Googlebot/2.1' }, { accept: 'text/html', 'user-agent': 'facebookexternalhit/1.1' }]) {
+        assert.equal(proxy(new NextRequest(link, { headers })).headers.get('location'), null)
+      }
+      assert.equal(proxy(new NextRequest(link, { headers: { accept: 'text/html', 'user-agent': 'Storebot-Google/1.0' } })).status, 307)
+    }
+  } finally {
+    for (const key of ['NEXT_PUBLIC_TRACKING_ENABLED', 'NEXT_PUBLIC_VERCEL_ENV', 'VERCEL_ENV']) {
+      if (saved[key] === undefined) delete process.env[key]
+      else process.env[key] = saved[key]
+    }
+  }
+})
+
 test('document proxy stores the newsletter UTM touch first-party in preview and production', () => {
   const saved = { ...process.env }
-  const newsletter = 'https://utekos.no/?utm_campaign=%F0%9F%9A%90+MedlemsNytt+%E2%80%93++Desember+2026&utm_source=NBCC+Haugaland+og+Sunnhordland+%E2%80%93+MedlemsNytt&utm_medium=email&discount=NBCC128'
+  // The landing page after the discount route has already removed the code.
+  const newsletter = 'https://utekos.no/?utm_campaign=%F0%9F%9A%90+MedlemsNytt+%E2%80%93++Desember+2026&utm_source=NBCC+Haugaland+og+Sunnhordland+%E2%80%93+MedlemsNytt&utm_medium=email'
   const browser = { accept: 'text/html', 'user-agent': 'Mozilla/5.0 Fixture browser' }
   try {
     process.env.NEXT_PUBLIC_TRACKING_ENABLED = 'true'
