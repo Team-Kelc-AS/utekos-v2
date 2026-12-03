@@ -445,6 +445,26 @@ test('Klarna reads attribution and correlation from the owned server-side cart',
   assert.equal(JSON.stringify(result).includes('secret-fixture'), false);
 });
 
+test('Klarna forwards the UTM touch persisted on the owned cart', async () => {
+  const cart = makeCart([makeLine(1, '800')]);
+  const touch = new URLSearchParams({ utm_source: 'NBCC', utm_medium: 'email', utm_campaign: '🚐 MedlemsNytt –  Desember 2026' }).toString();
+  const read = async () => {
+    const attributes = checkoutHarness().checkoutAttributes(
+      cart, beginEvent(cart), undefined, undefined, undefined, `utekos_utm_v1=${encodeURIComponent(touch)}`,
+    );
+    const klarna = loadTypeScript('lib/klarna/attribution.ts', { mocks: {
+      '@/lib/validation/zodMini': require('zod/mini'),
+      './server': { KlarnaBridgeError: CartError },
+      '@/lib/shopify/client': { shopifyFetch: async () => ({ cart: { id: fullId, attributes } }) },
+    } });
+    return klarna.readKlarnaOrderAttribution(fullId);
+  };
+  const granted = await read();
+  assert.deepEqual(JSON.parse(JSON.stringify(granted.utm)), {
+    utm_source: 'NBCC', utm_medium: 'email', utm_campaign: '🚐 MedlemsNytt –  Desember 2026',
+  });
+});
+
 for (const analytics of ['granted', 'denied']) {
   for (const marketing of ['granted', 'denied']) {
     for (const preferences of ['granted', 'denied']) {
