@@ -3,6 +3,9 @@ import { applyCookieKeeperUserIdCookie } from "@/lib/analytics/server/stapeCooki
 import { captureProxyMetaCookies } from "@/lib/analytics/server/captureProxyMetaCookies";
 import { applyProxyMetaCookies } from "@/lib/analytics/server/applyProxyMetaCookies";
 import { applyMetaIdentityBackupCookie } from "@/lib/analytics/server/metaIdentityBackupCookie";
+import { applyUtmTouchCookie } from "@/lib/analytics/server/utmTouchCookie";
+import { UTM_TOUCH_COOKIE, resolveUtmTouchCookieChange } from "@/lib/analytics/utmTouch";
+import { resolveTrackingAuthorization } from "@/lib/consent/resolveTrackingAuthorization";
 import { isDocumentNavigation } from "@/lib/tracking/documentRequest";
 import {
   isTrackingOrigin,
@@ -50,7 +53,20 @@ export function proxy(request: NextRequest) {
     }));
   }
 
-  if (!enabled || !isDocumentNavigation(request) || isWebCrawler(request.headers.get('user-agent'))) return NextResponse.next();
+  if (!isDocumentNavigation(request) || isWebCrawler(request.headers.get('user-agent'))) return NextResponse.next();
+
+  // First-party campaign attribution is not provider tracking: preview keeps
+  // it so order attributes can be verified before production.
+  const utmTouch = resolveUtmTouchCookieChange(
+    request.nextUrl,
+    request.cookies.get(UTM_TOUCH_COOKIE)?.value,
+    resolveTrackingAuthorization(),
+  );
+  if (!enabled) {
+    return utmTouch
+      ? noStore(applyUtmTouchCookie(NextResponse.next(), request, utmTouch))
+      : NextResponse.next();
+  }
 
   const metaCookies = captureProxyMetaCookies(request);
   const response = NextResponse.next({
@@ -64,8 +80,12 @@ export function proxy(request: NextRequest) {
     request,
   );
   // Preview never writes the production-wide Stape master cookie.
-  return noStore(previewTrackingEnabled() ? withMetaCookies :
-    applyCookieKeeperUserIdCookie(withMetaCookies, request));
+  return noStore(applyUtmTouchCookie(
+    previewTrackingEnabled() ? withMetaCookies :
+      applyCookieKeeperUserIdCookie(withMetaCookies, request),
+    request,
+    utmTouch,
+  ));
 }
 
 export const config = {
