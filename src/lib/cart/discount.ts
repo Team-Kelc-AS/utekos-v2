@@ -3,6 +3,7 @@ import "server-only";
 import { CartError } from "./error";
 import { cartIdentity } from "./identity";
 import { cartRequest } from "./graphql";
+import { validDiscountCode } from "./discountLink";
 
 type DiscountCart = {
   id: string;
@@ -15,10 +16,8 @@ export function isRetiredDiscountCode(value: string): boolean {
 }
 
 export function discountCode(value: string): string {
-  const code = value.trim();
-  if (!code || code.length > 255 || /[\x00-\x1f\x7f/\\]/u.test(code)) {
-    throw new CartError("Ugyldig rabattkode.", 400);
-  }
+  const code = validDiscountCode(value);
+  if (!code) throw new CartError("Ugyldig rabattkode.", 400);
   return code;
 }
 
