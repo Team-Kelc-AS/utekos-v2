@@ -58,3 +58,18 @@ test('purchase route rejects missing or invalid identity, invalid body and disab
   assert.equal((await disabled.POST(request())).status, 403);
   assert.equal(disabled.checks.length, 0);
 });
+
+test('a paid order with a first-party campaign label adds one campaign_funnel purchase step', async () => {
+  const subject = harness();
+  const campaign = '🚐 MedlemsNytt –  Desember 2026';
+  const result = await subject.POST(request({ event_id: EVENT_ID, currency: 'NOK', value: 845, utm_campaign: campaign }));
+  assert.equal(result.status, 202);
+  assert.deepEqual(subject.tracked.map(call => call[0]), ['purchase', 'campaign_funnel']);
+  assert.deepEqual(JSON.parse(JSON.stringify(subject.tracked[0][1])), { currency: 'NOK', value: 845 });
+  assert.deepEqual(JSON.parse(JSON.stringify(subject.tracked[1][1])), { step: 'purchase', utm_campaign: campaign });
+  for (const invalid of ['medlem@example.test', ' padded ', '', 'x'.repeat(201)]) {
+    const rejected = harness();
+    assert.equal((await rejected.POST(request({ event_id: EVENT_ID, currency: 'NOK', value: 845, utm_campaign: invalid }))).status, 400);
+    assert.equal(rejected.tracked.length, 0);
+  }
+});
