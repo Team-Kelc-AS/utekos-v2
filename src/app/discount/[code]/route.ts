@@ -52,18 +52,12 @@ export async function GET(
     });
     return response;
   } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof CartError
-            ? error.message
-            : "Rabattkoden kunne ikke legges til. Prøv igjen.",
-      },
-      {
-        status: error instanceof CartError ? error.status : 502,
-        headers: privateHeaders,
-      },
-    );
+    // A shared link is a page navigation: land on the page even when the code
+    // cannot be applied, so the buyer can still enter it in the cart.
+    console.warn("discount_link_not_applied", {
+      status: error instanceof CartError ? error.status : 502,
+    });
+    return destination(request);
   }
 }
 

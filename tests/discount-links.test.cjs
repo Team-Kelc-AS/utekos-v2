@@ -125,3 +125,43 @@ test('Google shopping and user-delegated agents retain normal discount cart beha
   assert.equal(response.cookies.get('utekos_cart').value,id);
  }
 });
+
+const NEWSLETTER = 'https://utekos.no/?utm_campaign=%F0%9F%9A%90+MedlemsNytt+%E2%80%93++Desember+2026&utm_source=NBCC+Haugaland+og+Sunnhordland+%E2%80%93+MedlemsNytt&utm_medium=email&discount=NBCC128';
+
+test('?discount= links are forwarded to the discount route with exact attribution', () => {
+  const { discountQueryRedirect } = loadTypeScript('lib/cart/discountLink.ts');
+  const target = discountQueryRedirect(new URL(NEWSLETTER));
+  assert.equal(target.pathname, '/discount/NBCC128');
+  assert.equal(target.searchParams.get('redirect'), '/?utm_campaign=%F0%9F%9A%90+MedlemsNytt+%E2%80%93++Desember+2026&utm_source=NBCC+Haugaland+og+Sunnhordland+%E2%80%93+MedlemsNytt&utm_medium=email');
+  const clicked = discountQueryRedirect(new URL('https://utekos.no/produkter/comfyrobe?fbclid=IwZXh0bgNhZW0BMABhZGlk_Exact-Click&discount=NBCC128&farge=fjellnatt'));
+  assert.equal(clicked.searchParams.get('redirect'), '/produkter/comfyrobe?fbclid=IwZXh0bgNhZW0BMABhZGlk_Exact-Click&farge=fjellnatt');
+  const several = discountQueryRedirect(new URL('https://utekos.no/?discount=NBCC128%2COTHER'));
+  assert.equal(several.pathname, '/discount/NBCC128');
+  assert.equal(several.searchParams.get('redirect'), '/?discount=OTHER');
+  for (const url of ['https://utekos.no/', 'https://utekos.no/?utm_source=x', 'https://utekos.no/?discount=', 'https://utekos.no/?discount=a%2Fb', 'https://utekos.no/discount/NBCC128?discount=NBCC128']) {
+    assert.equal(discountQueryRedirect(new URL(url)), null, url);
+  }
+});
+
+test('the forwarded link lands on the original page with its exact query and no discount loop', () => {
+  const { discountQueryRedirect } = loadTypeScript('lib/cart/discountLink.ts');
+  const { api } = harness([]);
+  const landing = api.discountDestination(discountQueryRedirect(new URL(NEWSLETTER)).href);
+  assert.equal(landing.href, NEWSLETTER.replace('&discount=NBCC128', ''));
+  assert.equal(discountQueryRedirect(landing), null);
+});
+
+test('a discount link that Shopify rejects still lands on the page without a cart cookie', async () => {
+  for (const reply of [new Error('Lost response'), { cartCreate: { cart: null, userErrors: [{ message: 'private provider detail' }] } }]) {
+    const h = harness([reply], 'app/discount/[code]/route.ts');
+    const response = await h.api.GET(new NextRequest('https://utekos.no/discount/NBCC128?redirect=%2F%3Futm_source%3Dfixture'), { params: Promise.resolve({ code: 'NBCC128' }) });
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get('location'), 'https://utekos.no/?utm_source=fixture');
+    assert.equal(response.headers.get('set-cookie'), null);
+    assert.equal(await response.text(), '');
+  }
+  const invalid = harness([], 'app/discount/[code]/route.ts');
+  const response = await invalid.api.GET(new NextRequest('https://utekos.no/discount/x?redirect=%2Fprodukter'), { params: Promise.resolve({ code: ' ' }) });
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), 'https://utekos.no/produkter');
+});

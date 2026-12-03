@@ -14,6 +14,10 @@ Gjelder nyhetsbrev, partnerlenker og andre lenker med `utm_*`. Første bruk: NBC
 
 Samtykke løses i dag av operatørpolicyen (`resolveTrackingAuthorization`). Koden krever likevel statistikk- eller markedsføringsformål og rydder hvis det mangler.
 
+## Rabattkode i lenken
+
+`?discount=KODE` på en vanlig side (slik partnerens MailMojo-lenke er laget) sendes av `src/proxy.ts` videre til `/discount/KODE?redirect=<samme side uten koden>`. Den ruten legger koden på Storefront-handlekurven og sender besøkende tilbake til siden. Alle andre parametre, også `fbclid` og UTM, beholder nøyaktig opprinnelig koding, så attribusjonen settes på landingssiden som før. Gjelder bare ekte dokumentnavigasjoner; passive crawlere og prefetch får siden uendret. Flere kommaseparerte koder legges på én per navigasjon. Kan koden ikke legges på (Shopify-feil, ugyldig kode), lander besøkende likevel på siden. Shopify avgjør om koden gjelder: NBCC128 krever minst 900 kr og gjelder utvalgte produkter. En handlekurv med gyldig rabattkode bruker vanlig Shopify-kasse i stedet for Klarna Express (eksisterende regel).
+
 ## Lese trakten for en samarbeidspartner
 
 Partneren identifiseres av `utm_source` og den enkelte utsendelsen av `utm_campaign`, slik partnerens MailMojo-lenke er merket. Kontroller kilden i første lenke fra en ny utsendelse; endrer partneren nyhetsbrevnavnet, endres kilden. For NBCC Haugaland og Sunnhordland er kilden `NBCC Haugaland og Sunnhordland – MedlemsNytt` og desember-utsendelsen `🚐 MedlemsNytt –  Desember 2026` (to mellomrom fra `++` i lenken). Bruk `startswith(…, 'NBCC')` for alle NBCC-utsendelser; legg til `utm_campaign eq '…'` for én utsendelse.
@@ -31,5 +35,4 @@ Partneren identifiseres av `utm_source` og den enkelte utsendelsen av `utm_campa
 
 - **Comfyrobe-permalenken** skriver fortsatt UTM fra sin egen URL og leser ikke cookien.
 - **Publiseringsrekkefølge:** v2 må ta imot nye felt i kjøpsruten (`utm_source`, `utm_campaign`) før backend sender dem (ruten avviser ukjente felt). Backend stripper ukjente felt i Klarna-ruten, så v2 kan sende `utm` før backend bruker det.
-- **`?discount=` på vanlige sider** legges ikke på handlekurven. Bare `/discount/<kode>` gjør det. NBCC-lenken bruker `/?discount=NBCC128`, så medlemmene må taste koden selv.
 - Preview setter cookien og cart attributes for verifisering, men sender ikke Web Analytics-hendelser.
