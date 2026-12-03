@@ -97,6 +97,26 @@ export function readUtmTouchFromAttributes(
   return readUtmTouch(params)
 }
 
+// Web Analytics allows two custom properties per event on Pro, so the funnel
+// step is the event name and the properties identify partner and mailing.
+export const CAMPAIGN_FUNNEL_EVENTS = {
+  add_to_cart: 'campaign_add_to_cart',
+  begin_checkout: 'campaign_begin_checkout',
+  purchase: 'campaign_purchase'
+} as const
+
+export function campaignFunnelProperties(
+  touch: Pick<UtmTouch, 'utm_source' | 'utm_campaign'> | undefined
+): { utm_source?: string; utm_campaign?: string } | undefined {
+  const source = utmValue(touch?.utm_source)
+  const campaign = utmValue(touch?.utm_campaign)
+  if (!source && !campaign) return undefined
+  return {
+    ...(source ? { utm_source: source } : {}),
+    ...(campaign ? { utm_campaign: campaign } : {})
+  }
+}
+
 export function permitsUtmAttribution(
   consent: Pick<ConsentSnapshot, 'analytics' | 'marketing'>
 ): boolean {

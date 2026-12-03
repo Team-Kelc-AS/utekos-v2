@@ -8,7 +8,7 @@ Lokal implementasjon 28. oktober 2026. Dette er en ekstra visning i Vercel-prosj
 | `begin_checkout` | Backend svarer 202 for ny canonical hendelse fra `/api/events/begin-checkout`, med `consent.analytics=granted` | `utekos-headless` |
 | `purchase` | Backend lagrer en ny, verifisert Shopify `orders/paid`-hendelse eller en ny kanonisk avstemmingshendelse, med `consent.analytics=granted`; backend sender en OIDC-signert overføring til v2 | `utekos-headless` |
 
-Bare `currency` og `value` sendes som custom properties. Har besøket en førsteparts UTM-touch, sendes i tillegg `campaign_funnel` med `step` og `utm_campaign`; se [campaign-utm-attribution.md](campaign-utm-attribution.md). Kundeidentitet, ordre-ID, handlekurv-ID, produktene og hele canonical payloaden sendes ikke til Vercel. `event_id` brukes i den interne kjøpskvitteringen, men sendes ikke som Vercel-property. En backend-duplikat (200) lager ikke ny Vercel-hendelse. Kjøpsruten godtar bare produksjonstoken fra backend-prosjektet `prj_EHFI28tMUlIQsNguxjcKHPlLAlFE` i team `team_0B8gWWIxT2hGVIJnK8CwanAi`.
+Bare `currency` og `value` sendes som custom properties. Har besøket en førsteparts UTM-touch, sendes i tillegg `campaign_add_to_cart`, `campaign_begin_checkout` eller `campaign_purchase` med `utm_source` og `utm_campaign`; se [campaign-utm-attribution.md](campaign-utm-attribution.md). Kundeidentitet, ordre-ID, handlekurv-ID, produktene og hele canonical payloaden sendes ikke til Vercel. `event_id` brukes i den interne kjøpskvitteringen, men sendes ikke som Vercel-property. En backend-duplikat (200) lager ikke ny Vercel-hendelse. Kjøpsruten godtar bare produksjonstoken fra backend-prosjektet `prj_EHFI28tMUlIQsNguxjcKHPlLAlFE` i team `team_0B8gWWIxT2hGVIJnK8CwanAi`.
 
 ## Før publisering
 
