@@ -87,6 +87,16 @@ export function readUtmTouchFromCookieHeader(cookieHeader: string | null | undef
   return undefined
 }
 
+export function readUtmTouchFromAttributes(
+  attributes: ReadonlyArray<{ key: string; value: string }>
+): UtmTouch | undefined {
+  const params = new URLSearchParams()
+  for (const { key, value } of attributes) {
+    if ((UTM_PARAMETERS as readonly string[]).includes(key) && value) params.set(key, value)
+  }
+  return readUtmTouch(params)
+}
+
 export function permitsUtmAttribution(
   consent: Pick<ConsentSnapshot, 'analytics' | 'marketing'>
 ): boolean {
