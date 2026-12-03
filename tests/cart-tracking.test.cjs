@@ -246,6 +246,38 @@ test('Shopify snapshot uses exact ID, operator policy and only verified Facebook
   assert.equal(new Map(api.checkoutAttributes(cart, null).map(attribute => [attribute.key, attribute.value])).get('utekos_begin_checkout_event_id'), '');
 });
 
+test('checkout copies the first-party UTM touch to Shopify order attributes and clears it without a purpose', () => {
+  const cart = makeCart([makeLine(1, '800')]);
+  const event = beginEvent(cart);
+  const touch = new URLSearchParams({
+    utm_source: 'NBCC Haugaland og Sunnhordland – MedlemsNytt',
+    utm_medium: 'email',
+    utm_campaign: '🚐 MedlemsNytt –  Desember 2026',
+  }).toString();
+  const cookieHeader = `_fbp=fb.1.1.fixture; utekos_utm_v1=${encodeURIComponent(touch)}`;
+  const attributes = new Map(checkoutHarness().checkoutAttributes(
+    cart, event, undefined, undefined, undefined, cookieHeader,
+  ).map(attribute => [attribute.key, attribute.value]));
+  assert.equal(attributes.get('utm_source'), 'NBCC Haugaland og Sunnhordland – MedlemsNytt');
+  assert.equal(attributes.get('utm_medium'), 'email');
+  assert.equal(attributes.get('utm_campaign'), '🚐 MedlemsNytt –  Desember 2026');
+  assert.equal(attributes.get('utm_content'), '');
+  assert.equal(attributes.get('utm_term'), '');
+
+  const withoutTouch = new Map(checkoutHarness().checkoutAttributes(cart, event)
+    .map(attribute => [attribute.key, attribute.value]));
+  assert.equal(withoutTouch.get('utm_campaign'), '');
+
+  const noPurpose = checkoutHarness(undefined, {
+    analytics: 'denied', marketing: 'denied', preferences: 'denied', source: 'cookiebot', version: '1',
+  });
+  const cleared = new Map(noPurpose.checkoutAttributes(cart, null, undefined, undefined, undefined, cookieHeader)
+    .map(attribute => [attribute.key, attribute.value]));
+  for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+    assert.equal(cleared.get(key), '');
+  }
+});
+
 test('checkout without a browser event refreshes one observed Meta cookie pair', () => {
   const api = checkoutHarness();
   const cart = makeCart([makeLine(1, '800')]);

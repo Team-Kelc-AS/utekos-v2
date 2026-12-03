@@ -2,6 +2,7 @@ import 'server-only'
 
 import { track } from '@vercel/analytics/server'
 import { after } from 'next/server'
+import { readUtmTouchFromCookieHeader } from '@/lib/analytics/utmTouch'
 
 const commerceEvents = {
   '/api/events/add-to-cart': 'add_to_cart',
@@ -53,18 +54,27 @@ export function scheduleVercelCommerceEvent(
   const event = acceptedVercelCommerceEvent(operation, status, body)
   if (!event) return
 
+  // Analytics consent was verified above. Only the campaign label leaves the
+  // first-party touch; source, medium and the cookie itself stay on the server.
+  const campaign = readUtmTouchFromCookieHeader(request.headers.get('cookie'))?.utm_campaign
+  const headers = {
+    'user-agent': request.headers.get('user-agent') ?? undefined,
+    'x-forwarded-for': clientIpAddress
+  }
+
   try {
     after(async () => {
       try {
         // Only the two allowed commerce properties leave the canonical payload.
-        await track(event.name, event.data, {
-          headers: {
-            'user-agent': request.headers.get('user-agent') ?? undefined,
-            'x-forwarded-for': clientIpAddress
-          }
-        })
+        await track(event.name, event.data, { headers })
       } catch {
         console.error('vercel_commerce_event_projection_failed', { event: event.name })
+      }
+      if (!campaign) return
+      try {
+        await track('campaign_funnel', { step: event.name, utm_campaign: campaign }, { headers })
+      } catch {
+        console.error('vercel_campaign_funnel_projection_failed', { event: event.name })
       }
     })
   } catch {

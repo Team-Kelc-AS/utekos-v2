@@ -24,6 +24,29 @@ function body(name, analytics = 'granted') {
   }));
 }
 
+test('a campaign touch adds one campaign_funnel step with only the step and campaign label', async () => {
+  const subject = harness();
+  const touch = new URLSearchParams({ utm_source: 'NBCC', utm_medium: 'email', utm_campaign: '🚐 MedlemsNytt –  Desember 2026' }).toString();
+  const request = new Request('https://utekos.no/api/events/add-to-cart', { headers: {
+    'user-agent': 'Fixture browser', cookie: `private=session; utekos_utm_v1=${encodeURIComponent(touch)}`,
+  } });
+  subject.scheduleVercelCommerceEvent('/api/events/add-to-cart', 202, body('add_to_cart'), request, '192.0.2.10');
+  subject.scheduleVercelCommerceEvent('/api/events/begin-checkout', 202, body('begin_checkout'), request, '192.0.2.10');
+  subject.scheduleVercelCommerceEvent('/api/events/add-to-cart', 200, body('add_to_cart'), request);
+  subject.scheduleVercelCommerceEvent('/api/events/add-to-cart', 202, body('add_to_cart', 'denied'), request);
+  for (const callback of subject.callbacks) await callback();
+  assert.deepEqual(subject.tracked.map(call => call[0]), ['add_to_cart', 'campaign_funnel', 'begin_checkout', 'campaign_funnel']);
+  const funnel = subject.tracked.filter(call => call[0] === 'campaign_funnel');
+  assert.deepEqual(funnel.map(call => JSON.parse(JSON.stringify(call[1]))), [
+    { step: 'add_to_cart', utm_campaign: '🚐 MedlemsNytt –  Desember 2026' },
+    { step: 'begin_checkout', utm_campaign: '🚐 MedlemsNytt –  Desember 2026' },
+  ]);
+  for (const call of subject.tracked) {
+    assert.equal(call[2].headers.cookie, undefined);
+    assert.equal(JSON.stringify(call).includes('NBCC'), false);
+  }
+});
+
 test('accepted add_to_cart and begin_checkout create only consented, minimal Vercel events', async () => {
   const subject = harness();
   const request = new Request('https://utekos.no/api/events/add-to-cart', { headers: {
