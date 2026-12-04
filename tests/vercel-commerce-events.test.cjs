@@ -35,11 +35,20 @@ test('a campaign touch adds one partner funnel step with only the source and cam
   subject.scheduleVercelCommerceEvent('/api/events/add-to-cart', 200, body('add_to_cart'), request);
   subject.scheduleVercelCommerceEvent('/api/events/add-to-cart', 202, body('add_to_cart', 'denied'), request);
   for (const callback of subject.callbacks) await callback();
-  assert.deepEqual(subject.tracked.map(call => call[0]), ['add_to_cart', 'campaign_add_to_cart', 'begin_checkout', 'campaign_begin_checkout']);
+  assert.deepEqual(subject.tracked.map(call => call[0]), ['add_to_cart', 'campaign_add_to_cart', 'campaign_first_add_to_cart', 'begin_checkout', 'campaign_begin_checkout', 'campaign_first_begin_checkout']);
   const funnel = subject.tracked.filter(call => call[0].startsWith('campaign_'));
   for (const call of funnel) {
     assert.deepEqual(JSON.parse(JSON.stringify(call[1])), { utm_source: 'NBCC', utm_campaign: '🚐 MedlemsNytt –  Desember 2026' });
   }
+  // First and last way in are reported separately when they differ.
+  const both = harness();
+  const cookie = new URLSearchParams({ f_utm_source: 'NBCC', f_utm_campaign: 'Desember', f_at: '2026-12-01T10:00:00.000Z', l_utm_source: 'fb', l_utm_campaign: '1202', l_at: '2026-12-03T10:00:00.000Z' }).toString();
+  both.scheduleVercelCommerceEvent('/api/events/add-to-cart', 202, body('add_to_cart'), new Request('https://utekos.no/api/events/add-to-cart', { headers: { cookie: `utekos_utm_v2=${encodeURIComponent(cookie)}` } }));
+  for (const callback of both.callbacks) await callback();
+  assert.deepEqual(both.tracked.slice(1).map(call => [call[0], JSON.parse(JSON.stringify(call[1]))]), [
+    ['campaign_add_to_cart', { utm_source: 'fb', utm_campaign: '1202' }],
+    ['campaign_first_add_to_cart', { utm_source: 'NBCC', utm_campaign: 'Desember' }],
+  ]);
   for (const call of subject.tracked) {
     assert.equal(call[2].headers.cookie, undefined);
     assert.equal(JSON.stringify(call).includes('email'), false);

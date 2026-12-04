@@ -131,6 +131,7 @@ export async function POST(request: NextRequest) {
       campaign?.data,
       parsed.data.buyNowSize ? "comfyrobe_buy_now" : undefined,
       request.headers.get("cookie") ?? "",
+      cart.attributes,
     );
     let klarnaSession = null;
     if (parsed.data.method === 'shopify') {

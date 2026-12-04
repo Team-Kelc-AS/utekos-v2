@@ -66,6 +66,12 @@ test('a paid order with first-party UTM labels adds one campaign_purchase step',
   const result = await subject.POST(request({ event_id: EVENT_ID, currency: 'NOK', value: 845, utm_source: source, utm_campaign: campaign }));
   assert.equal(result.status, 202);
   assert.deepEqual(subject.tracked.map(call => call[0]), ['purchase', 'campaign_purchase']);
+  const firstAndLast = harness();
+  assert.equal((await firstAndLast.POST(request({ event_id: EVENT_ID, currency: 'NOK', value: 845, utm_source: 'fb', utm_campaign: '1202', first_utm_source: source, first_utm_campaign: campaign }))).status, 202);
+  assert.deepEqual(firstAndLast.tracked.slice(1).map(call => [call[0], JSON.parse(JSON.stringify(call[1]))]), [
+    ['campaign_purchase', { utm_source: 'fb', utm_campaign: '1202' }],
+    ['campaign_first_purchase', { utm_source: source, utm_campaign: campaign }],
+  ]);
   assert.deepEqual(JSON.parse(JSON.stringify(subject.tracked[0][1])), { currency: 'NOK', value: 845 });
   assert.deepEqual(JSON.parse(JSON.stringify(subject.tracked[1][1])), { utm_source: source, utm_campaign: campaign });
   // The live backend still sends only utm_campaign until it is upgraded.

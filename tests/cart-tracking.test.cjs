@@ -263,6 +263,16 @@ test('checkout copies the first-party UTM touch to Shopify order attributes and 
   assert.equal(attributes.get('utm_campaign'), '🚐 MedlemsNytt –  Desember 2026');
   assert.equal(attributes.get('utm_content'), '');
   assert.equal(attributes.get('utm_term'), '');
+  assert.equal(attributes.get('first_utm_source'), 'NBCC Haugaland og Sunnhordland – MedlemsNytt');
+
+  // With the cart's current attributes known, an order without campaigns gets
+  // no empty UTM rows, and only keys the cart already holds are cleared.
+  const quiet = checkoutHarness().checkoutAttributes(cart, event, undefined, undefined, undefined, '', [{ key: '_fbp', value: 'x' }]);
+  assert.equal(quiet.some(attribute => /utm/.test(attribute.key)), false);
+  const stale = new Map(checkoutHarness().checkoutAttributes(cart, event, undefined, undefined, undefined, '', [{ key: 'first_utm_source', value: 'old' }])
+    .map(attribute => [attribute.key, attribute.value]));
+  assert.equal(stale.get('first_utm_source'), '');
+  assert.equal(stale.has('utm_source'), false);
 
   const withoutTouch = new Map(checkoutHarness().checkoutAttributes(cart, event)
     .map(attribute => [attribute.key, attribute.value]));
@@ -462,6 +472,7 @@ test('Klarna forwards the UTM touch persisted on the owned cart', async () => {
   const granted = await read();
   assert.deepEqual(JSON.parse(JSON.stringify(granted.utm)), {
     utm_source: 'NBCC', utm_medium: 'email', utm_campaign: '🚐 MedlemsNytt –  Desember 2026',
+    first_utm_source: 'NBCC', first_utm_medium: 'email', first_utm_campaign: '🚐 MedlemsNytt –  Desember 2026',
   });
 });
 

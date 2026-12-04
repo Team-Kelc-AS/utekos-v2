@@ -4,13 +4,15 @@ Gjelder nyhetsbrev, partnerlenker og andre lenker med `utm_*`. Første bruk: NBC
 
 ## Flyt
 
-1. `src/proxy.ts` leser `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` og `utm_term` på dokumentnavigasjoner fra ekte nettlesere (ikke crawlere eller prefetch). Siste merkede besøk lagres i den førsteparts, `HttpOnly` cookien `utekos_utm_v1` i 90 dager. Rabattkoder, klikk-ID-er og andre parametre lagres ikke. Verdier som er tomme, over 200 tegn, inneholder kontrolltegn eller `@` forkastes.
-2. Et nytt UTM-besøk erstatter det forrige. Et betalt klikk uten UTM (`fbclid`, `gclid` osv.) eller manglende statistikk-/markedsføringsformål sletter cookien. Interne sidevisninger beholder den.
-3. Når kassen forberedes (`/api/cart/checkout`, både Shopify-kasse og Klarna) skriver `checkoutAttributes()` alle fem nøklene som cart attributes. Manglende verdier skrives som tom streng, slik at en gammel etikett ikke blandes med den nye. Shopify viser dem under **Additional details** på ordren.
-4. Når tracking-backenden aksepterer en ny `add_to_cart` eller `begin_checkout` (202, statistikksamtykke), sender v2 i tillegg `campaign_add_to_cart` eller `campaign_begin_checkout` med `utm_source` (partner/nyhetsbrev) og `utm_campaign` (utsendelse). Steget ligger i hendelsesnavnet fordi Pro tillater to egenskaper per hendelse. Medium og cookien sendes ikke.
-5. Web Analytics-sidevisninger beholder nå validerte UTM-parametre i URL-en, slik at Vercels UTM-dimensjoner fylles. Alle andre parametre fjernes fortsatt. Speed Insights er uendret.
-6. Klarna Express: `readKlarnaOrderAttribution()` leser UTM-feltene fra handlekurven og sender dem som `utm` til backend, som skriver dem på ordren (`utekos-tracking-backend`, `buildKlarnaExpressOrderAttributes`). Ugyldige verdier forkastes; de stopper aldri betalingen.
-7. Kjøp: backend leser ordrens `utm_source` og `utm_campaign` (webhook `orders/paid` og avstemming) og sender dem med kjøpsprojeksjonen. `/api/internal/vercel-commerce/purchase` sender da `campaign_purchase`.
+Vi lagrer både **første** og **siste** vei inn. Ingen av dem erstatter den andre, og et besøk uten UTM (direkte, organisk, `srsltid` eller bare klikk-ID som `fbclid`/`gclid`) endrer ingenting. Klikk-ID-er lagres separat på ordren (`fbclid`, `_fbc`, `gclid` osv.).
+
+1. `src/proxy.ts` leser `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` og `utm_term` på dokumentnavigasjoner fra ekte nettlesere (ikke crawlere eller prefetch) og lagrer dem i den førsteparts, `HttpOnly` cookien `utekos_utm_v2` med tidspunkt. Første merkede besøk beholdes i 90 dager; hvert nytt merket besøk blir siste vei inn og fornyer cookien. Rabattkoder, klikk-ID-er og andre parametre lagres ikke. Verdier som er tomme, over 200 tegn, inneholder kontrolltegn eller `@` forkastes. Den tidligere cookien `utekos_utm_v1` (én touch, 3.–4. desember 2026) leses som både første og siste og flyttes over ved neste besøk.
+2. Manglende statistikk-/markedsføringsformål sletter begge cookiene. Er første vei inn eldre enn 90 dager, regnes siste vei inn også som første.
+3. Når kassen forberedes (`/api/cart/checkout`, både Shopify-kasse og Klarna) skrives cart attributes som Shopify viser under **Additional details**: siste vei inn som `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term` og `last_utm_at`; første vei inn som `first_utm_source` … `first_utm_term` og `first_utm_at`. Bare felt med verdi skrives. Et felt tømmes bare når handlekurven allerede har en verdi for det, så ordrer uten kampanje får ingen tomme linjer.
+4. Når tracking-backenden aksepterer en ny `add_to_cart` eller `begin_checkout` (202, statistikksamtykke), sender v2 `campaign_add_to_cart`/`campaign_begin_checkout` for siste vei inn og `campaign_first_add_to_cart`/`campaign_first_begin_checkout` for første, hver med `utm_source` og `utm_campaign`. Steg og rolle ligger i hendelsesnavnet fordi Pro tillater to egenskaper per hendelse.
+5. Web Analytics-sidevisninger beholder validerte UTM-parametre i URL-en, slik at Vercels UTM-dimensjoner fylles. Alle andre parametre fjernes fortsatt. Speed Insights er uendret.
+6. Klarna Express: `readKlarnaOrderAttribution()` leser alle UTM-feltene (første og siste) fra handlekurven og sender dem som `utm` til backend, som skriver dem på ordren. Ugyldige verdier forkastes; de stopper aldri betalingen.
+7. Kjøp: backend leser ordrens `utm_source`/`utm_campaign` og `first_utm_source`/`first_utm_campaign` og sender dem med kjøpsprojeksjonen. `/api/internal/vercel-commerce/purchase` sender da `campaign_purchase` og `campaign_first_purchase`.
 
 Samtykke løses i dag av operatørpolicyen (`resolveTrackingAuthorization`). Koden krever likevel statistikk- eller markedsføringsformål og rydder hvis det mangler.
 
@@ -27,12 +29,15 @@ Partneren identifiseres av `utm_source` og den enkelte utsendelsen av `utm_campa
 | Kom til nettsiden | sidevisninger, `visitors` | `startswith(utmSource, 'NBCC')` |
 | Lagt i handlekurv | hendelse | `eventName eq 'campaign_add_to_cart' and startswith(eventData/utm_source, 'NBCC')` |
 | Gått til kassen | hendelse | `eventName eq 'campaign_begin_checkout' and startswith(eventData/utm_source, 'NBCC')` |
-| Kjøp | hendelse, og Shopify som fasit | `eventName eq 'campaign_purchase' and …`; i Shopify ordre med `utm_source` som begynner med `NBCC` (Additional details) |
+| Kjøp | hendelse, og Shopify som fasit | `eventName eq 'campaign_purchase' and …`; i Shopify `utm_source` eller `first_utm_source` som begynner med `NBCC` (Additional details) |
+
+Hendelsene over gjelder siste vei inn. For første vei inn brukes `campaign_first_add_to_cart`, `campaign_first_begin_checkout` og `campaign_first_purchase` med samme filter. En kunde som kom via NBCC og senere via en annonse, telles på NBCC i første-vei-inn-trakten og på annonsen i siste-vei-inn-trakten.
 
 «Klikk» i e-posten måles av MailMojo hos partneren. Vi måler besøkende som faktisk kom fram med UTM-lenken; tallet er normalt lavere enn klikk (sikkerhetsskannere, gjentatte klikk, blokkerte skript). Shopify er fasit for kjøp. Web Analytics-tall er en projeksjon uten idempotensnøkkel og skal ikke brukes som autoritativ ordretelling (se [vercel-web-analytics-commerce.md](vercel-web-analytics-commerce.md)). Rabattkoden NBCC128 er en løpende medlemskode: kjøp med koden viser alle NBCC-medlemmers kjøp, også de som ikke klikket i e-posten.
 
 ## Begrensninger
 
 - **Comfyrobe-permalenken** skriver fortsatt UTM fra sin egen URL og leser ikke cookien.
-- **Publiseringsrekkefølge:** v2 må ta imot nye felt i kjøpsruten (`utm_source`, `utm_campaign`) før backend sender dem (ruten avviser ukjente felt). Backend stripper ukjente felt i Klarna-ruten, så v2 kan sende `utm` før backend bruker det.
+- **Publiseringsrekkefølge:** v2 må ta imot nye felt i kjøpsruten (`utm_*`, `first_utm_*`) før backend sender dem (ruten avviser ukjente felt).
+- **Bytte av nettleser** (f.eks. annonse i Facebook/Instagram-appens nettleser, kjøp i Safari) kan ikke kobles med førstepartsdata. Metas egen attribusjon (Pixel/CAPI med `fbp`, IP, nettleser og hashet e-post/telefon) dekker deler av dette i Ads Manager. Backend stripper ukjente felt i Klarna-ruten, så v2 kan sende `utm` før backend bruker det.
 - Preview setter cookien og cart attributes for verifisering, men sender ikke Web Analytics-hendelser.
