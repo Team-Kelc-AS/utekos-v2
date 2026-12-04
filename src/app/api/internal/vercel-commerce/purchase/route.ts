@@ -2,13 +2,13 @@ import { track } from '@vercel/analytics/server'
 import { verifyVercelOidcToken } from '@vercel/oidc'
 import { z } from 'zod'
 import { isTrackingOrigin, productionTrackingEnabled } from '@/lib/tracking/environment'
-import { CAMPAIGN_FUNNEL_EVENTS, campaignFunnelProperties, utmValue } from '@/lib/analytics/utmTouch'
+import { CAMPAIGN_FUNNEL_EVENTS, FIRST_TOUCH_FUNNEL_EVENTS, campaignFunnelProperties, utmValue } from '@/lib/analytics/utmTouch'
 
 const AUDIENCE = 'https://utekos.no/api/internal/vercel-commerce/purchase'
 const SOURCE_PROJECT_ID = 'prj_EHFI28tMUlIQsNguxjcKHPlLAlFE'
 const SOURCE_OWNER_ID = 'team_0B8gWWIxT2hGVIJnK8CwanAi'
-// Two 200-character UTF-8 labels can use up to 1,600 bytes.
-const MAX_BODY_BYTES = 2048
+// Four 200-character UTF-8 labels can use up to 3,200 bytes.
+const MAX_BODY_BYTES = 4096
 
 const purchaseProjectionSchema = z.strictObject({
   event_id: z.uuid(),
@@ -16,7 +16,9 @@ const purchaseProjectionSchema = z.strictObject({
   value: z.number().finite().nonnegative(),
   // The order's first-party UTM attributes, read by the backend.
   utm_source: z.string().refine(value => utmValue(value) === value).optional(),
-  utm_campaign: z.string().refine(value => utmValue(value) === value).optional()
+  utm_campaign: z.string().refine(value => utmValue(value) === value).optional(),
+  first_utm_source: z.string().refine(value => utmValue(value) === value).optional(),
+  first_utm_campaign: z.string().refine(value => utmValue(value) === value).optional()
 })
 
 function response(status: number, error: string) {
@@ -75,12 +77,22 @@ export async function POST(request: Request): Promise<Response> {
     currency: parsed.data.currency,
     value: parsed.data.value
   }, options)
-  const campaign = campaignFunnelProperties(parsed.data)
-  if (campaign) {
+  const steps = [
+    { name: CAMPAIGN_FUNNEL_EVENTS.purchase, data: campaignFunnelProperties(parsed.data) },
+    {
+      name: FIRST_TOUCH_FUNNEL_EVENTS.purchase,
+      data: campaignFunnelProperties({
+        utm_source: parsed.data.first_utm_source,
+        utm_campaign: parsed.data.first_utm_campaign
+      })
+    }
+  ]
+  for (const step of steps) {
+    if (!step.data) continue
     try {
-      await track(CAMPAIGN_FUNNEL_EVENTS.purchase, campaign, options)
+      await track(step.name, step.data, options)
     } catch {
-      console.error('vercel_campaign_funnel_projection_failed', { event: 'purchase' })
+      console.error('vercel_campaign_funnel_projection_failed', { event: step.name })
     }
   }
 

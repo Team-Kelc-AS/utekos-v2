@@ -370,7 +370,7 @@ test('document proxy stores the newsletter UTM touch first-party in preview and 
       process.env.NEXT_PUBLIC_VERCEL_ENV = environment
       process.env.VERCEL_ENV = environment
       const response = proxy(new NextRequest(newsletter, { headers: browser }))
-      const header = response.headers.getSetCookie().find(value => value.startsWith('utekos_utm_v1='))
+      const header = response.headers.getSetCookie().find(value => value.startsWith('utekos_utm_v2='))
       assert.ok(header, environment)
       assert.match(header, /HttpOnly/i)
       assert.match(header, /Max-Age=7776000/i)
@@ -378,23 +378,31 @@ test('document proxy stores the newsletter UTM touch first-party in preview and 
       assert.equal(header.includes('NBCC128'), false)
       assert.equal(response.headers.get('cdn-cache-control'), 'no-store')
       if (environment === 'preview') assert.equal(response.headers.getSetCookie().length, 1)
-      const stored = response.cookies.get('utekos_utm_v1')?.value
+      const stored = response.cookies.get('utekos_utm_v2')?.value
       // The browser returns exactly the encoded Set-Cookie value.
       const returning = new NextRequest('https://utekos.no/api/cart/checkout', {
         headers: { cookie: header.split(';', 1)[0] },
       })
-      assert.equal(returning.cookies.get('utekos_utm_v1')?.value, stored)
-      assert.equal(new URLSearchParams(stored).get('utm_campaign'), '🚐 MedlemsNytt –  Desember 2026')
-      assert.equal(new URLSearchParams(stored).get('utm_source'), 'NBCC Haugaland og Sunnhordland – MedlemsNytt')
+      assert.equal(returning.cookies.get('utekos_utm_v2')?.value, stored)
+      assert.equal(new URLSearchParams(stored).get('l_utm_campaign'), '🚐 MedlemsNytt –  Desember 2026')
+      assert.equal(new URLSearchParams(stored).get('f_utm_campaign'), '🚐 MedlemsNytt –  Desember 2026')
+      assert.equal(new URLSearchParams(stored).get('l_utm_source'), 'NBCC Haugaland og Sunnhordland – MedlemsNytt')
 
       const internal = proxy(new NextRequest('https://utekos.no/produkter', {
         headers: { ...browser, cookie: header.split(';', 1)[0] },
       }))
-      assert.equal(internal.headers.getSetCookie().some(value => value.startsWith('utekos_utm_v1=')), false)
+      assert.equal(internal.headers.getSetCookie().some(value => value.startsWith('utekos_utm_v2=')), false)
       const paidClick = proxy(new NextRequest('https://utekos.no/?fbclid=fixture-click', {
         headers: { ...browser, cookie: header.split(';', 1)[0] },
       }))
-      assert.match(paidClick.headers.getSetCookie().find(value => value.startsWith('utekos_utm_v1=')) ?? '', /Max-Age=0/i)
+      // A click-ID-only visit keeps both touches; the order carries the click ID separately.
+      assert.equal(paidClick.headers.getSetCookie().some(value => value.startsWith('utekos_utm_v2=')), false)
+      const laterAd = proxy(new NextRequest('https://utekos.no/?utm_source=fb&utm_medium=paid&utm_campaign=1202', {
+        headers: { ...browser, cookie: header.split(';', 1)[0] },
+      }))
+      const both = new URLSearchParams(laterAd.cookies.get('utekos_utm_v2')?.value)
+      assert.equal(both.get('f_utm_source'), 'NBCC Haugaland og Sunnhordland – MedlemsNytt')
+      assert.equal(both.get('l_utm_source'), 'fb')
       const crawler = proxy(new NextRequest(newsletter, { headers: { accept: 'text/html', 'user-agent': 'Googlebot/2.1' } }))
       assert.deepEqual(crawler.headers.getSetCookie(), [])
       const prefetch = proxy(new NextRequest(newsletter, { headers: { ...browser, 'next-router-prefetch': '1' } }))
