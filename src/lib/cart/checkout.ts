@@ -15,8 +15,8 @@ import { extractBrowserIds } from "@/lib/analytics/pageViewClientContext";
 import { extractFbclidFromFbc } from "@/lib/analytics/extractFbclidFromFbc";
 import type { CampaignAttribution } from "@/lib/analytics/campaignAttribution";
 import {
-  readUtmTouchFromCookieHeader,
-  utmTouchToShopifyAttributes,
+  readUtmTouchesFromCookieHeader,
+  utmTouchesToShopifyAttributes,
 } from "@/lib/analytics/utmTouch";
 import { shopifyFetch } from "@/lib/shopify/client";
 import type { Cart } from "./types";
@@ -98,6 +98,7 @@ export function checkoutAttributes(
   campaign?: CampaignAttribution,
   flow?: "comfyrobe_buy_now",
   cookieHeader = "",
+  existingAttributes?: ReadonlyArray<{ key: string; value: string }>,
 ) {
   const consent = resolveTrackingAuthorization();
   const requestBrowserIds = !event && consent.marketing === "granted"
@@ -162,7 +163,11 @@ export function checkoutAttributes(
     ...(!snapshot.user_data || Object.keys(snapshot.user_data).length === 0
       ? [{ key: 'utekos_customer_user_data_v1', value: '' }] : []),
     ...(!event ? [{ key: BEGIN_CHECKOUT_EVENT_ATTRIBUTE, value: "" }] : []),
-    ...utmTouchToShopifyAttributes(readUtmTouchFromCookieHeader(cookieHeader), consent),
+    ...utmTouchesToShopifyAttributes(
+      readUtmTouchesFromCookieHeader(cookieHeader),
+      consent,
+      existingAttributes,
+    ),
     ...checkoutProductContextToShopifyAttributes(cart.commerce?.items ?? []),
     ...(event?.checkout_method
       ? [{ key: "utekos_checkout_method", value: event.checkout_method }]
@@ -180,8 +185,9 @@ export async function persistCheckoutAttributes(
   campaign?: CampaignAttribution,
   flow?: "comfyrobe_buy_now",
   cookieHeader = "",
+  existingAttributes?: ReadonlyArray<{ key: string; value: string }>,
 ) {
-  const attributes = checkoutAttributes(cart, event, facebookLoginId, campaign, flow, cookieHeader);
+  const attributes = checkoutAttributes(cart, event, facebookLoginId, campaign, flow, cookieHeader, existingAttributes);
   const result = await shopifyFetch<
     {
       cartAttributesUpdate: {

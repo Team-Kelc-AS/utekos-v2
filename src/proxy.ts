@@ -4,7 +4,7 @@ import { captureProxyMetaCookies } from "@/lib/analytics/server/captureProxyMeta
 import { applyProxyMetaCookies } from "@/lib/analytics/server/applyProxyMetaCookies";
 import { applyMetaIdentityBackupCookie } from "@/lib/analytics/server/metaIdentityBackupCookie";
 import { applyUtmTouchCookie } from "@/lib/analytics/server/utmTouchCookie";
-import { UTM_TOUCH_COOKIE, resolveUtmTouchCookieChange } from "@/lib/analytics/utmTouch";
+import { LEGACY_UTM_TOUCH_COOKIE, UTM_TOUCH_COOKIE, resolveUtmTouchCookieChange } from "@/lib/analytics/utmTouch";
 import { resolveTrackingAuthorization } from "@/lib/consent/resolveTrackingAuthorization";
 import { isDocumentNavigation } from "@/lib/tracking/documentRequest";
 import {
@@ -68,7 +68,10 @@ export function proxy(request: NextRequest) {
   // it so order attributes can be verified before production.
   const utmTouch = resolveUtmTouchCookieChange(
     request.nextUrl,
-    request.cookies.get(UTM_TOUCH_COOKIE)?.value,
+    {
+      current: request.cookies.get(UTM_TOUCH_COOKIE)?.value,
+      legacy: request.cookies.get(LEGACY_UTM_TOUCH_COOKIE)?.value,
+    },
     resolveTrackingAuthorization(),
   );
   if (!enabled) {

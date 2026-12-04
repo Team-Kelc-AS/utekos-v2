@@ -29,7 +29,7 @@ export async function readCart(
   buyerIp?: string,
 ): Promise<RawCart | null> {
   const result = await cartRequest<{ cart: RawCart | null }>(
-    `query Cart($id: ID!) { cart(id: $id) { ${CART_FIELDS} } }`,
+    `query Cart($id: ID!) { cart(id: $id) { ${CART_FIELDS} attributes { key value } } }`,
     { id },
     buyerIp,
   );
