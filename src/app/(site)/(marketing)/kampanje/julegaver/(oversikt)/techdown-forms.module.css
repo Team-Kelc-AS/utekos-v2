@@ -1,5 +1,5 @@
 .section {
-  background: var(--gran-gradient);
+  background: var(--background);
   border-block-start: 1px solid #022e28;
   color: var(--foreground);
   padding: clamp(3rem, 7vw, 7rem) 1rem;
@@ -12,6 +12,7 @@
   align-items: center;
 }
 .kicker {
+  display: block;
   margin-bottom: .9rem;
   color: #cbc6b8;
   font-size: .75rem;
@@ -19,18 +20,10 @@
   font-weight: 650;
   text-transform: uppercase;
 }
-.copy h2 {
-  margin: 0;
-  font-size: clamp(2.75rem, 6vw, 5.25rem);
-  font-weight: 550;
-  line-height: 1;
-  letter-spacing: -.055em;
-}
 .intro {
   max-width: 37ch;
   margin-block: 1rem 1.75rem;
   color: var(--muted-foreground);
-  line-height: 1.55;
 }
 .choices {
   border: 0;
@@ -85,16 +78,12 @@
   gap: .75rem;
   margin: 0;
   padding: clamp(1rem, 2.5vw, 2rem);
-  border-radius: 1.25rem;
-  background: #000a09;
-  box-shadow: inset 0 0 0 1px #02231f;
 }
 .stage video, .bag {
   width: auto;
   height: clamp(18rem, 52svh, 33rem);
   max-width: 100%;
   object-fit: contain;
-  border-radius: .55rem;
 }
 .playback {
   display: inline-flex;
@@ -109,6 +98,7 @@
   cursor: pointer;
 }
 .playback:focus-visible { outline: 2px solid #e3dfd6; outline-offset: 2px; }
+.stage video { mix-blend-mode: lighten; }
 .stage figcaption, .stage p { color: var(--muted-foreground); text-align: center; font-size: .9rem; }
 .stage a { text-decoration: underline; }
 .stage:empty { display: none; }

@@ -69,7 +69,7 @@ export function TechDownForms() {
     <section id="funksjonen" className={styles.section} aria-labelledby="funksjonen-tittel" data-journey-section="three_in_one">
       <div className={styles.inner}>
         <div className={styles.copy}>
-          <p className={styles.kicker}>Funksjonen</p>
+          <span className={styles.kicker}>Funksjonen</span>
           <h2 id="funksjonen-tittel">Formskifte</h2>
           <p className={styles.intro}>Én TechDown, fra full lengde til kort jakke. Velg en form og se hvordan lengden endrer seg.</p>
           <fieldset className={styles.choices}>

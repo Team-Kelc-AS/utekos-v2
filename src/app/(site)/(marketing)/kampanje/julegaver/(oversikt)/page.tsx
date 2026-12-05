@@ -2,6 +2,9 @@ import "./christmas.css";
 import { ShieldCheck } from "lucide-react";
 import { LocationIcon, PaymentOutlineIcon } from "@/components/utekos-icons";
 
+import { ChristmasGiftCards } from "./ChristmasGiftCards";
+import Link from "next/link";
+import { christmasReturnPolicy } from "@/lib/commerce/returnPolicy";
 import { TechDownVariants } from "./TechDownVariants";
 import { Hero } from "../components/Hero";
 import { TechDownForms } from "./TechDownForms";
@@ -11,11 +14,11 @@ import { siteSocialImage } from "@/lib/seo/siteIdentity";
 export const metadata: Metadata = {
   title: "Julegavetips",
   description:
-    "Finn Utekos TechDown™ i riktig størrelse til jul. Utvidet bytterett og rask levering.",
+    "Finn Utekos TechDown™ i riktig størrelse til jul. Mer tid til å returnere julegaven.",
   openGraph: {
     title: "Gi bort funksjonell varme | Julegavetips fra Utekos",
     description:
-      "Den perfekte gaven til livsnyteren som har alt. Sikre deg høstens store trend med utvidet bytterett frem til 15. januar.",
+      "Den perfekte gaven til livsnyteren som har alt. Velg TechDown eller et gavekort fra Utekos.",
     url: "https://utekos.no/kampanje/julegaver",
     siteName: "Utekos",
     locale: "nb_NO",
@@ -55,17 +58,17 @@ export default function ChristmasCampaign() {
               </div>
             </div>
 
-            {/* 2. Bytterett (Beholdes) */}
             <div className="flex flex-col items-center gap-3">
               <div className="christmas-service-icon flex size-12 items-center justify-center rounded-full">
                 <ShieldCheck className="size-6" />
               </div>
               <div>
                 <h3 className="font-sans font-semibold text-foreground">
-                  Utvidet bytterett
+                  Mer tid til å returnere
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  Bytt gaver frem til 15. januar.
+                  Ved kjøp 24. november–24. desember har du {christmasReturnPolicy.days} dager fra du får varen til å melde retur.{" "}
+                  <Link href="/frakt-og-retur" className="underline underline-offset-2">Se returvilkår</Link>.
                 </p>
               </div>
             </div>
@@ -97,6 +100,7 @@ export default function ChristmasCampaign() {
       </article>
 
       <TechDownForms />
+      <ChristmasGiftCards />
     </div>
   );
 }
