@@ -65,3 +65,9 @@ body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) {
   & > footer button[type="submit"] { background: var(--champagne-gradient); color: var(--primary-foreground); }
   & > footer button[type="submit"]:hover { background: var(--foreground); }
 }
+
+.christmas-campaign .christmas-purchase {
+  background: linear-gradient(175deg, #4a1c00, #732c00 2%, #963900 4%, #b94700 6%, #df661a 9%, #b94700 13%, #963900 22%, #732c00 68%, #4a1c00);
+  color: #f0eee9;
+}
+.christmas-purchase:hover { text-decoration: underline; }

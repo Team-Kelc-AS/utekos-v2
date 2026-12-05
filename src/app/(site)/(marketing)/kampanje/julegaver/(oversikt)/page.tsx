@@ -2,21 +2,16 @@ import "./christmas.css";
 import { Calendar, Gift, ShieldCheck } from "lucide-react";
 import { LocationIcon, PaymentOutlineIcon } from "@/components/utekos-icons";
 
-import { ChristmasCampaignPrice } from "../components/ChristmasCampaignPrice";
+import { TechDownVariants } from "./TechDownVariants";
 import { Hero } from "../components/Hero";
-import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import comfyFrontUBakgrunn1080 from "@public/images/campaigns/julegaver/comfy-front-u-bakgrunn-1080.png";
-import dunFrontHvitBakgrunn1080 from "@public/images/campaigns/julegaver/dun-front-hvit-bakgrunn-1080.png";
-import mikroFront1080 from "@public/images/campaigns/julegaver/mikro-front-1080.png";
 import { siteSocialImage } from "@/lib/seo/siteIdentity";
-import techdown1080 from "@public/images/campaigns/julegaver/techdown-1080.png";
 
 export const metadata: Metadata = {
   title: "Julegavetips",
   description:
-    "Finn de varmeste julegavene hos Utekos. TechDown, Comfyrobe, Dun og Mikrofiber. Utvidet bytterett og rask levering.",
+    "Finn Utekos TechDown™ i riktig størrelse til jul. Utvidet bytterett og rask levering.",
   openGraph: {
     title: "Gi bort funksjonell varme | Julegavetips fra Utekos",
     description:
@@ -31,7 +26,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Julegavetips | Utekos",
     description:
-      "Finn de varmeste julegavene hos Utekos. TechDown, Comfyrobe, Dun og Mikrofiber.",
+      "Finn Utekos TechDown™ i riktig størrelse til jul.",
     images: [siteSocialImage],
   },
 };
@@ -96,151 +91,7 @@ export default function ChristmasCampaign() {
       </article>
 
       <article id="bestselgere" className="container mx-auto mt-20 px-4">
-        <div className="mb-12 text-center">
-          <h2 className="font-google-sans text-3xl font-extrabold">
-            Våre mest populære gaver
-          </h2>
-          <p className="mt-2 text-muted-foreground">
-            Fire gavetips for varmere opplevelser ute.
-          </p>
-        </div>
-
-        <div className="grid gap-8 md:grid-cols-2 lg:gap-12">
-          {/* Produkt 1: TechDown */}
-          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary">
-            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-primary-foreground">
-              Nyhet
-            </div>
-
-            <div className="relative w-full overflow-hidden christmas-product-photo">
-              <Image
-                src={techdown1080}
-                alt="Utekos TechDown - Vår varmeste dunponcho"
-                className="h-auto w-full"
-                sizes="(max-width: 768px) 100vw, 50vw"
-              />
-            </div>
-
-            <div className="p-6">
-              <h3 className="font-google-sans text-2xl font-extrabold">
-                Utekos TechDown™
-              </h3>
-              <p className="mt-2 text-muted-foreground">
-                Nyhet: Vår varmeste mest allsidige modell. Optimalisert etter
-                erfaringer og tilbakemeldinger.
-              </p>
-              <div className="mt-4 flex items-baseline gap-3">
-                <ChristmasCampaignPrice productHandle="utekos-techdown" />
-              </div>
-              <Link
-                href="/produkter/utekos-techdown"
-                className="mt-6 block w-full rounded-lg christmas-action py-3 text-center font-sans font-semibold text-primary-foreground transition-colors"
-              >
-                Kjøp TechDown
-              </Link>
-            </div>
-          </div>
-
-          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary">
-            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-primary-foreground">
-              Bestselger
-            </div>
-
-            <div className="relative w-full overflow-hidden christmas-product-photo">
-              <Image
-                src={mikroFront1080}
-                alt="Utekos Mikrofiber - Den originale skifteroben"
-                className="h-auto w-full"
-                sizes="(max-width: 768px) 100vw, 50vw"
-              />
-            </div>
-
-            <div className="p-6">
-              <h3 className="font-google-sans text-2xl font-extrabold">
-                Utekos Mikrofiber™
-              </h3>
-              <p className="mt-2 text-muted-foreground">
-                Lettvekt møter varme og allsidighet. Gir deg følelsen av dun med
-                ekstra fordeler.
-              </p>
-              <div className="mt-4 flex items-baseline gap-3">
-                <ChristmasCampaignPrice productHandle="utekos-mikrofiber" />
-              </div>
-              <Link
-                href="/produkter/utekos-mikrofiber"
-                className="mt-6 block w-full rounded-lg christmas-action py-3 text-center font-sans font-semibold text-primary-foreground transition-colors"
-              >
-                Kjøp Mikrofiber
-              </Link>
-            </div>
-          </div>
-
-          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary">
-            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-primary-foreground">
-              Klassiker
-            </div>
-
-            <div className="relative w-full overflow-hidden christmas-product-photo">
-              <Image
-                src={dunFrontHvitBakgrunn1080}
-                alt="Utekos Dun - Premium kvalitet"
-                className="h-auto w-full"
-                sizes="(max-width: 768px) 100vw, 50vw"
-              />
-            </div>
-
-            <div className="p-6">
-              <h3 className="font-google-sans text-2xl font-extrabold">
-                Utekos Dun™
-              </h3>
-              <p className="mt-2 text-muted-foreground">
-                Klassisk dun-kvalitet for de kaldeste dagene.
-              </p>
-              <div className="mt-4 flex items-baseline gap-3">
-                <ChristmasCampaignPrice productHandle="utekos-dun" />
-              </div>
-              <Link
-                href="/produkter/utekos-dun"
-                className="mt-6 block w-full rounded-lg christmas-action py-3 text-center font-sans font-semibold text-primary-foreground transition-colors"
-              >
-                Se Dun
-              </Link>
-            </div>
-          </div>
-
-          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary">
-            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-card px-3 py-1 text-xs font-extrabold text-card-foreground">
-              Allrounder
-            </div>
-
-            <div className="relative w-full overflow-hidden christmas-product-photo">
-              <Image
-                src={comfyFrontUBakgrunn1080}
-                alt="Utekos Comfyrobe"
-                className="h-auto w-full"
-                sizes="(max-width: 768px) 100vw, 50vw"
-              />
-            </div>
-
-            <div className="p-6">
-              <h3 className="font-google-sans text-2xl font-extrabold">
-                Comfyrobe™
-              </h3>
-              <p className="mt-2 text-muted-foreground">
-                Den ultimate skifteroben. Vindtett, vanntett og foret.
-              </p>
-              <div className="mt-4 flex items-baseline gap-3">
-                <ChristmasCampaignPrice productHandle="comfyrobe" />
-              </div>
-              <Link
-                href="/produkter/comfyrobe"
-                className="mt-6 block w-full rounded-lg christmas-action py-3 text-center font-sans font-semibold text-primary-foreground transition-colors"
-              >
-                Kjøp Comfyrobe
-              </Link>
-            </div>
-          </div>
-        </div>
+        <TechDownVariants />
       </article>
 
       <article className="container mx-auto mt-24 mb-6 px-4">
