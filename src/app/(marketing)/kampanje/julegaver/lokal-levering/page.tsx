@@ -11,7 +11,6 @@ import type { Metadata } from "next";
 import { SantaHat } from "../components/SantaHat";
 import { ChristmasCampaignPrice } from "../components/ChristmasCampaignPrice";
 import comfyFrontUBakgrunn1080 from "@public/images/campaigns/julegaver/comfy-front-u-bakgrunn-1080.png";
-import dunFrontHvitBakgrunn1080 from "@public/images/campaigns/julegaver/dun-front-hvit-bakgrunn-1080.png";
 import mikroFront1080 from "@public/images/campaigns/julegaver/mikro-front-1080.png";
 import techdown1080 from "@public/images/campaigns/julegaver/techdown-1080.png";
 import { siteSocialImage } from "@/lib/seo/siteIdentity";
@@ -20,7 +19,7 @@ export const metadata: Metadata = {
   title: "Årets varmeste julegave levert hjem | Ferdig innpakket 🎁 !",
 
   description:
-    "Finn de varmeste julegavene hos Utekos. TechDown, Comfyrobe, Dun og Mikrofiber. Utvidet bytterett og levering på dagen.",
+    "Finn de varmeste julegavene hos Utekos. TechDown, Comfyrobe og Mikrofiber. Utvidet bytterett og levering på dagen.",
 
   openGraph: {
     title: "Få årets varmeste julegave levert hjem – ferdig innpakket 🎁 !",
@@ -36,7 +35,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Julegaver | Utekos",
     description:
-      "Finn de varmeste julegavene hos Utekos. TechDown, Comfyrobe, Dun og Mikrofiber.",
+      "Finn de varmeste julegavene hos Utekos. TechDown, Comfyrobe og Mikrofiber.",
     images: [siteSocialImage],
   },
 };
@@ -272,39 +271,6 @@ export default function ChristmasLocalDelivery() {
                 className="mt-6 block w-full rounded-lg bg-primary py-3 text-center font-sans font-semibold text-primary-foreground transition-colors hover:bg-primary-hover hover:text-primary-foreground"
               >
                 Kjøp Mikrofiber
-              </Link>
-            </div>
-          </div>
-
-          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary/40">
-            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-white shadow-lg">
-              Klassiker
-            </div>
-
-            <div className="relative w-full overflow-hidden bg-night">
-              <Image
-                src={dunFrontHvitBakgrunn1080}
-                alt="Utekos Dun - Premium kvalitet"
-                className="h-auto w-full"
-                sizes="(max-width: 768px) 100vw, 50vw"
-              />
-            </div>
-
-            <div className="p-6">
-              <h3 className="font-google-sans text-2xl font-extrabold">
-                Utekos Dun™
-              </h3>
-              <p className="mt-2 text-muted-foreground">
-                Klassisk dun-kvalitet for de kaldeste dagene.
-              </p>
-              <div className="mt-4 flex items-baseline gap-3">
-                <ChristmasCampaignPrice productHandle="utekos-dun" />
-              </div>
-              <Link
-                href="/produkter/utekos-dun"
-                className="mt-6 block w-full rounded-lg bg-primary py-3 text-center font-sans font-semibold text-primary-foreground transition-colors hover:bg-primary-hover hover:text-primary-foreground"
-              >
-                Se Dun
               </Link>
             </div>
           </div>
