@@ -1,1 +1,378 @@
-aW1wb3J0IHsgQXJyb3dSaWdodCwgQ2FsZW5kYXIsIENhciwgR2lmdCwgU2hpZWxkQ2hlY2sgfSBmcm9tICJsdWNpZGUtcmVhY3QiOwppbXBvcnQgewogIE1lcmNoYW50VHJ1Y2tJY29uLAogIFBheW1lbnRPdXRsaW5lSWNvbiwKfSBmcm9tICJAL2NvbXBvbmVudHMvdXRla29zLWljb25zIjsKCmltcG9ydCBJbWFnZSBmcm9tICJuZXh0L2ltYWdlIjsKaW1wb3J0IHsgQ2hyaXN0bWFzQ2FtcGFpZ25CcmVhZGNydW1icyB9IGZyb20gIi4uL2NvbXBvbmVudHMvQ2hyaXN0bWFzQ2FtcGFpZ25CcmVhZGNydW1icyI7CmltcG9ydCBMaW5rIGZyb20gIm5leHQvbGluayI7CmltcG9ydCB0eXBlIHsgTWV0YWRhdGEgfSBmcm9tICJuZXh0IjsKaW1wb3J0IHsgU2FudGFIYXQgfSBmcm9tICIuLi9jb21wb25lbnRzL1NhbnRhSGF0IjsKaW1wb3J0IHsgQ2hyaXN0bWFzQ2FtcGFpZ25QcmljZSB9IGZyb20gIi4uL2NvbXBvbmVudHMvQ2hyaXN0bWFzQ2FtcGFpZ25QcmljZSI7CmltcG9ydCBjb21meUZyb250VUJha2dydW5uMTA4MCBmcm9tICJAcHVibGljL2ltYWdlcy9jYW1wYWlnbnMvanVsZWdhdmVyL2NvbWZ5LWZyb250LXUtYmFrZ3J1bm4tMTA4MC5wbmciOwppbXBvcnQgbWlrcm9Gcm9udDEwODAgZnJvbSAiQHB1YmxpYy9pbWFnZXMvY2FtcGFpZ25zL2p1bGVnYXZlci9taWtyby1mcm9udC0xMDgwLnBuZyI7CmltcG9ydCB0ZWNoZG93bjEwODAgZnJvbSAiQHB1YmxpYy9pbWFnZXMvY2FtcGFpZ25zL2p1bGVnYXZlci90ZWNoZG93bi0xMDgwLnBuZyI7CmltcG9ydCB7IHNpdGVTb2NpYWxJbWFnZSB9IGZyb20gIkAvbGliL3Nlby9zaXRlSWRlbnRpdHkiOwoKZXhwb3J0IGNvbnN0IG1ldGFkYXRhOiBNZXRhZGF0YSA9IHsKICB0aXRsZTogIsOFcmV0cyB2YXJtZXN0ZSBqdWxlZ2F2ZSBsZXZlcnQgaGplbSB8IEZlcmRpZyBpbm5wYWtrZXQg8J+OgSAhIiwKCiAgZGVzY3JpcHRpb246CiAgICAiRmlubiBkZSB2YXJtZXN0ZSBqdWxlZ2F2ZW5lIGhvcyBVdGVrb3MuIFRlY2hEb3duLCBDb21meXJvYmUgb2cgTWlrcm9maWJlci4gVXR2aWRldCBieXR0ZXJldHQgb2cgbGV2ZXJpbmcgcMOlIGRhZ2VuLiIsCgogIG9wZW5HcmFwaDogewogICAgdGl0bGU6ICJGw6Ugw6VyZXRzIHZhcm1lc3RlIGp1bGVnYXZlIGxldmVydCBoamVtIOKAkyBmZXJkaWcgaW5ucGFra2V0IPCfjoEgISIsCiAgICBkZXNjcmlwdGlvbjoKICAgICAgIkRlbiBwZXJmZWt0ZSBnYXZlbiB0aWwgbGl2c255dGVyZW4gc29tIGhhciBhbHQuIEdpIGJvcnQgZ2VuaWFsIGZ1bmtzam9uYWxpdGV0IHNvbSByZXZvbHVzam9uZXJlciBvcHBsZXZlbHNlbiBhdiDDpSB2w6ZyZSB1dGUuIFZpIGtqw7hyZXIgdXQgYmVzdGlsbGluZ2VyIGh2ZXIgZGFnIGZyZW0gdGlsIGp1bGFmdGVuLiBVdHZpZGV0IGJ5dHRlcmV0dCBmcmVtIHRpbCAxNS4gamFudWFyIiwKICAgIHVybDogImh0dHBzOi8vdXRla29zLm5vL2thbXBhbmplL2p1bGVnYXZlci9sb2thbC1sZXZlcmluZyIsCiAgICBzaXRlTmFtZTogIlV0ZWtvcyIsCiAgICBsb2NhbGU6ICJuYl9OTyIsCiAgICB0eXBlOiAid2Vic2l0ZSIsCiAgICBpbWFnZXM6IFtzaXRlU29jaWFsSW1hZ2VdLAogIH0sCiAgdHdpdHRlcjogewogICAgY2FyZDogInN1bW1hcnlfbGFyZ2VfaW1hZ2UiLAogICAgdGl0bGU6ICJKdWxlZ2F2ZXIgfCBVdGVrb3MiLAogICAgZGVzY3JpcHRpb246CiAgICAgICJGaW5uIGRlIHZhcm1lc3RlIGp1bGVnYXZlbmUgaG9zIFV0ZWtvcy4gVGVjaERvd24sIENvbWZ5cm9iZSBvZyBNaWtyb2ZpYmVyLiIsCiAgICBpbWFnZXM6IFtzaXRlU29jaWFsSW1hZ2VdLAogIH0sCn07CmV4cG9ydCBkZWZhdWx0IGZ1bmN0aW9uIENocmlzdG1hc0xvY2FsRGVsaXZlcnkoKSB7CiAgcmV0dXJuICgKICAgIDxkaXYgY2xhc3NOYW1lPSJiZy1iYWNrZ3JvdW5kIHBiLTIwIj4KICAgICAgPGFydGljbGUgY2xhc3NOYW1lPSJyZWxhdGl2ZSBvdmVyZmxvdy1oaWRkZW4gYmctY2FyZCBwdC0yNCBwYi0xNiB0ZXh0LWNlbnRlciB0ZXh0LWNhcmQtZm9yZWdyb3VuZCBtZDpwdC0zMiI+CiAgICAgICAgPGRpdiBjbGFzc05hbWU9InJlbGF0aXZlIHotMTAgY29udGFpbmVyIG14LWF1dG8gcHgtNCI+CiAgICAgICAgICA8Q2hyaXN0bWFzQ2FtcGFpZ25CcmVhZGNydW1icwogICAgICAgICAgICBjdXJyZW50TGFiZWw9Ikxva2FsIGxldmVyaW5nIgogICAgICAgICAgICBwYXJlbnRIcmVmPSIva2FtcGFuamUvanVsZWdhdmVyIgogICAgICAgICAgICBwYXJlbnRMYWJlbD0iSnVsZWdhdmVyIgogICAgICAgICAgLz4KICAgICAgICAgIHsvKiBCYWRnZSBmb3IgbG9rYWwgdGlsaMO4cmlnaGV0ICovfQogICAgICAgICAgPGRpdiBjbGFzc05hbWU9ImJnLXNlY29uZGFyeSB0ZXh0LXNlY29uZGFyeS1mb3JlZ3JvdW5kIGlubGluZS1mbGV4IGl0ZW1zLWNlbnRlciBnYXAtMiByb3VuZGVkLWZ1bGwgYm9yZGVyIGJvcmRlci1ib3JkZXIgcHgtNCBweS0xLjUgYmFja2Ryb3AtYmx1ci1zbSI+CiAgICAgICAgICAgIDxHaWZ0IGNsYXNzTmFtZT0iaC00IHctNCIgLz4KICAgICAgICAgICAgPHNwYW4gY2xhc3NOYW1lPSJ0ZXh0LXNtIGZvbnQtbWVkaXVtIj4KICAgICAgICAgICAgICBHaSBib3J0IGZ1bmtzam9uZWxsIHZhcm1lCiAgICAgICAgICAgIDwvc3Bhbj4KICAgICAgICAgIDwvZGl2PgoKICAgICAgICAgIDxoMSBjbGFzc05hbWU9ImZvbnQtZ29vZ2xlLXNhbnMgbXQtOCB0ZXh0LTR4bCBmb250LWV4dHJhYm9sZCB0ZXh0LWNhcmQtZm9yZWdyb3VuZCBzbTp0ZXh0LTZ4bCI+CiAgICAgICAgICAgIDxzcGFuIGNsYXNzTmFtZT0icmVsYXRpdmUgaW5saW5lLWJsb2NrIj4KICAgICAgICAgICAgICBVdGVrb3MgbGV2ZXJlciBqdWxlZ2F2ZW5lCiAgICAgICAgICAgICAgPFNhbnRhSGF0IGNsYXNzTmFtZT0iYWJzb2x1dGUgLXRvcC04IC1sZWZ0LTYgaC0xNiB3LTE2IC1yb3RhdGUtMTIgZHJvcC1zaGFkb3cteGwgbWQ6LXRvcC0xMCBtZDotbGVmdC04IG1kOmgtMjAgbWQ6dy0yMCIgLz4KICAgICAgICAgICAgPC9zcGFuPgogICAgICAgICAgICA8c3BhbiBjbGFzc05hbWU9ImJsb2NrIHRleHQtY2FyZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICByZXR0IGhqZW0gdGlsIGRlZwogICAgICAgICAgICA8L3NwYW4+CiAgICAgICAgICA8L2gxPgoKICAgICAgICAgIDxwIGNsYXNzTmFtZT0ibXgtYXV0byBtdC02IG1heC13LTJ4bCB0ZXh0LWxnIHRleHQtbXV0ZWQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgIEtsaWtrIG9nIGhlbnQgZWxsZXIgZsOlIGxldmVydCBiZXN0aWxsaW5nZW4gaGplbS4gVmkga2rDuHJlciB1dAogICAgICAgICAgICBqdWxlZ2F2ZXIgaGVsdCBmcmVtIHRpbCBqdWxhZnRlbiEgPGJyIGNsYXNzTmFtZT0iaGlkZGVuIHNtOmJsb2NrIiAvPgogICAgICAgICAgPC9wPgoKICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJtdC0xMCBmbGV4IGZsZXgtY29sIGl0ZW1zLWNlbnRlciBqdXN0aWZ5LWNlbnRlciBnYXAtNCBzbTpmbGV4LXJvdyI+CiAgICAgICAgICAgIDxMaW5rCiAgICAgICAgICAgICAgaHJlZj0iI2Jlc3RzZWxnZXJlIgogICAgICAgICAgICAgIGNsYXNzTmFtZT0iaW5saW5lLWZsZXggaC0xMiBpdGVtcy1jZW50ZXIganVzdGlmeS1jZW50ZXIgcm91bmRlZC1mdWxsIGJnLXByaW1hcnkgcHgtOCB0ZXh0LXNtIGZvbnQtbWVkaXVtIHRleHQtd2hpdGUgc2hhZG93LWxnIHNoYWRvdy1wcmltYXJ5LzIwIHRyYW5zaXRpb24tYWxsIGhvdmVyOnNjYWxlLTEwNSBob3ZlcjpiZy1wcmltYXJ5IgogICAgICAgICAgICA+CiAgICAgICAgICAgICAgU2UgZ2F2ZW5lIHZpIGthbiBsZXZlcmUKICAgICAgICAgICAgICA8QXJyb3dSaWdodCBjbGFzc05hbWU9Im1sLTIgaC00IHctNCIgLz4KICAgICAgICAgICAgPC9MaW5rPgogICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iZmxleCBpdGVtcy1jZW50ZXIgZ2FwLTIgdGV4dC1zbSB0ZXh0LW11dGVkLWZvcmVncm91bmQiPgogICAgICAgICAgICAgIDxDYXIgY2xhc3NOYW1lPSJoLTQgdy00IiAvPgogICAgICAgICAgICAgIDxzcGFuPlV0a2rDuHJpbmcgdGlsIDI0LiBkZXNlbWJlcjwvc3Bhbj4KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICA8L2Rpdj4KICAgICAgICA8L2Rpdj4KICAgICAgPC9hcnRpY2xlPgogICAgICA8YXJ0aWNsZSBjbGFzc05hbWU9ImJvcmRlci15IGJvcmRlci1ib3JkZXIgYmctY2FyZCBweS04IHRleHQtY2FyZC1mb3JlZ3JvdW5kIj4KICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iY29udGFpbmVyIG14LWF1dG8gcHgtNCI+CiAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iZ3JpZCBnYXAtOCB0ZXh0LWNlbnRlciBzbTpncmlkLWNvbHMtMyI+CiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJmbGV4IGZsZXgtY29sIGl0ZW1zLWNlbnRlciBnYXAtMyI+CiAgICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9ImZsZXggaC0xMiB3LTEyIGl0ZW1zLWNlbnRlciBqdXN0aWZ5LWNlbnRlciByb3VuZGVkLWZ1bGwgYmctYmFja2dyb3VuZCByaW5nLTEgcmluZy13aGl0ZS8xMCI+CiAgICAgICAgICAgICAgICA8Q2FyIGNsYXNzTmFtZT0iaC02IHctNiB0ZXh0LXByaW1hcnkiIC8+CiAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgPGRpdj4KICAgICAgICAgICAgICAgIDxoMyBjbGFzc05hbWU9ImZvbnQtc2FucyBmb250LXNlbWlib2xkIHRleHQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgICAgICAgIExva2FsIGhqZW1sZXZlcmluZwogICAgICAgICAgICAgICAgPC9oMz4KICAgICAgICAgICAgICAgIDxwIGNsYXNzTmFtZT0idGV4dC1zbSB0ZXh0LW11dGVkLWZvcmVncm91bmQiPgogICAgICAgICAgICAgICAgICBEYWdsaWcgdXRrasO4cmluZyBhdiBqdWxlZ2F2ZXIgaSBCZXJnZW5zLW9tcsOlZGV0LgogICAgICAgICAgICAgICAgPC9wPgogICAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICA8L2Rpdj4KCiAgICAgICAgICAgIHsvKiAyLiBCeXR0ZXJldHQgKFZpa3RpZyB0cnlnZ2hldCkgKi99CiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJmbGV4IGZsZXgtY29sIGl0ZW1zLWNlbnRlciBnYXAtMyI+CiAgICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9ImZsZXggaC0xMiB3LTEyIGl0ZW1zLWNlbnRlciBqdXN0aWZ5LWNlbnRlciByb3VuZGVkLWZ1bGwgYmctYmFja2dyb3VuZCByaW5nLTEgcmluZy13aGl0ZS8xMCI+CiAgICAgICAgICAgICAgICA8U2hpZWxkQ2hlY2sgY2xhc3NOYW1lPSJoLTYgdy02IHRleHQtcHJpbWFyeSIgLz4KICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgICA8ZGl2PgogICAgICAgICAgICAgICAgPGgzIGNsYXNzTmFtZT0iZm9udC1zYW5zIGZvbnQtc2VtaWJvbGQgdGV4dC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICAgICAgVXR2aWRldCBieXR0ZXJldHQKICAgICAgICAgICAgICAgIDwvaDM+CiAgICAgICAgICAgICAgICA8cCBjbGFzc05hbWU9InRleHQtc20gdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICAgICAgQnl0dCBnYXZlciBmcmVtIHRpbCAxNS4gamFudWFyLgogICAgICAgICAgICAgICAgPC9wPgogICAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICA8L2Rpdj4KCiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJmbGV4IGZsZXgtY29sIGl0ZW1zLWNlbnRlciBnYXAtMyI+CiAgICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9ImZsZXggaC0xMiB3LTEyIGl0ZW1zLWNlbnRlciBqdXN0aWZ5LWNlbnRlciByb3VuZGVkLWZ1bGwgYmctYmFja2dyb3VuZCByaW5nLTEgcmluZy13aGl0ZS8xMCI+CiAgICAgICAgICAgICAgICA8UGF5bWVudE91dGxpbmVJY29uCiAgICAgICAgICAgICAgICAgIHRvbmU9Im9yYW5nZSIKICAgICAgICAgICAgICAgICAgY2xhc3NOYW1lPSJoLTYgdy02IHRleHQtcHJpbWFyeSIKICAgICAgICAgICAgICAgIC8+CiAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgPGRpdj4KICAgICAgICAgICAgICAgIDxoMyBjbGFzc05hbWU9ImZvbnQtc2FucyBmb250LXNlbWlib2xkIHRleHQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgICAgICAgIFNpa2tlciBiZXRhbGluZwogICAgICAgICAgICAgICAgPC9oMz4KICAgICAgICAgICAgICAgIDxwIGNsYXNzTmFtZT0idGV4dC1zbSB0ZXh0LW11dGVkLWZvcmVncm91bmQiPgogICAgICAgICAgICAgICAgICBCZXRhbCB0cnlndCBtZWQgVmlwcHMgZWxsZXIgS2xhcm5hLgogICAgICAgICAgICAgICAgPC9wPgogICAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgIDwvZGl2PgogICAgICAgIDwvZGl2PgogICAgICA8L2FydGljbGU+CgogICAgICB7LyogLS0tIFNMSUsgR0rDmFIgRFUgREVUIChJbnN0cnVrc2pvbikgLS0tICovfQogICAgICA8YXJ0aWNsZSBjbGFzc05hbWU9ImNvbnRhaW5lciBteC1hdXRvIG10LTEyIHB4LTQiPgogICAgICAgIDxkaXYgY2xhc3NOYW1lPSJyb3VuZGVkLTJ4bCBib3JkZXIgYm9yZGVyLWJvcmRlciBiZy1jYXJkIHAtNiB0ZXh0LWNhcmQtZm9yZWdyb3VuZCBtZDpwLTEwIj4KICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJ0ZXh0LWNlbnRlciI+CiAgICAgICAgICAgIDxoMyBjbGFzc05hbWU9ImZvbnQtZ29vZ2xlLXNhbnMgdGV4dC0yeGwgZm9udC1leHRyYWJvbGQgdGV4dC1jYXJkLWZvcmVncm91bmQiPgogICAgICAgICAgICAgIFNsaWsgZnVuZ2VyZXIganVsZWdhdmUtZWtzcHJlc3NlbjoKICAgICAgICAgICAgPC9oMz4KICAgICAgICAgICAgPHAgY2xhc3NOYW1lPSJtdC0yIHRleHQtc20gdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICBWaSBrasO4cmVyIHV0IGdhdmVyIGhlbHQgZnJlbSB0aWwganVsYWZ0ZW4g8J+OhQogICAgICAgICAgICA8L3A+CiAgICAgICAgICA8L2Rpdj4KCiAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0ibXQtOCBncmlkIGdhcC04IG1kOmdyaWQtY29scy0zIj4KICAgICAgICAgICAgey8qIFN0ZWcgMSAqL30KICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9ImZsZXggZmxleC1jb2wgaXRlbXMtY2VudGVyIHRleHQtY2VudGVyIj4KICAgICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iZm9udC1nb29nbGUtc2FucyBtYi00IGZsZXggaC0xMCB3LTEwIGl0ZW1zLWNlbnRlciBqdXN0aWZ5LWNlbnRlciByb3VuZGVkLWZ1bGwgYmctcHJpbWFyeSB0ZXh0LWxnIGZvbnQtZXh0cmFib2xkIHRleHQtd2hpdGUgc2hhZG93LWxnIHNoYWRvdy1wcmltYXJ5LzUwIj4KICAgICAgICAgICAgICAgIDEKICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgICA8aDQgY2xhc3NOYW1lPSJmb250LXNhbnMgZm9udC1zZW1pYm9sZCB0ZXh0LWNhcmQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgICAgICBGeWxsIGhhbmRsZWt1cnZlbgogICAgICAgICAgICAgIDwvaDQ+CiAgICAgICAgICAgICAgPHAgY2xhc3NOYW1lPSJtdC0yIHRleHQtc20gdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICAgIEZpbm4gZGluZSBmYXZvcml0dGVyLiBWaSBoYXIgZ2F2ZW5lIHDDpSBsb2thbHQgbGFnZXIgaSBCZXJnZW4uCiAgICAgICAgICAgICAgPC9wPgogICAgICAgICAgICA8L2Rpdj4KCiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJyZWxhdGl2ZSBmbGV4IGZsZXgtY29sIGl0ZW1zLWNlbnRlciB0ZXh0LWNlbnRlciI+CiAgICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9ImZvbnQtZ29vZ2xlLXNhbnMgbWItNCBmbGV4IGgtMTAgdy0xMCBpdGVtcy1jZW50ZXIganVzdGlmeS1jZW50ZXIgcm91bmRlZC1mdWxsIGJnLXByaW1hcnkgdGV4dC1sZyBmb250LWV4dHJhYm9sZCB0ZXh0LXdoaXRlIHNoYWRvdy1sZyBzaGFkb3ctcHJpbWFyeS81MCI+CiAgICAgICAgICAgICAgICAyCiAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgPGg0IGNsYXNzTmFtZT0iZm9udC1zYW5zIGZvbnQtc2VtaWJvbGQgdGV4dC1jYXJkLWZvcmVncm91bmQiPgogICAgICAgICAgICAgICAgRnlsbCBpbm4gYWRyZXNzZW4gZGluCiAgICAgICAgICAgICAgPC9oND4KICAgICAgICAgICAgICA8cCBjbGFzc05hbWU9Im10LTIgdGV4dC1zbSB0ZXh0LW11dGVkLWZvcmVncm91bmQiPgogICAgICAgICAgICAgICAgVmFsZ2V0eyIgIn0KICAgICAgICAgICAgICAgIDxzdHJvbmcgY2xhc3NOYW1lPSJ0ZXh0LWNhcmQtZm9yZWdyb3VuZCI+TG9rYWwgbGV2ZXJpbmc8L3N0cm9uZz57IiAifQogICAgICAgICAgICAgICAgZHVra2VyIG9wcCBhdXRvbWF0aXNrIDxlbT5ldHRlcjwvZW0+IGF0IGR1IGhhciBza3JldmV0IGlubgogICAgICAgICAgICAgICAgYWRyZXNzZW4gZGluIGkga2Fzc2VuLgogICAgICAgICAgICAgIDwvcD4KICAgICAgICAgICAgPC9kaXY+CgogICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iZmxleCBmbGV4LWNvbCBpdGVtcy1jZW50ZXIgdGV4dC1jZW50ZXIiPgogICAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJmb250LWdvb2dsZS1zYW5zIG1iLTQgZmxleCBoLTEwIHctMTAgaXRlbXMtY2VudGVyIGp1c3RpZnktY2VudGVyIHJvdW5kZWQtZnVsbCBiZy1wcmltYXJ5IHRleHQtbGcgZm9udC1leHRyYWJvbGQgdGV4dC13aGl0ZSBzaGFkb3ctbGcgc2hhZG93LXByaW1hcnkvNTAiPgogICAgICAgICAgICAgICAgMwogICAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICAgIDxoNCBjbGFzc05hbWU9ImZvbnQtc2FucyBmb250LXNlbWlib2xkIHRleHQtY2FyZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICAgIFNrcmVkZGVyc3lkZCBsZXZlcmluZz8KICAgICAgICAgICAgICA8L2g0PgogICAgICAgICAgICAgIDxwIGNsYXNzTmFtZT0ibXQtMiB0ZXh0LXNtIHRleHQtbXV0ZWQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgICAgICBMZWdnIHZlZCBsZXZlcmluZ3NpbnN0cnVrc2pvbiBpIGthc3Nlbi4gVmkgdGFyIGtvbnRha3QgZsO4cgogICAgICAgICAgICAgICAgdXRrasO4cmluZy4KICAgICAgICAgICAgICA8L3A+CiAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgPC9kaXY+CiAgICAgICAgPC9kaXY+CiAgICAgIDwvYXJ0aWNsZT4KCiAgICAgIDxhcnRpY2xlIGlkPSJiZXN0c2VsZ2VyZSIgY2xhc3NOYW1lPSJjb250YWluZXIgbXgtYXV0byBtdC0xNiBweC00Ij4KICAgICAgICA8ZGl2IGNsYXNzTmFtZT0ibWItMTIgdGV4dC1jZW50ZXIiPgogICAgICAgICAgPGgyIGNsYXNzTmFtZT0iZm9udC1nb29nbGUtc2FucyB0ZXh0LTN4bCBmb250LWV4dHJhYm9sZCI+CiAgICAgICAgICAgIFbDpXJlIG1lc3QgcG9wdWzDpnJlIGdhdmVyCiAgICAgICAgICA8L2gyPgogICAgICAgICAgPHAgY2xhc3NOYW1lPSJtdC0yIHRleHQtbXV0ZWQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgIEZpcmUgZ2F2ZXRpcHMgZm9yIHZhcm1lcmUgb3BwbGV2ZWxzZXIgdXRlLgogICAgICAgICAgPC9wPgogICAgICAgIDwvZGl2PgoKICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iZ3JpZCBnYXAtOCBtZDpncmlkLWNvbHMtMiBsZzpnYXAtMTIiPgogICAgICAgICAgPGRpdiBjbGFzc05hbWU9Imdyb3VwIHJlbGF0aXZlIG92ZXJmbG93LWhpZGRlbiByb3VuZGVkLTJ4bCBib3JkZXIgYm9yZGVyLWJvcmRlciBiZy1jYXJkIHRleHQtY2FyZC1mb3JlZ3JvdW5kIHRyYW5zaXRpb24tYWxsIGhvdmVyOmJvcmRlci1wcmltYXJ5LzQwIj4KICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9ImZvbnQtZ29vZ2xlLXNhbnMgYWJzb2x1dGUgdG9wLTQgcmlnaHQtNCB6LTEwIHJvdW5kZWQtZnVsbCBiZy1wcmltYXJ5IHB4LTMgcHktMSB0ZXh0LXhzIGZvbnQtZXh0cmFib2xkIHRleHQtd2hpdGUgc2hhZG93LWxnIj4KICAgICAgICAgICAgICBOeWhldAogICAgICAgICAgICA8L2Rpdj4KCiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJyZWxhdGl2ZSB3LWZ1bGwgb3ZlcmZsb3ctaGlkZGVuIGJnLW5pZ2h0Ij4KICAgICAgICAgICAgICA8SW1hZ2UKICAgICAgICAgICAgICAgIHNyYz17dGVjaGRvd24xMDgwfQogICAgICAgICAgICAgICAgYWx0PSJVdGVrb3MgVGVjaERvd24gLSBWw6VyIHZhcm1lc3RlIGR1bnBvbmNobyIKICAgICAgICAgICAgICAgIGNsYXNzTmFtZT0iaC1hdXRvIHctZnVsbCIKICAgICAgICAgICAgICAgIHNpemVzPSIobWF4LXdpZHRoOiA3NjhweCkgMTAwdncsIDUwdnciCiAgICAgICAgICAgICAgLz4KICAgICAgICAgICAgPC9kaXY+CgogICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0icC02Ij4KICAgICAgICAgICAgICA8aDMgY2xhc3NOYW1lPSJmb250LWdvb2dsZS1zYW5zIHRleHQtMnhsIGZvbnQtZXh0cmFib2xkIj4KICAgICAgICAgICAgICAgIFV0ZWtvcyBUZWNoRG93buKEogogICAgICAgICAgICAgIDwvaDM+CiAgICAgICAgICAgICAgPHAgY2xhc3NOYW1lPSJtdC0yIHRleHQtbXV0ZWQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgICAgICBOeWhldDogVsOlciB2YXJtZXN0ZSBtZXN0IGFsbHNpZGlnZSBtb2RlbGwuIE9wdGltYWxpc2VydCBldHRlcgogICAgICAgICAgICAgICAgZXJmYXJpbmdlciBvZyB0aWxiYWtlbWVsZGluZ2VyLgogICAgICAgICAgICAgIDwvcD4KICAgICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0ibXQtNCBmbGV4IGl0ZW1zLWJhc2VsaW5lIGdhcC0zIj4KICAgICAgICAgICAgICAgIDxDaHJpc3RtYXNDYW1wYWlnblByaWNlIHByb2R1Y3RIYW5kbGU9InV0ZWtvcy10ZWNoZG93biIgLz4KICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgICA8TGluawogICAgICAgICAgICAgICAgaHJlZj0iL3Byb2R1a3Rlci91dGVrb3MtdGVjaGRvd24iCiAgICAgICAgICAgICAgICBjbGFzc05hbWU9Im10LTYgYmxvY2sgdy1mdWxsIHJvdW5kZWQtbGcgYmctcHJpbWFyeSBweS0zIHRleHQtY2VudGVyIGZvbnQtc2FucyBmb250LXNlbWlib2xkIHRleHQtcHJpbWFyeS1mb3JlZ3JvdW5kIHRyYW5zaXRpb24tY29sb3JzIGhvdmVyOmJnLXByaW1hcnktaG92ZXIgaG92ZXI6dGV4dC1wcmltYXJ5LWZvcmVncm91bmQiCiAgICAgICAgICAgICAgPgogICAgICAgICAgICAgICAgS2rDuHAgVGVjaERvd27ihKIKICAgICAgICAgICAgICA8L0xpbms+CiAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgPC9kaXY+CgogICAgICAgICAgPGRpdiBjbGFzc05hbWU9Imdyb3VwIHJlbGF0aXZlIG92ZXJmbG93LWhpZGRlbiByb3VuZGVkLTJ4bCBib3JkZXIgYm9yZGVyLWJvcmRlciBiZy1jYXJkIHRleHQtY2FyZC1mb3JlZ3JvdW5kIHRyYW5zaXRpb24tYWxsIGhvdmVyOmJvcmRlci1wcmltYXJ5LzQwIj4KICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9ImZvbnQtZ29vZ2xlLXNhbnMgYWJzb2x1dGUgdG9wLTQgcmlnaHQtNCB6LTEwIHJvdW5kZWQtZnVsbCBiZy1oYXZkeXAgcHgtMyBweS0xIHRleHQteHMgZm9udC1leHRyYWJvbGQgdGV4dC13aGl0ZSBzaGFkb3ctbGciPgogICAgICAgICAgICAgIEJlc3RzZWxnZXIKICAgICAgICAgICAgPC9kaXY+CgogICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0icmVsYXRpdmUgdy1mdWxsIG92ZXJmbG93LWhpZGRlbiBiZy1uaWdodCI+CiAgICAgICAgICAgICAgPEltYWdlCiAgICAgICAgICAgICAgICBzcmM9e21pa3JvRnJvbnQxMDgwfQogICAgICAgICAgICAgICAgYWx0PSJVdGVrb3MgTWlrcm9maWJlciAtIERlbiBvcmlnaW5hbGUgc2tpZnRlcm9iZW4iCiAgICAgICAgICAgICAgICBjbGFzc05hbWU9ImgtYXV0byB3LWZ1bGwiCiAgICAgICAgICAgICAgICBzaXplcz0iKG1heC13aWR0aDogNzY4cHgpIDEwMHZ3LCA1MHZ3IgogICAgICAgICAgICAgIC8+CiAgICAgICAgICAgIDwvZGl2PgoKICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9InAtNiI+CiAgICAgICAgICAgICAgPGgzIGNsYXNzTmFtZT0iZm9udC1nb29nbGUtc2FucyB0ZXh0LTJ4bCBmb250LWV4dHJhYm9sZCI+CiAgICAgICAgICAgICAgICBVdGVrb3MgTWlrcm9maWJlcuKEogogICAgICAgICAgICAgIDwvaDM+CiAgICAgICAgICAgICAgPHAgY2xhc3NOYW1lPSJtdC0yIHRleHQtbXV0ZWQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgICAgICBMZXR0dmVrdCBtw7h0ZXIgdmFybWUgb2cgYWxsc2lkaWdoZXQuIEdpciBkZWcgZsO4bGVsc2VuIGF2IGR1biBtZWQKICAgICAgICAgICAgICAgIGVrc3RyYSBmb3JkZWxlci4KICAgICAgICAgICAgICA8L3A+CiAgICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9Im10LTQgZmxleCBpdGVtcy1iYXNlbGluZSBnYXAtMyI+CiAgICAgICAgICAgICAgICA8Q2hyaXN0bWFzQ2FtcGFpZ25QcmljZSBwcm9kdWN0SGFuZGxlPSJ1dGVrb3MtbWlrcm9maWJlciIgLz4KICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgICA8TGluawogICAgICAgICAgICAgICAgaHJlZj0iL3Byb2R1a3Rlci91dGVrb3MtbWlrcm9maWJlciIKICAgICAgICAgICAgICAgIGNsYXNzTmFtZT0ibXQtNiBibG9jayB3LWZ1bGwgcm91bmRlZC1sZyBiZy1wcmltYXJ5IHB5LTMgdGV4dC1jZW50ZXIgZm9udC1zYW5zIGZvbnQtc2VtaWJvbGQgdGV4dC1wcmltYXJ5LWZvcmVncm91bmQgdHJhbnNpdGlvbi1jb2xvcnMgaG92ZXI6YmctcHJpbWFyeS1ob3ZlciBob3Zlcjp0ZXh0LXByaW1hcnktZm9yZWdyb3VuZCIKICAgICAgICAgICAgICA+CiAgICAgICAgICAgICAgICBLasO4cCBNaWtyb2ZpYmVyCiAgICAgICAgICAgICAgPC9MaW5rPgogICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgIDwvZGl2PgoKICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJncm91cCByZWxhdGl2ZSBvdmVyZmxvdy1oaWRkZW4gcm91bmRlZC0yeGwgYm9yZGVyIGJvcmRlci1ib3JkZXIgYmctY2FyZCB0ZXh0LWNhcmQtZm9yZWdyb3VuZCB0cmFuc2l0aW9uLWFsbCBob3Zlcjpib3JkZXItcHJpbWFyeS80MCI+CiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJmb250LWdvb2dsZS1zYW5zIGFic29sdXRlIHRvcC00IHJpZ2h0LTQgei0xMCByb3VuZGVkLWZ1bGwgYmctY2FyZCBweC0zIHB5LTEgdGV4dC14cyBmb250LWV4dHJhYm9sZCB0ZXh0LWNhcmQtZm9yZWdyb3VuZCBzaGFkb3ctbGciPgogICAgICAgICAgICAgIEFsbHJvdW5kZXIKICAgICAgICAgICAgPC9kaXY+CgogICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0icmVsYXRpdmUgdy1mdWxsIG92ZXJmbG93LWhpZGRlbiBiZy1uaWdodCI+CiAgICAgICAgICAgICAgPEltYWdlCiAgICAgICAgICAgICAgICBzcmM9e2NvbWZ5RnJvbnRVQmFrZ3J1bm4xMDgwfQogICAgICAgICAgICAgICAgYWx0PSJVdGVrb3MgQ29tZnlyb2JlIgogICAgICAgICAgICAgICAgY2xhc3NOYW1lPSJoLWF1dG8gdy1mdWxsIgogICAgICAgICAgICAgICAgc2l6ZXM9IihtYXgtd2lkdGg6IDc2OHB4KSAxMDB2dywgNTB2dyIKICAgICAgICAgICAgICAvPgogICAgICAgICAgICA8L2Rpdj4KCiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJwLTYiPgogICAgICAgICAgICAgIDxoMyBjbGFzc05hbWU9ImZvbnQtZ29vZ2xlLXNhbnMgdGV4dC0yeGwgZm9udC1leHRyYWJvbGQiPgogICAgICAgICAgICAgICAgQ29tZnlyb2Jl4oSiCiAgICAgICAgICAgICAgPC9oMz4KICAgICAgICAgICAgICA8cCBjbGFzc05hbWU9Im10LTIgdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICAgIERlbiB1bHRpbWF0ZSBza2lmdGVyb2Jlbi4gVmluZHRldHQsIHZhbm50ZXR0IG9nIGZvcmV0LgogICAgICAgICAgICAgIDwvcD4KICAgICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0ibXQtNCBmbGV4IGl0ZW1zLWJhc2VsaW5lIGdhcC0zIj4KICAgICAgICAgICAgICAgIDxDaHJpc3RtYXNDYW1wYWlnblByaWNlIHByb2R1Y3RIYW5kbGU9ImNvbWZ5cm9iZSIgLz4KICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgICA8TGluawogICAgICAgICAgICAgICAgaHJlZj0iL3Byb2R1a3Rlci9jb21meXJvYmUiCiAgICAgICAgICAgICAgICBjbGFzc05hbWU9Im10LTYgYmxvY2sgdy1mdWxsIHJvdW5kZWQtbGcgYmctcHJpbWFyeSBweS0zIHRleHQtY2VudGVyIGZvbnQtc2FucyBmb250LXNlbWlib2xkIHRleHQtcHJpbWFyeS1mb3JlZ3JvdW5kIHRyYW5zaXRpb24tY29sb3JzIGhvdmVyOmJnLXByaW1hcnktaG92ZXIgaG92ZXI6dGV4dC1wcmltYXJ5LWZvcmVncm91bmQiCiAgICAgICAgICAgICAgPgogICAgICAgICAgICAgICAgS2rDuHAgQ29tZnlyb2Jl4oSiCiAgICAgICAgICAgICAgPC9MaW5rPgogICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgIDwvZGl2PgogICAgICAgIDwvZGl2PgogICAgICA8L2FydGljbGU+CgogICAgICA8YXJ0aWNsZSBjbGFzc05hbWU9ImNvbnRhaW5lciBteC1hdXRvIG10LTI0IG1iLTYgcHgtNCI+CiAgICAgICAgPGRpdiBjbGFzc05hbWU9Im1iLTEyIHRleHQtY2VudGVyIj4KICAgICAgICAgIDxoMiBjbGFzc05hbWU9ImZvbnQtZ29vZ2xlLXNhbnMgdGV4dC0zeGwgZm9udC1leHRyYWJvbGQiPgogICAgICAgICAgICBTamVrayBvbSBkdSBrYW4gZsOlIGxldmVyaW5nIHDDpSBkw7hyZW4KICAgICAgICAgIDwvaDI+CiAgICAgICAgICA8cCBjbGFzc05hbWU9Im10LTIgdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgRnlsbCBpbm4gYWRyZXNzZW4gZGluIGkga2Fzc2VuLiBEdWtrZXIgdmFsZ2V0eyIgIn0KICAgICAgICAgICAgPGVtPkxva2FsIGxldmVyaW5nPC9lbT4gb3BwPyBEYSBrYW4gZHUgbGVuZSBkZWcgdGlsYmFrZSDigJMgdmkgZmlrc2VyCiAgICAgICAgICAgIHJlc3RlbiEKICAgICAgICAgIDwvcD4KICAgICAgICAgIHsvKiBOeSBsaW5qZSBmb3IgaGVudGluZyBsYWd0IHRpbCBoZXIgKi99CiAgICAgICAgICA8cCBjbGFzc05hbWU9Im10LTEgdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgVmkgdGlsYnlyIG9nc8OlIDxzdHJvbmc+aGVudGluZyBodmVyIGRhZyBtZWxsb20ga2wuIDA4LTIxPC9zdHJvbmc+eyIgIn0KICAgICAgICAgICAgZnJlbSB0aWwgbGlsbGUganVsYWZ0ZW4uCiAgICAgICAgICA8L3A+CiAgICAgICAgPC9kaXY+CgogICAgICAgIDxkaXYgY2xhc3NOYW1lPSJncmlkIGdhcC02IG1kOmdyaWQtY29scy0zIj4KICAgICAgICAgIDxMaW5rCiAgICAgICAgICAgIGhyZWY9Ii9oYW5kbGVoamVscC9mdW5rc2pvbmFsaXRldCIKICAgICAgICAgICAgY2xhc3NOYW1lPSJncm91cCBob3ZlcjpiZy1tdXRlZCBmbGV4IGZsZXgtY29sIGl0ZW1zLWNlbnRlciByb3VuZGVkLXhsIGJnLWNhcmQgcC04IHRleHQtY2VudGVyIHRleHQtY2FyZC1mb3JlZ3JvdW5kIHRyYW5zaXRpb24tY29sb3JzIgogICAgICAgICAgPgogICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0ibWItNCByb3VuZGVkLWZ1bGwgYmctcHJpbWFyeS8yMCBwLTQgdHJhbnNpdGlvbi10cmFuc2Zvcm0gZ3JvdXAtaG92ZXI6c2NhbGUtMTEwIj4KICAgICAgICAgICAgICA8R2lmdCBjbGFzc05hbWU9ImgtOCB3LTggdGV4dC1wcmltYXJ5IiAvPgogICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgPGgzIGNsYXNzTmFtZT0iZm9udC1zYW5zIGZvbnQtc2VtaWJvbGQgdGV4dC1sZyI+TMOmciBtZXI8L2gzPgogICAgICAgICAgICA8cCBjbGFzc05hbWU9InRleHQtc20gdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICBMw6ZyIG1lciBvbSBmdW5rc2pvbmFsaXRldGVuLgogICAgICAgICAgICA8L3A+CiAgICAgICAgICA8L0xpbms+CgogICAgICAgICAgPExpbmsKICAgICAgICAgICAgaHJlZj0iL2tvbnRha3Rza2plbWEiCiAgICAgICAgICAgIGNsYXNzTmFtZT0iZ3JvdXAgaG92ZXI6YmctbXV0ZWQgZmxleCBmbGV4LWNvbCBpdGVtcy1jZW50ZXIgcm91bmRlZC14bCBiZy1jYXJkIHAtOCB0ZXh0LWNlbnRlciB0ZXh0LWNhcmQtZm9yZWdyb3VuZCB0cmFuc2l0aW9uLWNvbG9ycyIKICAgICAgICAgID4KICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9Im1iLTQgcm91bmRlZC1mdWxsIGJnLWhhdmR5cC8yMCBwLTQgdHJhbnNpdGlvbi10cmFuc2Zvcm0gZ3JvdXAtaG92ZXI6c2NhbGUtMTEwIj4KICAgICAgICAgICAgICA8TWVyY2hhbnRUcnVja0ljb24KICAgICAgICAgICAgICAgIHRvbmU9Im9yYW5nZSIKICAgICAgICAgICAgICAgIGNsYXNzTmFtZT0iaC04IHctOCB0ZXh0LXNlY29uZGFyeS1mb3JlZ3JvdW5kIgogICAgICAgICAgICAgIC8+CiAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICA8aDMgY2xhc3NOYW1lPSJmb250LXNhbnMgZm9udC1zZW1pYm9sZCB0ZXh0LWxnIj4KICAgICAgICAgICAgICBTcMO4cnNtw6VsIG9tIGxldmVyaW5nPwogICAgICAgICAgICA8L2gzPgogICAgICAgICAgICA8cCBjbGFzc05hbWU9InRleHQtc20gdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj5UYSBrb250YWt0IG1lZCBvc3MuPC9wPgogICAgICAgICAgPC9MaW5rPgoKICAgICAgICAgIDxMaW5rCiAgICAgICAgICAgIGhyZWY9Ii9oYW5kbGVoamVscC9zdG9ycmVsc2VzZ3VpZGUiCiAgICAgICAgICAgIGNsYXNzTmFtZT0iZ3JvdXAgaG92ZXI6YmctbXV0ZWQgZmxleCBmbGV4LWNvbCBpdGVtcy1jZW50ZXIgcm91bmRlZC14bCBiZy1jYXJkIHAtOCB0ZXh0LWNlbnRlciB0ZXh0LWNhcmQtZm9yZWdyb3VuZCB0cmFuc2l0aW9uLWNvbG9ycyIKICAgICAgICAgID4KICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9Im1iLTQgcm91bmRlZC1mdWxsIGJnLWp1bmdsZS8yMCBwLTQgdHJhbnNpdGlvbi10cmFuc2Zvcm0gZ3JvdXAtaG92ZXI6c2NhbGUtMTEwIj4KICAgICAgICAgICAgICA8Q2FsZW5kYXIgY2xhc3NOYW1lPSJoLTggdy04IHRleHQtcHJpbWFyeSIgLz4KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgIDxoMyBjbGFzc05hbWU9ImZvbnQtc2FucyBmb250LXNlbWlib2xkIHRleHQtbGciPgogICAgICAgICAgICAgIFVzaWtrZXIgcMOlIHN0w7hycmVsc2U/CiAgICAgICAgICAgIDwvaDM+CiAgICAgICAgICAgIDxwIGNsYXNzTmFtZT0idGV4dC1zbSB0ZXh0LW11dGVkLWZvcmVncm91bmQiPgogICAgICAgICAgICAgIFNlIHbDpXIgc3TDuHJyZWxzZXNndWlkZSBvZyB0aXBzLgogICAgICAgICAgICA8L3A+CiAgICAgICAgICA8L0xpbms+CiAgICAgICAgPC9kaXY+CiAgICAgIDwvYXJ0aWNsZT4KICAgIDwvZGl2PgogICk7Cn0K
+import { ArrowRight, Calendar, Car, Gift, ShieldCheck } from "lucide-react";
+import {
+  MerchantTruckIcon,
+  PaymentOutlineIcon,
+} from "@/components/utekos-icons";
+
+import Image from "next/image";
+import { ChristmasCampaignBreadcrumbs } from "../components/ChristmasCampaignBreadcrumbs";
+import Link from "next/link";
+import type { Metadata } from "next";
+import { SantaHat } from "../components/SantaHat";
+import { ChristmasCampaignPrice } from "../components/ChristmasCampaignPrice";
+import comfyFrontUBakgrunn1080 from "@public/images/campaigns/julegaver/comfy-front-u-bakgrunn-1080.png";
+import mikroFront1080 from "@public/images/campaigns/julegaver/mikro-front-1080.png";
+import techdown1080 from "@public/images/campaigns/julegaver/techdown-1080.png";
+import { siteSocialImage } from "@/lib/seo/siteIdentity";
+
+export const metadata: Metadata = {
+  title: "Årets varmeste julegave levert hjem | Ferdig innpakket 🎁 !",
+
+  description:
+    "Finn de varmeste julegavene hos Utekos. TechDown, Comfyrobe og Mikrofiber. Utvidet bytterett og levering på dagen.",
+
+  openGraph: {
+    title: "Få årets varmeste julegave levert hjem – ferdig innpakket 🎁 !",
+    description:
+      "Den perfekte gaven til livsnyteren som har alt. Gi bort genial funksjonalitet som revolusjonerer opplevelsen av å være ute. Vi kjører ut bestillinger hver dag frem til julaften. Utvidet bytterett frem til 15. januar",
+    url: "https://utekos.no/kampanje/julegaver/lokal-levering",
+    siteName: "Utekos",
+    locale: "nb_NO",
+    type: "website",
+    images: [siteSocialImage],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Julegaver | Utekos",
+    description:
+      "Finn de varmeste julegavene hos Utekos. TechDown, Comfyrobe og Mikrofiber.",
+    images: [siteSocialImage],
+  },
+};
+export default function ChristmasLocalDelivery() {
+  return (
+    <div className="bg-background pb-20">
+      <article className="relative overflow-hidden bg-card pt-24 pb-16 text-center text-card-foreground md:pt-32">
+        <div className="relative z-10 container mx-auto px-4">
+          <ChristmasCampaignBreadcrumbs
+            currentLabel="Lokal levering"
+            parentHref="/kampanje/julegaver"
+            parentLabel="Julegaver"
+          />
+          {/* Badge for lokal tilhørighet */}
+          <div className="bg-secondary text-secondary-foreground inline-flex items-center gap-2 rounded-full border border-border px-4 py-1.5 backdrop-blur-sm">
+            <Gift className="h-4 w-4" />
+            <span className="text-sm font-medium">
+              Gi bort funksjonell varme
+            </span>
+          </div>
+
+          <h1 className="font-google-sans mt-8 text-4xl font-extrabold text-card-foreground sm:text-6xl">
+            <span className="relative inline-block">
+              Utekos leverer julegavene
+              <SantaHat className="absolute -top-8 -left-6 h-16 w-16 -rotate-12 drop-shadow-xl md:-top-10 md:-left-8 md:h-20 md:w-20" />
+            </span>
+            <span className="block text-card-foreground">
+              rett hjem til deg
+            </span>
+          </h1>
+
+          <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
+            Klikk og hent eller få levert bestillingen hjem. Vi kjører ut
+            julegaver helt frem til julaften! <br className="hidden sm:block" />
+          </p>
+
+          <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+            <Link
+              href="#bestselgere"
+              className="inline-flex h-12 items-center justify-center rounded-full bg-primary px-8 text-sm font-medium text-white shadow-lg shadow-primary/20 transition-all hover:scale-105 hover:bg-primary"
+            >
+              Se gavene vi kan levere
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Car className="h-4 w-4" />
+              <span>Utkjøring til 24. desember</span>
+            </div>
+          </div>
+        </div>
+      </article>
+      <article className="border-y border-border bg-card py-8 text-card-foreground">
+        <div className="container mx-auto px-4">
+          <div className="grid gap-8 text-center sm:grid-cols-3">
+            <div className="flex flex-col items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-background ring-1 ring-white/10">
+                <Car className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-sans font-semibold text-foreground">
+                  Lokal hjemlevering
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Daglig utkjøring av julegaver i Bergens-området.
+                </p>
+              </div>
+            </div>
+
+            {/* 2. Bytterett (Viktig trygghet) */}
+            <div className="flex flex-col items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-background ring-1 ring-white/10">
+                <ShieldCheck className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-sans font-semibold text-foreground">
+                  Utvidet bytterett
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Bytt gaver frem til 15. januar.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-background ring-1 ring-white/10">
+                <PaymentOutlineIcon
+                  tone="orange"
+                  className="h-6 w-6 text-primary"
+                />
+              </div>
+              <div>
+                <h3 className="font-sans font-semibold text-foreground">
+                  Sikker betaling
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Betal trygt med Vipps eller Klarna.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      {/* --- SLIK GJØR DU DET (Instruksjon) --- */}
+      <article className="container mx-auto mt-12 px-4">
+        <div className="rounded-2xl border border-border bg-card p-6 text-card-foreground md:p-10">
+          <div className="text-center">
+            <h3 className="font-google-sans text-2xl font-extrabold text-card-foreground">
+              Slik fungerer julegave-ekspressen:
+            </h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Vi kjører ut gaver helt frem til julaften 🎅
+            </p>
+          </div>
+
+          <div className="mt-8 grid gap-8 md:grid-cols-3">
+            {/* Steg 1 */}
+            <div className="flex flex-col items-center text-center">
+              <div className="font-google-sans mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-primary text-lg font-extrabold text-white shadow-lg shadow-primary/50">
+                1
+              </div>
+              <h4 className="font-sans font-semibold text-card-foreground">
+                Fyll handlekurven
+              </h4>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Finn dine favoritter. Vi har gavene på lokalt lager i Bergen.
+              </p>
+            </div>
+
+            <div className="relative flex flex-col items-center text-center">
+              <div className="font-google-sans mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-primary text-lg font-extrabold text-white shadow-lg shadow-primary/50">
+                2
+              </div>
+              <h4 className="font-sans font-semibold text-card-foreground">
+                Fyll inn adressen din
+              </h4>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Valget{" "}
+                <strong className="text-card-foreground">Lokal levering</strong>{" "}
+                dukker opp automatisk <em>etter</em> at du har skrevet inn
+                adressen din i kassen.
+              </p>
+            </div>
+
+            <div className="flex flex-col items-center text-center">
+              <div className="font-google-sans mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-primary text-lg font-extrabold text-white shadow-lg shadow-primary/50">
+                3
+              </div>
+              <h4 className="font-sans font-semibold text-card-foreground">
+                Skreddersydd levering?
+              </h4>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Legg ved leveringsinstruksjon i kassen. Vi tar kontakt før
+                utkjøring.
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article id="bestselgere" className="container mx-auto mt-16 px-4">
+        <div className="mb-12 text-center">
+          <h2 className="font-google-sans text-3xl font-extrabold">
+            Våre mest populære gaver
+          </h2>
+          <p className="mt-2 text-muted-foreground">
+            Fire gavetips for varmere opplevelser ute.
+          </p>
+        </div>
+
+        <div className="grid gap-8 md:grid-cols-2 lg:gap-12">
+          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary/40">
+            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-white shadow-lg">
+              Nyhet
+            </div>
+
+            <div className="relative w-full overflow-hidden bg-night">
+              <Image
+                src={techdown1080}
+                alt="Utekos TechDown - Vår varmeste dunponcho"
+                className="h-auto w-full"
+                sizes="(max-width: 768px) 100vw, 50vw"
+              />
+            </div>
+
+            <div className="p-6">
+              <h3 className="font-google-sans text-2xl font-extrabold">
+                Utekos TechDown™
+              </h3>
+              <p className="mt-2 text-muted-foreground">
+                Nyhet: Vår varmeste mest allsidige modell. Optimalisert etter
+                erfaringer og tilbakemeldinger.
+              </p>
+              <div className="mt-4 flex items-baseline gap-3">
+                <ChristmasCampaignPrice productHandle="utekos-techdown" />
+              </div>
+              <Link
+                href="/produkter/utekos-techdown"
+                className="mt-6 block w-full rounded-lg bg-primary py-3 text-center font-sans font-semibold text-primary-foreground transition-colors hover:bg-primary-hover hover:text-primary-foreground"
+              >
+                Kjøp TechDown™
+              </Link>
+            </div>
+          </div>
+
+          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary/40">
+            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-havdyp px-3 py-1 text-xs font-extrabold text-white shadow-lg">
+              Bestselger
+            </div>
+
+            <div className="relative w-full overflow-hidden bg-night">
+              <Image
+                src={mikroFront1080}
+                alt="Utekos Mikrofiber - Den originale skifteroben"
+                className="h-auto w-full"
+                sizes="(max-width: 768px) 100vw, 50vw"
+              />
+            </div>
+
+            <div className="p-6">
+              <h3 className="font-google-sans text-2xl font-extrabold">
+                Utekos Mikrofiber™
+              </h3>
+              <p className="mt-2 text-muted-foreground">
+                Lettvekt møter varme og allsidighet. Gir deg følelsen av dun med
+                ekstra fordeler.
+              </p>
+              <div className="mt-4 flex items-baseline gap-3">
+                <ChristmasCampaignPrice productHandle="utekos-mikrofiber" />
+              </div>
+              <Link
+                href="/produkter/utekos-mikrofiber"
+                className="mt-6 block w-full rounded-lg bg-primary py-3 text-center font-sans font-semibold text-primary-foreground transition-colors hover:bg-primary-hover hover:text-primary-foreground"
+              >
+                Kjøp Mikrofiber
+              </Link>
+            </div>
+          </div>
+
+          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary/40">
+            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-card px-3 py-1 text-xs font-extrabold text-card-foreground shadow-lg">
+              Allrounder
+            </div>
+
+            <div className="relative w-full overflow-hidden bg-night">
+              <Image
+                src={comfyFrontUBakgrunn1080}
+                alt="Utekos Comfyrobe"
+                className="h-auto w-full"
+                sizes="(max-width: 768px) 100vw, 50vw"
+              />
+            </div>
+
+            <div className="p-6">
+              <h3 className="font-google-sans text-2xl font-extrabold">
+                Comfyrobe™
+              </h3>
+              <p className="mt-2 text-muted-foreground">
+                Den ultimate skifteroben. Vindtett, vanntett og foret.
+              </p>
+              <div className="mt-4 flex items-baseline gap-3">
+                <ChristmasCampaignPrice productHandle="comfyrobe" />
+              </div>
+              <Link
+                href="/produkter/comfyrobe"
+                className="mt-6 block w-full rounded-lg bg-primary py-3 text-center font-sans font-semibold text-primary-foreground transition-colors hover:bg-primary-hover hover:text-primary-foreground"
+              >
+                Kjøp Comfyrobe™
+              </Link>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article className="container mx-auto mt-24 mb-6 px-4">
+        <div className="mb-12 text-center">
+          <h2 className="font-google-sans text-3xl font-extrabold">
+            Sjekk om du kan få levering på døren
+          </h2>
+          <p className="mt-2 text-muted-foreground">
+            Fyll inn adressen din i kassen. Dukker valget{" "}
+            <em>Lokal levering</em> opp? Da kan du lene deg tilbake – vi fikser
+            resten!
+          </p>
+          {/* Ny linje for henting lagt til her */}
+          <p className="mt-1 text-muted-foreground">
+            Vi tilbyr også <strong>henting hver dag mellom kl. 08-21</strong>{" "}
+            frem til lille julaften.
+          </p>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-3">
+          <Link
+            href="/handlehjelp/funksjonalitet"
+            className="group hover:bg-muted flex flex-col items-center rounded-xl bg-card p-8 text-center text-card-foreground transition-colors"
+          >
+            <div className="mb-4 rounded-full bg-primary/20 p-4 transition-transform group-hover:scale-110">
+              <Gift className="h-8 w-8 text-primary" />
+            </div>
+            <h3 className="font-sans font-semibold text-lg">Lær mer</h3>
+            <p className="text-sm text-muted-foreground">
+              Lær mer om funksjonaliteten.
+            </p>
+          </Link>
+
+          <Link
+            href="/kontaktskjema"
+            className="group hover:bg-muted flex flex-col items-center rounded-xl bg-card p-8 text-center text-card-foreground transition-colors"
+          >
+            <div className="mb-4 rounded-full bg-havdyp/20 p-4 transition-transform group-hover:scale-110">
+              <MerchantTruckIcon
+                tone="orange"
+                className="h-8 w-8 text-secondary-foreground"
+              />
+            </div>
+            <h3 className="font-sans font-semibold text-lg">
+              Spørsmål om levering?
+            </h3>
+            <p className="text-sm text-muted-foreground">Ta kontakt med oss.</p>
+          </Link>
+
+          <Link
+            href="/handlehjelp/storrelsesguide"
+            className="group hover:bg-muted flex flex-col items-center rounded-xl bg-card p-8 text-center text-card-foreground transition-colors"
+          >
+            <div className="mb-4 rounded-full bg-jungle/20 p-4 transition-transform group-hover:scale-110">
+              <Calendar className="h-8 w-8 text-primary" />
+            </div>
+            <h3 className="font-sans font-semibold text-lg">
+              Usikker på størrelse?
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Se vår størrelsesguide og tips.
+            </p>
+          </Link>
+        </div>
+      </article>
+    </div>
+  );
+}
