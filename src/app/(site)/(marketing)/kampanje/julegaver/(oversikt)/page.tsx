@@ -1,10 +1,10 @@
 import "./christmas.css";
-import { Calendar, Gift, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { LocationIcon, PaymentOutlineIcon } from "@/components/utekos-icons";
 
 import { TechDownVariants } from "./TechDownVariants";
 import { Hero } from "../components/Hero";
-import Link from "next/link";
+import { TechDownForms } from "./TechDownForms";
 import type { Metadata } from "next";
 import { siteSocialImage } from "@/lib/seo/siteIdentity";
 
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 export default function ChristmasCampaign() {
   // Activity keeps inactive pages mounted; only theme the header for a visible page.
   return (
-    <div className="christmas-campaign pb-20">
+    <div className="christmas-campaign">
       <Hero />
       <article className="border-y border-border bg-card py-8 text-card-foreground">
         <div className="container mx-auto px-4">
@@ -96,63 +96,7 @@ export default function ChristmasCampaign() {
         </div>
       </article>
 
-      <article className="container mx-auto mt-24 mb-6 px-4">
-        <div className="mb-12 text-center">
-          <h2 className="font-google-sans text-3xl font-extrabold">
-            Bor du i Bergen?
-          </h2>
-          <Link
-            href="/kampanje/julegaver/lokal-levering"
-            className="mt-6 block w-full rounded-lg christmas-action py-3 text-center font-sans font-semibold text-primary-foreground transition-colors"
-          >
-            Trykk for å se eksklusivt lokal-tilbud!
-          </Link>
-        </div>
-        <div className="grid gap-6 md:grid-cols-3">
-          <Link
-            href="/produkter"
-            className="group hover:bg-muted flex flex-col items-center rounded-xl bg-card p-8 text-center text-card-foreground transition-colors"
-          >
-            <div className="mb-4 rounded-full bg-background p-4 transition-transform group-hover:scale-110">
-              <Gift className="size-8 text-primary" />
-            </div>
-            <h3 className="font-sans font-semibold text-lg">
-              Hele kolleksjonen
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              Utforsk alle våre produkter
-            </p>
-          </Link>
-
-          <Link
-            href="/handlehjelp/funksjonalitet"
-            className="group hover:bg-muted flex flex-col items-center rounded-xl bg-card p-8 text-center text-card-foreground transition-colors"
-          >
-            <div className="mb-4 rounded-full bg-background p-4 transition-transform group-hover:scale-110">
-              <ShieldCheck className="size-8 text-secondary-foreground" />
-            </div>
-            <h3 className="font-sans font-semibold text-lg">Lær mer</h3>
-            <p className="text-sm text-muted-foreground">
-              Lær mer om funksjonaliteten.
-            </p>
-          </Link>
-
-          <Link
-            href="/handlehjelp/storrelsesguide"
-            className="group hover:bg-muted flex flex-col items-center rounded-xl bg-card p-8 text-center text-card-foreground transition-colors"
-          >
-            <div className="mb-4 rounded-full bg-background p-4 transition-transform group-hover:scale-110">
-              <Calendar className="size-8 text-primary" />
-            </div>
-            <h3 className="font-sans font-semibold text-lg">
-              Usikker på størrelse?
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              Se vår størrelsesguide og tips.
-            </p>
-          </Link>
-        </div>
-      </article>
+      <TechDownForms />
     </div>
   );
 }

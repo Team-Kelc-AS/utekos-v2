@@ -1,0 +1,106 @@
+.section {
+  background: var(--gran-gradient);
+  border-block-start: 1px solid #022e28;
+  color: var(--foreground);
+  padding: clamp(3rem, 7vw, 7rem) 1rem;
+}
+.inner {
+  margin-inline: auto;
+  max-width: 65rem;
+  display: grid;
+  gap: clamp(1.5rem, 6vw, 5rem);
+  align-items: center;
+}
+.kicker {
+  margin-bottom: .9rem;
+  color: #cbc6b8;
+  font-size: .75rem;
+  letter-spacing: .15em;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+.copy h2 {
+  margin: 0;
+  font-size: clamp(2.75rem, 6vw, 5.25rem);
+  font-weight: 550;
+  line-height: 1;
+  letter-spacing: -.055em;
+}
+.intro {
+  max-width: 37ch;
+  margin-block: 1rem 1.75rem;
+  color: var(--muted-foreground);
+  line-height: 1.55;
+}
+.choices {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .25rem .75rem;
+}
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  gap: .75rem;
+  padding: .65rem .375rem;
+  border-bottom: 1px solid #022e28;
+  cursor: pointer;
+  font-weight: 550;
+}
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.choice:has(:checked) { border-color: #df661a; }
+.choice:has(:focus-visible) { outline: 2px solid #e3dfd6; outline-offset: 2px; }
+.number {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.65rem;
+  height: 1.65rem;
+  border: 1px solid #8c877d;
+  border-radius: 50%;
+  color: #cbc6b8;
+  font-size: .78rem;
+  font-variant-numeric: tabular-nums;
+}
+.choice:has(:checked) .number {
+  background: var(--copper-gradient);
+  border-color: #df661a;
+  color: #f0eee9;
+}
+.stage {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .75rem;
+  margin: 0;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  border-radius: 1.25rem;
+  background: #000a09;
+  box-shadow: inset 0 0 0 1px #02231f;
+}
+.stage video {
+  width: auto;
+  height: clamp(18rem, 52svh, 33rem);
+  max-width: 100%;
+  aspect-ratio: 9 / 16;
+  border-radius: .55rem;
+}
+.stage figcaption, .stage p { color: var(--muted-foreground); text-align: center; font-size: .9rem; }
+.stage a { text-decoration: underline; }
+.stage:empty { display: none; }
+@media (min-width: 52rem) {
+  .inner { grid-template-columns: 1fr 1fr; }
+  .choices { grid-template-columns: 1fr; }
+  .stage { min-height: 32rem; }
+}
