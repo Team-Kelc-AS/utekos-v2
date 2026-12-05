@@ -84,7 +84,7 @@ body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) {
 }
 
 .christmas-carousel-section {
-  background: linear-gradient(110deg, #080b14, #141b2e, #202a44, #27293d, #333a49, #363d4e, #27293d, #202a44, #141b2e, #080b14);
+  background: var(--background);
 }
 
 .christmas-variant-details {
