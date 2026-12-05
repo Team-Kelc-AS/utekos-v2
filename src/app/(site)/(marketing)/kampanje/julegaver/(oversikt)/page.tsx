@@ -1,3 +1,4 @@
+import "./christmas.css";
 import { Calendar, Gift, ShieldCheck } from "lucide-react";
 import { LocationIcon, PaymentOutlineIcon } from "@/components/utekos-icons";
 
@@ -37,17 +38,15 @@ export const metadata: Metadata = {
 export default function ChristmasCampaign() {
   // Activity keeps inactive pages mounted; only theme the header for a visible page.
   return (
-    <div
-      className="bg-background pb-20 [body:has(>&:not([style*='display:_none']))>header]:bg-[#b22222]! [body:has(>&:not([style*='display:_none']))>header]:bg-[radial-gradient(ellipse_at_center,#ff0000_0%,#f90b0b_18%,#eb3300_34%,#e40a2d_50%,#e10600_66%,#dc011c_82%,#b22222_100%)]!"
-    >
+    <div className="christmas-campaign pb-20">
       <Hero />
       <article className="border-y border-border bg-card py-8 text-card-foreground">
         <div className="container mx-auto px-4">
           <div className="grid gap-8 text-center sm:grid-cols-3">
             <div className="flex flex-col items-center gap-3">
-              <div className="flex size-12 items-center justify-center rounded-full bg-background ring-1 ring-white/10">
+              <div className="flex size-12 items-center justify-center rounded-full bg-background ring-1 ring-border">
                 <LocationIcon
-                  tone="orange"
+                  tone="light"
                   className="size-6 text-primary"
                 />{" "}
               </div>
@@ -63,7 +62,7 @@ export default function ChristmasCampaign() {
 
             {/* 2. Bytterett (Beholdes) */}
             <div className="flex flex-col items-center gap-3">
-              <div className="flex size-12 items-center justify-center rounded-full bg-background ring-1 ring-white/10">
+              <div className="flex size-12 items-center justify-center rounded-full bg-background ring-1 ring-border">
                 <ShieldCheck className="size-6 text-primary" />
               </div>
               <div>
@@ -77,9 +76,9 @@ export default function ChristmasCampaign() {
             </div>
 
             <div className="flex flex-col items-center gap-3">
-              <div className="flex size-12 items-center justify-center rounded-full bg-background ring-1 ring-white/10">
+              <div className="flex size-12 items-center justify-center rounded-full bg-background ring-1 ring-border">
                 <PaymentOutlineIcon
-                  tone="orange"
+                  tone="light"
                   className="size-6 text-primary"
                 />
               </div>
@@ -108,12 +107,12 @@ export default function ChristmasCampaign() {
 
         <div className="grid gap-8 md:grid-cols-2 lg:gap-12">
           {/* Produkt 1: TechDown */}
-          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary/40">
-            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-white shadow-lg">
+          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary">
+            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-primary-foreground">
               Nyhet
             </div>
 
-            <div className="relative w-full overflow-hidden bg-night">
+            <div className="relative w-full overflow-hidden christmas-product-photo">
               <Image
                 src={techdown1080}
                 alt="Utekos TechDown - Vår varmeste dunponcho"
@@ -135,19 +134,19 @@ export default function ChristmasCampaign() {
               </div>
               <Link
                 href="/produkter/utekos-techdown"
-                className="mt-6 block w-full rounded-lg bg-primary py-3 text-center font-sans font-semibold text-primary-foreground transition-colors hover:bg-primary-hover hover:text-primary-foreground"
+                className="mt-6 block w-full rounded-lg christmas-action py-3 text-center font-sans font-semibold text-primary-foreground transition-colors"
               >
                 Kjøp TechDown
               </Link>
             </div>
           </div>
 
-          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary/40">
-            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-havdyp px-3 py-1 text-xs font-extrabold text-white shadow-lg">
+          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary">
+            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-primary-foreground">
               Bestselger
             </div>
 
-            <div className="relative w-full overflow-hidden bg-night">
+            <div className="relative w-full overflow-hidden christmas-product-photo">
               <Image
                 src={mikroFront1080}
                 alt="Utekos Mikrofiber - Den originale skifteroben"
@@ -169,19 +168,19 @@ export default function ChristmasCampaign() {
               </div>
               <Link
                 href="/produkter/utekos-mikrofiber"
-                className="mt-6 block w-full rounded-lg bg-primary py-3 text-center font-sans font-semibold text-primary-foreground transition-colors hover:bg-primary-hover hover:text-primary-foreground"
+                className="mt-6 block w-full rounded-lg christmas-action py-3 text-center font-sans font-semibold text-primary-foreground transition-colors"
               >
                 Kjøp Mikrofiber
               </Link>
             </div>
           </div>
 
-          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary/40">
-            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-white shadow-lg">
+          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary">
+            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-primary-foreground">
               Klassiker
             </div>
 
-            <div className="relative w-full overflow-hidden bg-night">
+            <div className="relative w-full overflow-hidden christmas-product-photo">
               <Image
                 src={dunFrontHvitBakgrunn1080}
                 alt="Utekos Dun - Premium kvalitet"
@@ -202,19 +201,19 @@ export default function ChristmasCampaign() {
               </div>
               <Link
                 href="/produkter/utekos-dun"
-                className="mt-6 block w-full rounded-lg bg-primary py-3 text-center font-sans font-semibold text-primary-foreground transition-colors hover:bg-primary-hover hover:text-primary-foreground"
+                className="mt-6 block w-full rounded-lg christmas-action py-3 text-center font-sans font-semibold text-primary-foreground transition-colors"
               >
                 Se Dun
               </Link>
             </div>
           </div>
 
-          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary/40">
-            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-card px-3 py-1 text-xs font-extrabold text-card-foreground shadow-lg">
+          <div className="group relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-all hover:border-primary">
+            <div className="font-google-sans absolute top-4 right-4 z-10 rounded-full bg-card px-3 py-1 text-xs font-extrabold text-card-foreground">
               Allrounder
             </div>
 
-            <div className="relative w-full overflow-hidden bg-night">
+            <div className="relative w-full overflow-hidden christmas-product-photo">
               <Image
                 src={comfyFrontUBakgrunn1080}
                 alt="Utekos Comfyrobe"
@@ -235,7 +234,7 @@ export default function ChristmasCampaign() {
               </div>
               <Link
                 href="/produkter/comfyrobe"
-                className="mt-6 block w-full rounded-lg bg-primary py-3 text-center font-sans font-semibold text-primary-foreground transition-colors hover:bg-primary-hover hover:text-primary-foreground"
+                className="mt-6 block w-full rounded-lg christmas-action py-3 text-center font-sans font-semibold text-primary-foreground transition-colors"
               >
                 Kjøp Comfyrobe
               </Link>
@@ -251,7 +250,7 @@ export default function ChristmasCampaign() {
           </h2>
           <Link
             href="/kampanje/julegaver/lokal-levering"
-            className="mt-6 block w-full rounded-lg bg-primary py-3 text-center font-sans font-semibold text-primary-foreground transition-colors hover:bg-primary-hover hover:text-primary-foreground"
+            className="mt-6 block w-full rounded-lg christmas-action py-3 text-center font-sans font-semibold text-primary-foreground transition-colors"
           >
             Trykk for å se eksklusivt lokal-tilbud!
           </Link>
@@ -261,7 +260,7 @@ export default function ChristmasCampaign() {
             href="/produkter"
             className="group hover:bg-muted flex flex-col items-center rounded-xl bg-card p-8 text-center text-card-foreground transition-colors"
           >
-            <div className="mb-4 rounded-full bg-primary/20 p-4 transition-transform group-hover:scale-110">
+            <div className="mb-4 rounded-full bg-background p-4 transition-transform group-hover:scale-110">
               <Gift className="size-8 text-primary" />
             </div>
             <h3 className="font-sans font-semibold text-lg">
@@ -276,7 +275,7 @@ export default function ChristmasCampaign() {
             href="/handlehjelp/funksjonalitet"
             className="group hover:bg-muted flex flex-col items-center rounded-xl bg-card p-8 text-center text-card-foreground transition-colors"
           >
-            <div className="mb-4 rounded-full bg-havdyp/20 p-4 transition-transform group-hover:scale-110">
+            <div className="mb-4 rounded-full bg-background p-4 transition-transform group-hover:scale-110">
               <ShieldCheck className="size-8 text-secondary-foreground" />
             </div>
             <h3 className="font-sans font-semibold text-lg">Lær mer</h3>
@@ -289,7 +288,7 @@ export default function ChristmasCampaign() {
             href="/handlehjelp/storrelsesguide"
             className="group hover:bg-muted flex flex-col items-center rounded-xl bg-card p-8 text-center text-card-foreground transition-colors"
           >
-            <div className="mb-4 rounded-full bg-jungle/20 p-4 transition-transform group-hover:scale-110">
+            <div className="mb-4 rounded-full bg-background p-4 transition-transform group-hover:scale-110">
               <Calendar className="size-8 text-primary" />
             </div>
             <h3 className="font-sans font-semibold text-lg">

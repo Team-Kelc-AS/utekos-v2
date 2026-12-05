@@ -1,0 +1,67 @@
+/* ASE files supply ordered RGB swatches. Space the stops evenly. */
+.christmas-campaign,
+body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) {
+  --gran-gradient: linear-gradient(110deg, #000a09, #01110f, #011816, #02231f, #022e28, #02231f, #011816, #01110f, #000a09);
+  --christmas-gradient: linear-gradient(105deg, #210202, #480606, #780d0d, #a81515, #a81515, #bc1616, #a81515, #780d0d, #480606, #210202);
+  --champagne-gradient: linear-gradient(110deg, #8c877d, #aba599, #cbc6b8, #e3dfd6, #f0eee9, #e3dfd6, #cbc6b8, #aba599, #8c877d);
+  --background: #01110f;
+  --card: #02231f;
+  --secondary: #022e28;
+  --muted: #022e28;
+  --foreground: #f0eee9;
+  --card-foreground: #f0eee9;
+  --secondary-foreground: #e3dfd6;
+  --muted-foreground: #cbc6b8;
+  --primary: #cbc6b8;
+  --primary-foreground: #000a09;
+  --border: #8c877d;
+  --ring: #e3dfd6;
+}
+
+.christmas-campaign {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.christmas-hero,
+body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) > footer {
+  background: var(--gran-gradient);
+  color: var(--foreground);
+}
+
+body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) > header {
+  background: var(--christmas-gradient);
+  color: var(--foreground);
+}
+
+.christmas-product-photo,
+.christmas-campaign .christmas-action {
+  background: var(--champagne-gradient);
+}
+
+.christmas-campaign .christmas-action:hover {
+  background: var(--foreground);
+}
+
+.christmas-campaign .fill-christmas-red {
+  fill: #bc1616;
+}
+
+.christmas-campaign :focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) {
+  & > header svg[color] { color: var(--foreground); }
+  & > header :is(button, a):hover { background-color: var(--card); box-shadow: none; }
+  & > header input { background: var(--card); color: var(--foreground); border-color: var(--border); }
+  & > header input::placeholder { color: var(--muted-foreground); }
+  & :is(header, footer) :focus-visible { outline-color: var(--ring); }
+  & > footer [aria-labelledby="footer-newsletter-heading"] { background: var(--card); }
+  & > footer span:has(> svg) { color: var(--primary); background: var(--background); }
+  & > footer input { color: var(--primary-foreground); background: var(--foreground); border-color: var(--border); }
+  & > footer input::placeholder { color: var(--card); }
+  & > footer button[type="submit"] { background: var(--champagne-gradient); color: var(--primary-foreground); }
+  & > footer button[type="submit"]:hover { background: var(--foreground); }
+}

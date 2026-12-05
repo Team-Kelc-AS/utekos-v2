@@ -8,7 +8,7 @@ import { SantaHat } from "./SantaHat";
 export function Hero() {
   return (
     <article
-      className="relative overflow-hidden bg-utekos-gradient pt-12 pb-16 text-center text-card-foreground [--card:#012622] [--card-foreground:#f0eee9] [--muted-foreground:#f0eee9b3] md:pt-32"
+      className="relative overflow-hidden christmas-hero pt-12 pb-16 text-center text-card-foreground md:pt-32"
     >
       <div className="relative z-10 container mx-auto px-4">
         <ChristmasCampaignBreadcrumbs currentLabel="Julegaver" />
@@ -19,7 +19,7 @@ export function Hero() {
         <h1 className="font-google-sans mt-8 text-4xl font-extrabold text-card-foreground sm:text-6xl">
           <span className="relative inline-block">
             Gi bort
-            <SantaHat className="absolute -top-8 -left-6 size-16 -rotate-12 drop-shadow-xl md:-top-10 md:-left-8 md:size-20" />
+            <SantaHat className="absolute -top-8 -left-6 size-16 -rotate-12 md:-top-10 md:-left-8 md:size-20" />
           </span>
           <span className="block text-card-foreground">funksjonell varme</span>
         </h1>
@@ -30,13 +30,13 @@ export function Hero() {
         <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
           <Link
             href="#bestselgere"
-            className="inline-flex h-12 items-center justify-center rounded-full bg-primary px-8 text-sm font-medium text-white shadow-lg shadow-primary/20 transition-all hover:scale-105 hover:bg-primary"
+            className="inline-flex h-12 items-center justify-center rounded-full christmas-action px-8 text-sm font-medium text-primary-foreground transition-all hover:scale-105"
           >
             Se gavetipsene
             <ArrowRight className="ml-2 size-4" />
           </Link>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <MerchantTruckIcon tone="orange" className="size-4" />
+            <MerchantTruckIcon tone="light" className="size-4" />
             <span>Fri frakt over 999kr</span>
           </div>
         </div>
