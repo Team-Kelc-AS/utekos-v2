@@ -82,3 +82,17 @@ body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) {
 .christmas-service-icon > svg {
   color: inherit;
 }
+
+.christmas-carousel-section {
+  background: linear-gradient(110deg, #080b14, #141b2e, #202a44, #27293d, #333a49, #363d4e, #27293d, #202a44, #141b2e, #080b14);
+}
+
+.christmas-variant-details {
+  background: linear-gradient(145deg, #011816, #01110f 50%, #000a09);
+}
+
+/* Svale_64 has a baked-in white strip at the right edge of its 1440px frame. */
+.christmas-crop-svale {
+  transform: scale(1.015);
+  transform-origin: left center;
+}

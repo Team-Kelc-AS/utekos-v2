@@ -90,8 +90,10 @@ export default function ChristmasCampaign() {
         </div>
       </article>
 
-      <article id="bestselgere" className="container mx-auto mt-20 px-4">
-        <TechDownVariants />
+      <article id="bestselgere" className="christmas-carousel-section py-16 md:py-20">
+        <div className="container mx-auto px-4">
+          <TechDownVariants />
+        </div>
       </article>
 
       <article className="container mx-auto mt-24 mb-6 px-4">

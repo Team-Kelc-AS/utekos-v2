@@ -33,11 +33,11 @@ export async function TechDownVariants() {
             <CarouselItem key={card.id} className="basis-[88%] sm:basis-1/2 lg:basis-1/3">
               <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card">
                 {card.image && (
-                  <div className="christmas-product-photo relative aspect-[4/5]">
-                    <Image src={card.image.url} alt={card.image.altText ?? card.title} fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 88vw" className="object-contain" />
+                  <div className="christmas-product-photo relative aspect-[4/5] overflow-hidden">
+                    <Image src={card.image.url} alt={card.image.altText ?? card.title} fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 88vw" className={card.image.url.split("?")[0].endsWith("/Svale_64.webp") ? "christmas-crop-svale object-contain" : "object-contain"} />
                   </div>
                 )}
-                <div className="flex flex-1 flex-col gap-3 p-5">
+                <div className="christmas-variant-details flex flex-1 flex-col gap-3 p-5">
                   <h3 className="text-xl font-bold">{card.title}</h3>
                   <p>{formatMoney(card.price)}</p>
                   <Link href={card.href} prefetch={false} aria-label={`${card.available ? "Kjøp" : "Se"} TechDown – ${card.title}`}
