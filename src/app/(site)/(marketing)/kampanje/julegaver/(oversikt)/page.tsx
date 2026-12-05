@@ -39,10 +39,10 @@ export default function ChristmasCampaign() {
         <div className="container mx-auto px-4">
           <div className="grid gap-8 text-center sm:grid-cols-3">
             <div className="flex flex-col items-center gap-3">
-              <div className="flex size-12 items-center justify-center rounded-full bg-background ring-1 ring-border">
+              <div className="christmas-service-icon flex size-12 items-center justify-center rounded-full">
                 <LocationIcon
                   tone="light"
-                  className="size-6 text-primary"
+                  className="size-6"
                 />{" "}
               </div>
               <div>
@@ -57,8 +57,8 @@ export default function ChristmasCampaign() {
 
             {/* 2. Bytterett (Beholdes) */}
             <div className="flex flex-col items-center gap-3">
-              <div className="flex size-12 items-center justify-center rounded-full bg-background ring-1 ring-border">
-                <ShieldCheck className="size-6 text-primary" />
+              <div className="christmas-service-icon flex size-12 items-center justify-center rounded-full">
+                <ShieldCheck className="size-6" />
               </div>
               <div>
                 <h3 className="font-sans font-semibold text-foreground">
@@ -71,10 +71,10 @@ export default function ChristmasCampaign() {
             </div>
 
             <div className="flex flex-col items-center gap-3">
-              <div className="flex size-12 items-center justify-center rounded-full bg-background ring-1 ring-border">
+              <div className="christmas-service-icon flex size-12 items-center justify-center rounded-full">
                 <PaymentOutlineIcon
                   tone="light"
-                  className="size-6 text-primary"
+                  className="size-6"
                 />
               </div>
               <div>

@@ -4,6 +4,7 @@ body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) {
   --gran-gradient: linear-gradient(110deg, #000a09, #01110f, #011816, #02231f, #022e28, #02231f, #011816, #01110f, #000a09);
   --christmas-gradient: linear-gradient(105deg, #210202, #480606, #780d0d, #a81515, #a81515, #bc1616, #a81515, #780d0d, #480606, #210202);
   --champagne-gradient: linear-gradient(110deg, #8c877d, #aba599, #cbc6b8, #e3dfd6, #f0eee9, #e3dfd6, #cbc6b8, #aba599, #8c877d);
+  --copper-gradient: linear-gradient(175deg, #4a1c00, #732c00 2%, #963900 4%, #b94700 6%, #df661a 9%, #b94700 13%, #963900 22%, #732c00 68%, #4a1c00);
   --background: #01110f;
   --card: #02231f;
   --secondary: #022e28;
@@ -67,7 +68,17 @@ body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) {
 }
 
 .christmas-campaign .christmas-purchase {
-  background: linear-gradient(175deg, #4a1c00, #732c00 2%, #963900 4%, #b94700 6%, #df661a 9%, #b94700 13%, #963900 22%, #732c00 68%, #4a1c00);
+  background: var(--copper-gradient);
   color: #f0eee9;
 }
 .christmas-purchase:hover { text-decoration: underline; }
+
+.christmas-service-icon {
+  border: 2px solid transparent;
+  background: var(--gran-gradient) padding-box, var(--copper-gradient) border-box;
+  color: #df661a;
+}
+
+.christmas-service-icon > svg {
+  color: inherit;
+}
