@@ -1,1 +1,380 @@
-InVzZSBjbGllbnQiOwoKaW1wb3J0IHsKICB1c2VFZmZlY3QsCiAgdXNlSWQsCiAgdXNlUmVmLAogIHVzZVN0YXRlLAogIHVzZVRyYW5zaXRpb24sCiAgdHlwZSBGb3JtRXZlbnQsCn0gZnJvbSAicmVhY3QiOwppbXBvcnQgTGluayBmcm9tICJuZXh0L2xpbmsiOwppbXBvcnQgRGlhbG9nIGZyb20gIkAvY29tcG9uZW50cy9jb21tZXJjZS9EaWFsb2ciOwppbXBvcnQgewogIFF1ZXN0aW9ubmFpcmUsCiAgUXVlc3Rpb25uYWlyZUFjdGlvbnMsCiAgUXVlc3Rpb25uYWlyZUNob2ljZSwKICBRdWVzdGlvbm5haXJlQ2hvaWNlcywKICBRdWVzdGlvbm5haXJlRXJyb3IsCiAgUXVlc3Rpb25uYWlyZUlucHV0LAogIFF1ZXN0aW9ubmFpcmVJdGVtLAogIFF1ZXN0aW9ubmFpcmVOZXh0LAogIFF1ZXN0aW9ubmFpcmVQcmV2aW91cywKICBRdWVzdGlvbm5haXJlUHJvZ3Jlc3MsCiAgUXVlc3Rpb25uYWlyZVN1Ym1pdCwKICBRdWVzdGlvbm5haXJlVGl0bGUsCn0gZnJvbSAiQC9jb21wb25lbnRzL3VpL3F1ZXN0aW9ubmFpcmUiOwppbXBvcnQgeyBlbWl0U3RvcmVmcm9udEFjdGlvbiB9IGZyb20gIkAvbGliL3RyYWNraW5nL2Jyb3dzZXItZXZlbnRzIjsKaW1wb3J0IHsKICBkdW5Db2xvcnMsCiAgZHVuU2l6ZXMsCiAgZHVuUmVzZXJ2YXRpb25Db25zZW50LAogIHR5cGUgRHVuU2VsZWN0aW9uLAogIHR5cGUgRHVuUmVzZXJ2YXRpb25TdGF0ZSwKfSBmcm9tICJAL2xpYi9yZXNlcnZhdGlvbnMvZHVuIjsKaW1wb3J0IHsgc3VibWl0RHVuUmVzZXJ2YXRpb24gfSBmcm9tICJAL2xpYi9yZXNlcnZhdGlvbnMvc3VibWl0RHVuUmVzZXJ2YXRpb24iOwppbXBvcnQgc3R5bGVzIGZyb20gIi4vZHVuLXJlc2VydmF0aW9uLm1vZHVsZS5jc3MiOwoKY29uc3QgZmllbGRzID0gWwogIHsKICAgIG5hbWU6ICJmaXJzdE5hbWUiLAogICAgbGFiZWw6ICJGb3JuYXZuIiwKICAgIHR5cGU6ICJ0ZXh0IiwKICAgIGF1dG9Db21wbGV0ZTogImdpdmVuLW5hbWUiLAogICAgbWF4TGVuZ3RoOiAxMDAsCiAgfSwKICB7CiAgICBuYW1lOiAibGFzdE5hbWUiLAogICAgbGFiZWw6ICJFdHRlcm5hdm4iLAogICAgdHlwZTogInRleHQiLAogICAgYXV0b0NvbXBsZXRlOiAiZmFtaWx5LW5hbWUiLAogICAgbWF4TGVuZ3RoOiAxMDAsCiAgfSwKICB7CiAgICBuYW1lOiAiZW1haWwiLAogICAgbGFiZWw6ICJFLXBvc3RhZHJlc3NlIiwKICAgIHR5cGU6ICJlbWFpbCIsCiAgICBhdXRvQ29tcGxldGU6ICJlbWFpbCIsCiAgICBtYXhMZW5ndGg6IDI1NCwKICB9LAogIHsKICAgIG5hbWU6ICJwaG9uZSIsCiAgICBsYWJlbDogIlRlbGVmb25udW1tZXIiLAogICAgdHlwZTogInRlbCIsCiAgICBhdXRvQ29tcGxldGU6ICJ0ZWwiLAogICAgbWF4TGVuZ3RoOiA0MCwKICB9LApdIGFzIGNvbnN0OwoKZXhwb3J0IGRlZmF1bHQgZnVuY3Rpb24gRHVuUmVzZXJ2YXRpb25EaWFsb2coewogIHNlbGVjdGlvbiwKICBvbkNsb3NlLAp9OiB7CiAgc2VsZWN0aW9uOiBEdW5TZWxlY3Rpb247CiAgb25DbG9zZTogKCkgPT4gdm9pZDsKfSkgewogIGNvbnN0IGlkID0gdXNlSWQoKTsKICBjb25zdCBmb3JtUmVmID0gdXNlUmVmPEhUTUxGb3JtRWxlbWVudD4obnVsbCk7CiAgY29uc3Qgc3VjY2Vzc1JlZiA9IHVzZVJlZjxIVE1MRGl2RWxlbWVudD4obnVsbCk7CiAgY29uc3QgW2l0ZW0sIHNldEl0ZW1dID0gdXNlU3RhdGUoInZhcmlhbnQiKTsKICBjb25zdCBbdmFsdWVzLCBzZXRWYWx1ZXNdID0gdXNlU3RhdGUoewogICAgLi4uc2VsZWN0aW9uLAogICAgZmlyc3ROYW1lOiAiIiwKICAgIGxhc3ROYW1lOiAiIiwKICAgIGVtYWlsOiAiIiwKICAgIHBob25lOiAiIiwKICB9KTsKICBjb25zdCBbY29uc2VudCwgc2V0Q29uc2VudF0gPSB1c2VTdGF0ZShmYWxzZSk7CiAgY29uc3QgW3N0YXRlLCBzZXRTdGF0ZV0gPSB1c2VTdGF0ZTxEdW5SZXNlcnZhdGlvblN0YXRlPih7IHN0YXR1czogImlkbGUiIH0pOwogIGNvbnN0IFtwZW5kaW5nLCBzdGFydFRyYW5zaXRpb25dID0gdXNlVHJhbnNpdGlvbigpOwogIGNvbnN0IGl0ZW1zID0gWwogICAgeyBuYW1lOiAidmFyaWFudCIsIHJlcXVpcmVkOiB0cnVlIH0sCiAgICB7IG5hbWU6ICJjb250YWN0IiwgcmVxdWlyZWQ6IHRydWUgfSwKICAgIHsKICAgICAgbmFtZTogImNvbnNlbnQiLAogICAgICByZXF1aXJlZDogdHJ1ZSwKICAgICAgY2hvaWNlczogW3sgdmFsdWU6ICJ5ZXMiLCBkaXNhYmxlZDogcGVuZGluZyB9XSwKICAgIH0sCiAgXSBhcyBjb25zdDsKCiAgdXNlRWZmZWN0KCgpID0+IHsKICAgIGlmIChzdGF0ZS5zdGF0dXMgPT09ICJzdWNjZXNzIikgc3VjY2Vzc1JlZi5jdXJyZW50Py5mb2N1cygpOwogIH0sIFtzdGF0ZS5zdGF0dXNdKTsKCiAgZnVuY3Rpb24gdmFsaWRhdGVDdXJyZW50KCkgewogICAgY29uc3QgY29udHJvbHMgPSBmb3JtUmVmLmN1cnJlbnQ/LnF1ZXJ5U2VsZWN0b3JBbGw8CiAgICAgIEhUTUxJbnB1dEVsZW1lbnQgfCBIVE1MU2VsZWN0RWxlbWVudAogICAgPigKICAgICAgJ1tkYXRhLXNsb3Q9InF1ZXN0aW9ubmFpcmUtaXRlbSJdW2RhdGEtYWN0aXZlXSBpbnB1dCwgW2RhdGEtc2xvdD0icXVlc3Rpb25uYWlyZS1pdGVtIl1bZGF0YS1hY3RpdmVdIHNlbGVjdCcsCiAgICApOwogICAgZm9yIChjb25zdCBjb250cm9sIG9mIGNvbnRyb2xzID8/IFtdKSB7CiAgICAgIGlmICghY29udHJvbC5jaGVja1ZhbGlkaXR5KCkpIHsKICAgICAgICBjb250cm9sLnJlcG9ydFZhbGlkaXR5KCk7CiAgICAgICAgcmV0dXJuIGZhbHNlOwogICAgICB9CiAgICB9CiAgICByZXR1cm4gdHJ1ZTsKICB9CiAgZnVuY3Rpb24gY2hhbmdlKG5hbWU6IGtleW9mIHR5cGVvZiB2YWx1ZXMsIHZhbHVlOiBzdHJpbmcpIHsKICAgIHNldFZhbHVlcygocHJldmlvdXMpID0+ICh7IC4uLnByZXZpb3VzLCBbbmFtZV06IHZhbHVlIH0pKTsKICAgIHNldFN0YXRlKHsgc3RhdHVzOiAiaWRsZSIgfSk7CiAgfQogIGZ1bmN0aW9uIHN1Ym1pdChldmVudDogRm9ybUV2ZW50PEhUTUxGb3JtRWxlbWVudD4pIHsKICAgIGV2ZW50LnByZXZlbnREZWZhdWx0KCk7CiAgICBpZiAocGVuZGluZyB8fCAhdmFsaWRhdGVDdXJyZW50KCkpIHJldHVybjsKICAgIGNvbnN0IGRhdGEgPSBuZXcgRm9ybURhdGEoZXZlbnQuY3VycmVudFRhcmdldCk7CiAgICBmb3IgKGNvbnN0IFtuYW1lLCB2YWx1ZV0gb2YgT2JqZWN0LmVudHJpZXModmFsdWVzKSkgZGF0YS5zZXQobmFtZSwgdmFsdWUpOwogICAgZGF0YS5zZXQoImNvbnNlbnQiLCBjb25zZW50ID8gInllcyIgOiAiIik7CiAgICBzdGFydFRyYW5zaXRpb24oYXN5bmMgKCkgPT4gewogICAgICBsZXQgcmVzdWx0OiBEdW5SZXNlcnZhdGlvblN0YXRlOwogICAgICB0cnkgewogICAgICAgIHJlc3VsdCA9IGF3YWl0IHN1Ym1pdER1blJlc2VydmF0aW9uKGRhdGEpOwogICAgICB9IGNhdGNoIHsKICAgICAgICByZXN1bHQgPSB7CiAgICAgICAgICBzdGF0dXM6ICJlcnJvciIsCiAgICAgICAgICBtZXNzYWdlOgogICAgICAgICAgICAiVmkgZmlrayBpa2tlIHJlZ2lzdHJlcnQgcmVzZXJ2YXNqb25lbi4gUHLDuHYgaWdqZW4gbGl0dCBzZW5lcmUuIiwKICAgICAgICB9OwogICAgICB9CiAgICAgIHNldFN0YXRlKHJlc3VsdCk7CiAgICAgIGlmIChyZXN1bHQuc3RhdHVzID09PSAic3VjY2VzcyIgJiYgcmVzdWx0LnRyYWNraW5nRXZlbnQpIHsKICAgICAgICBlbWl0U3RvcmVmcm9udEFjdGlvbigidXRla29zOmFjY2VwdGVkLWxlYWQiLCByZXN1bHQudHJhY2tpbmdFdmVudCk7CiAgICAgIH0KICAgICAgaWYgKHJlc3VsdC5zdGF0dXMgPT09ICJlcnJvciIpIHsKICAgICAgICBpZiAocmVzdWx0LmVycm9ycykKICAgICAgICAgIHNldEl0ZW0oCiAgICAgICAgICAgIHJlc3VsdC5lcnJvcnMuY29sb3IgfHwgcmVzdWx0LmVycm9ycy5zaXplCiAgICAgICAgICAgICAgPyAidmFyaWFudCIKICAgICAgICAgICAgICA6IHJlc3VsdC5lcnJvcnMuY29uc2VudAogICAgICAgICAgICAgICAgPyAiY29uc2VudCIKICAgICAgICAgICAgICAgIDogImNvbnRhY3QiLAogICAgICAgICAgKTsKICAgICAgICBlbWl0U3RvcmVmcm9udEFjdGlvbigidXRla29zOmZvcm0tZXJyb3IiLCB7CiAgICAgICAgICBmb3JtSWQ6ICJwcm9kdWN0X3Jlc2VydmF0aW9uX3V0ZWtvc19kdW4iLAogICAgICAgICAgYXR0ZW1wdElkOiBjcnlwdG8ucmFuZG9tVVVJRCgpLAogICAgICAgICAgY2F0ZWdvcnk6IHJlc3VsdC5lcnJvcnMgPyAidmFsaWRhdGlvbiIgOiAic3VibWlzc2lvbl9mYWlsZWQiLAogICAgICAgIH0pOwogICAgICB9CiAgICB9KTsKICB9CgogIHJldHVybiAoCiAgICA8RGlhbG9nIHRpdGxlPSJSZXNlcnZlciBVdGVrb3MgRHVu4oSiIiBvbkNsb3NlPXtvbkNsb3NlfT4KICAgICAgPGRpdiBjbGFzc05hbWU9e3N0eWxlcy5jb250ZW50fT4KICAgICAgICB7c3RhdGUuc3RhdHVzID09PSAic3VjY2VzcyIgPyAoCiAgICAgICAgICA8ZGl2CiAgICAgICAgICAgIHJvbGU9InN0YXR1cyIKICAgICAgICAgICAgdGFiSW5kZXg9ey0xfQogICAgICAgICAgICByZWY9e3N1Y2Nlc3NSZWZ9CiAgICAgICAgICAgIGNsYXNzTmFtZT17c3R5bGVzLnN1Y2Nlc3N9CiAgICAgICAgICA+CiAgICAgICAgICAgIDxoMz5EaW4gVXRla29zIGVyIHJlc2VydmVydC48L2gzPgogICAgICAgICAgICA8cD4KICAgICAgICAgICAgICBWaSBoYXIgaG9sZHQgYXYgZW4gVXRla29zIER1buKEoiB0aWwgZGVnLiBEdSBow7hyZXIgZnJhIG9zcyBtZWQgZW4KICAgICAgICAgICAgICBiZXRhbGluZ3NsZW5rZSBuw6VyIHByb2R1a3RldCBhbmtvbW1lciBob3Mgb3NzLgogICAgICAgICAgICA8L3A+CiAgICAgICAgICAgIDxidXR0b24gdHlwZT0iYnV0dG9uIiBjbGFzc05hbWU9e3N0eWxlcy5wcmltYXJ5fSBvbkNsaWNrPXtvbkNsb3NlfT4KICAgICAgICAgICAgICBMdWtrCiAgICAgICAgICAgIDwvYnV0dG9uPgogICAgICAgICAgPC9kaXY+CiAgICAgICAgKSA6ICgKICAgICAgICAgIDw+CiAgICAgICAgICAgIDxwPgogICAgICAgICAgICAgIFZlbGcgc3TDuHJyZWxzZSBvZyBmYXJnZS4gVmkgcmVzZXJ2ZXJlciBkZXQga29zdG5hZHNmcml0dCBmb3IgZGVnLAogICAgICAgICAgICAgIG9nIHNlbmRlciBlbiB0cnlnZyBvZyB1Zm9ycGxpa3RlbmRlIGJldGFsaW5nc2xlbmtlIHDDpSBTTVMgb2cKICAgICAgICAgICAgICBlLXBvc3Qgc8OlIHNuYXJ0IHBsYWdnZXQgYW5rb21tZXIgdsOlcnQgbGFnZXIuIExldmVyaW5nc2RhdG8gZXIKICAgICAgICAgICAgICBmb3JlbMO4cGlnIGlra2UgYmVrcmVmdGV0LgogICAgICAgICAgICA8L3A+CiAgICAgICAgICAgIDxRdWVzdGlvbm5haXJlCiAgICAgICAgICAgICAgcmVmPXtmb3JtUmVmfQogICAgICAgICAgICAgIGl0ZW1zPXtpdGVtc30KICAgICAgICAgICAgICBpdGVtPXtpdGVtfQogICAgICAgICAgICAgIG9uSXRlbUNoYW5nZT17KG5leHQpID0+IHsKICAgICAgICAgICAgICAgIGlmICgKICAgICAgICAgICAgICAgICAgaXRlbXMuZmluZEluZGV4KChzdGVwKSA9PiBzdGVwLm5hbWUgPT09IG5leHQpID4KICAgICAgICAgICAgICAgICAgICBpdGVtcy5maW5kSW5kZXgoKHN0ZXApID0+IHN0ZXAubmFtZSA9PT0gaXRlbSkgJiYKICAgICAgICAgICAgICAgICAgIXZhbGlkYXRlQ3VycmVudCgpCiAgICAgICAgICAgICAgICApCiAgICAgICAgICAgICAgICAgIHJldHVybjsKICAgICAgICAgICAgICAgIHNldEl0ZW0obmV4dCk7CiAgICAgICAgICAgICAgfX0KICAgICAgICAgICAgICBvblN1Ym1pdD17c3VibWl0fQogICAgICAgICAgICAgIGNsYXNzTmFtZT17c3R5bGVzLmZvcm19CiAgICAgICAgICAgICAgYXJpYS1idXN5PXtwZW5kaW5nfQogICAgICAgICAgICAgIGRhdGEtdHJhY2tpbmctZm9ybT0icHJvZHVjdF9yZXNlcnZhdGlvbl91dGVrb3NfZHVuIgogICAgICAgICAgICAgIGRhdGEtdHJhY2tpbmctZm9ybS1uYW1lPSJSZXNlcnZlciBVdGVrb3MgRHVuIgogICAgICAgICAgICA+CiAgICAgICAgICAgICAgPFF1ZXN0aW9ubmFpcmVQcm9ncmVzcwogICAgICAgICAgICAgICAgY2xhc3NOYW1lPXtzdHlsZXMucHJvZ3Jlc3N9CiAgICAgICAgICAgICAgICBhcmlhLWxhYmVsPSJGcmVtZHJpZnQiCiAgICAgICAgICAgICAgICBhcmlhLXZhbHVldGV4dD17YFN0ZWcgJHtpdGVtcy5maW5kSW5kZXgoKHN0ZXApID0+IHN0ZXAubmFtZSA9PT0gaXRlbSkgKyAxfSBhdiAzYH0KICAgICAgICAgICAgICA+CiAgICAgICAgICAgICAgICBTdGVnIHtpdGVtcy5maW5kSW5kZXgoKHN0ZXApID0+IHN0ZXAubmFtZSA9PT0gaXRlbSkgKyAxfSBhdiAzCiAgICAgICAgICAgICAgPC9RdWVzdGlvbm5haXJlUHJvZ3Jlc3M+CiAgICAgICAgICAgICAgPFF1ZXN0aW9ubmFpcmVJdGVtIG5hbWU9InZhcmlhbnQiIG11bHRpcGxlIHJlcXVpcmVkPgogICAgICAgICAgICAgICAgPFF1ZXN0aW9ubmFpcmVUaXRsZSBjbGFzc05hbWU9e3N0eWxlcy50aXRsZX0+CiAgICAgICAgICAgICAgICAgIFZlbGcgdmFyaWFudAogICAgICAgICAgICAgICAgPC9RdWVzdGlvbm5haXJlVGl0bGU+CiAgICAgICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT17c3R5bGVzLmZpZWxkc30+CiAgICAgICAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPXtzdHlsZXMuZmllbGR9PgogICAgICAgICAgICAgICAgICAgIDxsYWJlbCBodG1sRm9yPXtgJHtpZH0tY29sb3JgfT5GYXJnZTwvbGFiZWw+CiAgICAgICAgICAgICAgICAgICAgPFF1ZXN0aW9ubmFpcmVJbnB1dAogICAgICAgICAgICAgICAgICAgICAgaWQ9e2Ake2lkfS1jb2xvcmB9CiAgICAgICAgICAgICAgICAgICAgICBjbGFzc05hbWU9e3N0eWxlcy5pbnB1dH0KICAgICAgICAgICAgICAgICAgICAgIHJlbmRlcj17PHNlbGVjdCAvPn0KICAgICAgICAgICAgICAgICAgICAgIHZhbHVlPXt2YWx1ZXMuY29sb3J9CiAgICAgICAgICAgICAgICAgICAgICBvbkNoYW5nZT17KGV2ZW50KSA9PiBjaGFuZ2UoImNvbG9yIiwgZXZlbnQudGFyZ2V0LnZhbHVlKX0KICAgICAgICAgICAgICAgICAgICAgIHJlcXVpcmVkCiAgICAgICAgICAgICAgICAgICAgICBkaXNhYmxlZD17cGVuZGluZ30KICAgICAgICAgICAgICAgICAgICA+CiAgICAgICAgICAgICAgICAgICAgICB7ZHVuQ29sb3JzLm1hcCgoY29sb3IpID0+ICgKICAgICAgICAgICAgICAgICAgICAgICAgPG9wdGlvbiBrZXk9e2NvbG9yfSB2YWx1ZT17Y29sb3J9PgogICAgICAgICAgICAgICAgICAgICAgICAgIHtjb2xvcn0KICAgICAgICAgICAgICAgICAgICAgICAgPC9vcHRpb24+CiAgICAgICAgICAgICAgICAgICAgICApKX0KICAgICAgICAgICAgICAgICAgICA8L1F1ZXN0aW9ubmFpcmVJbnB1dD4KICAgICAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPXtzdHlsZXMuZmllbGR9PgogICAgICAgICAgICAgICAgICAgIDxsYWJlbCBodG1sRm9yPXtgJHtpZH0tc2l6ZWB9PlN0w7hycmVsc2U8L2xhYmVsPgogICAgICAgICAgICAgICAgICAgIDxRdWVzdGlvbm5haXJlSW5wdXQKICAgICAgICAgICAgICAgICAgICAgIGlkPXtgJHtpZH0tc2l6ZWB9CiAgICAgICAgICAgICAgICAgICAgICBjbGFzc05hbWU9e3N0eWxlcy5pbnB1dH0KICAgICAgICAgICAgICAgICAgICAgIHJlbmRlcj17PHNlbGVjdCAvPn0KICAgICAgICAgICAgICAgICAgICAgIHZhbHVlPXt2YWx1ZXMuc2l6ZX0KICAgICAgICAgICAgICAgICAgICAgIG9uQ2hhbmdlPXsoZXZlbnQpID0+IGNoYW5nZSgic2l6ZSIsIGV2ZW50LnRhcmdldC52YWx1ZSl9CiAgICAgICAgICAgICAgICAgICAgICByZXF1aXJlZAogICAgICAgICAgICAgICAgICAgICAgZGlzYWJsZWQ9e3BlbmRpbmd9CiAgICAgICAgICAgICAgICAgICAgPgogICAgICAgICAgICAgICAgICAgICAge2R1blNpemVzLm1hcCgoc2l6ZSkgPT4gKAogICAgICAgICAgICAgICAgICAgICAgICA8b3B0aW9uIGtleT17c2l6ZX0gdmFsdWU9e3NpemV9PgogICAgICAgICAgICAgICAgICAgICAgICAgIHtzaXplfQogICAgICAgICAgICAgICAgICAgICAgICA8L29wdGlvbj4KICAgICAgICAgICAgICAgICAgICAgICkpfQogICAgICAgICAgICAgICAgICAgIDwvUXVlc3Rpb25uYWlyZUlucHV0PgogICAgICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICAgICAgPFF1ZXN0aW9ubmFpcmVFcnJvcj4KICAgICAgICAgICAgICAgICAgVmVsZyBmYXJnZSBvZyBzdMO4cnJlbHNlLgogICAgICAgICAgICAgICAgPC9RdWVzdGlvbm5haXJlRXJyb3I+CiAgICAgICAgICAgICAgPC9RdWVzdGlvbm5haXJlSXRlbT4KICAgICAgICAgICAgICA8UXVlc3Rpb25uYWlyZUl0ZW0gbmFtZT0iY29udGFjdCIgbXVsdGlwbGUgcmVxdWlyZWQ+CiAgICAgICAgICAgICAgICA8UXVlc3Rpb25uYWlyZVRpdGxlIGNsYXNzTmFtZT17c3R5bGVzLnRpdGxlfT4KICAgICAgICAgICAgICAgICAgS29udGFrdGluZm9ybWFzam9uCiAgICAgICAgICAgICAgICA8L1F1ZXN0aW9ubmFpcmVUaXRsZT4KICAgICAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPXtzdHlsZXMuZmllbGRzfT4KICAgICAgICAgICAgICAgICAge2ZpZWxkcy5tYXAoKGZpZWxkKSA9PiAoCiAgICAgICAgICAgICAgICAgICAgPGxhYmVsIGtleT17ZmllbGQubmFtZX0gaHRtbEZvcj17YCR7aWR9LSR7ZmllbGQubmFtZX1gfT4KICAgICAgICAgICAgICAgICAgICAgIHtmaWVsZC5sYWJlbH0KICAgICAgICAgICAgICAgICAgICAgIDxRdWVzdGlvbm5haXJlSW5wdXQKICAgICAgICAgICAgICAgICAgICAgICAgaWQ9e2Ake2lkfS0ke2ZpZWxkLm5hbWV9YH0KICAgICAgICAgICAgICAgICAgICAgICAgdHlwZT17ZmllbGQudHlwZX0KICAgICAgICAgICAgICAgICAgICAgICAgYXV0b0NvbXBsZXRlPXtmaWVsZC5hdXRvQ29tcGxldGV9CiAgICAgICAgICAgICAgICAgICAgICAgIG1heExlbmd0aD17ZmllbGQubWF4TGVuZ3RofQogICAgICAgICAgICAgICAgICAgICAgICBjbGFzc05hbWU9e3N0eWxlcy5pbnB1dH0KICAgICAgICAgICAgICAgICAgICAgICAgdmFsdWU9e3ZhbHVlc1tmaWVsZC5uYW1lXX0KICAgICAgICAgICAgICAgICAgICAgICAgb25DaGFuZ2U9eyhldmVudCkgPT4KICAgICAgICAgICAgICAgICAgICAgICAgICBjaGFuZ2UoZmllbGQubmFtZSwgZXZlbnQudGFyZ2V0LnZhbHVlKQogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIHJlcXVpcmVkCiAgICAgICAgICAgICAgICAgICAgICAgIG1pbkxlbmd0aD17MX0KICAgICAgICAgICAgICAgICAgICAgICAgZGlzYWJsZWQ9e3BlbmRpbmd9CiAgICAgICAgICAgICAgICAgICAgICAgIHBhdHRlcm49ewogICAgICAgICAgICAgICAgICAgICAgICAgIGZpZWxkLm5hbWUgPT09ICJwaG9uZSIKICAgICAgICAgICAgICAgICAgICAgICAgICAgID8gIlxcKz9bMC05ICgpLV17OCw0MH0iCiAgICAgICAgICAgICAgICAgICAgICAgICAgICA6IGZpZWxkLnR5cGUgPT09ICJ0ZXh0IgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICA/ICIuKlxcUy4qIgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICA6IHVuZGVmaW5lZAogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIGFyaWEtaW52YWxpZD17ISFzdGF0ZS5lcnJvcnM/LltmaWVsZC5uYW1lXX0KICAgICAgICAgICAgICAgICAgICAgICAgYXJpYS1kZXNjcmliZWRieT17CiAgICAgICAgICAgICAgICAgICAgICAgICAgc3RhdGUuZXJyb3JzPy5bZmllbGQubmFtZV0KICAgICAgICAgICAgICAgICAgICAgICAgICAgID8gYCR7aWR9LSR7ZmllbGQubmFtZX0tZXJyb3JgCiAgICAgICAgICAgICAgICAgICAgICAgICAgICA6IHVuZGVmaW5lZAogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAvPgogICAgICAgICAgICAgICAgICAgICAge3N0YXRlLmVycm9ycz8uW2ZpZWxkLm5hbWVdICYmICgKICAgICAgICAgICAgICAgICAgICAgICAgPHNwYW4KICAgICAgICAgICAgICAgICAgICAgICAgICBpZD17YCR7aWR9LSR7ZmllbGQubmFtZX0tZXJyb3JgfQogICAgICAgICAgICAgICAgICAgICAgICAgIGNsYXNzTmFtZT17c3R5bGVzLmVycm9yfQogICAgICAgICAgICAgICAgICAgICAgICA+CiAgICAgICAgICAgICAgICAgICAgICAgICAge3N0YXRlLmVycm9yc1tmaWVsZC5uYW1lXT8uam9pbigiICIpfQogICAgICAgICAgICAgICAgICAgICAgICA8L3NwYW4+CiAgICAgICAgICAgICAgICAgICAgICApfQogICAgICAgICAgICAgICAgICAgIDwvbGFiZWw+CiAgICAgICAgICAgICAgICAgICkpfQogICAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgICA8UXVlc3Rpb25uYWlyZUVycm9yPgogICAgICAgICAgICAgICAgICBGeWxsIHV0IGtvbnRha3RpbmZvcm1hc2pvbmVuIGRpbi4KICAgICAgICAgICAgICAgIDwvUXVlc3Rpb25uYWlyZUVycm9yPgogICAgICAgICAgICAgIDwvUXVlc3Rpb25uYWlyZUl0ZW0+CiAgICAgICAgICAgICAgPFF1ZXN0aW9ubmFpcmVJdGVtIG5hbWU9ImNvbnNlbnQiIG11bHRpcGxlIHJlcXVpcmVkPgogICAgICAgICAgICAgICAgPFF1ZXN0aW9ubmFpcmVUaXRsZSBjbGFzc05hbWU9e3N0eWxlcy50aXRsZX0+CiAgICAgICAgICAgICAgICAgIFNhbXR5a2tlCiAgICAgICAgICAgICAgICA8L1F1ZXN0aW9ubmFpcmVUaXRsZT4KICAgICAgICAgICAgICAgIDxwIGNsYXNzTmFtZT17c3R5bGVzLnN1bW1hcnl9PgogICAgICAgICAgICAgICAgICBVdGVrb3MgRHVu4oSiIMK3IHt2YWx1ZXMuY29sb3J9IMK3IHt2YWx1ZXMuc2l6ZX0KICAgICAgICAgICAgICAgIDwvcD4KICAgICAgICAgICAgICAgIDxRdWVzdGlvbm5haXJlQ2hvaWNlcz4KICAgICAgICAgICAgICAgICAgPFF1ZXN0aW9ubmFpcmVDaG9pY2UKICAgICAgICAgICAgICAgICAgICBjbGFzc05hbWU9e3N0eWxlcy5jb25zZW50fQogICAgICAgICAgICAgICAgICAgIHZhbHVlPSJ5ZXMiCiAgICAgICAgICAgICAgICAgICAgY2hlY2tlZD17Y29uc2VudH0KICAgICAgICAgICAgICAgICAgICBkaXNhYmxlZD17cGVuZGluZ30KICAgICAgICAgICAgICAgICAgICBvbkNoYW5nZT17KGV2ZW50KSA9PiB7CiAgICAgICAgICAgICAgICAgICAgICBzZXRDb25zZW50KGV2ZW50LnRhcmdldC5jaGVja2VkKTsKICAgICAgICAgICAgICAgICAgICAgIHNldFN0YXRlKHsgc3RhdHVzOiAiaWRsZSIgfSk7CiAgICAgICAgICAgICAgICAgICAgfX0KICAgICAgICAgICAgICAgICAgPgogICAgICAgICAgICAgICAgICAgIHtkdW5SZXNlcnZhdGlvbkNvbnNlbnR9CiAgICAgICAgICAgICAgICAgIDwvUXVlc3Rpb25uYWlyZUNob2ljZT4KICAgICAgICAgICAgICAgIDwvUXVlc3Rpb25uYWlyZUNob2ljZXM+CiAgICAgICAgICAgICAgICA8cCBjbGFzc05hbWU9e3N0eWxlcy5wcml2YWN5fT4KICAgICAgICAgICAgICAgICAgPExpbmsgaHJlZj0iL3BlcnNvbnZlcm4iIHRhcmdldD0iX2JsYW5rIiByZWw9Im5vb3BlbmVyIj4KICAgICAgICAgICAgICAgICAgICBQZXJzb252ZXJuZXJrbMOmcmluZ2VuICjDpXBuZXMgaSBueSBmYW5lKQogICAgICAgICAgICAgICAgICA8L0xpbms+CiAgICAgICAgICAgICAgICA8L3A+CiAgICAgICAgICAgICAgICA8UXVlc3Rpb25uYWlyZUVycm9yPgogICAgICAgICAgICAgICAgICBCZWtyZWZ0IGF0IHZpIGthbiBob2xkZSBhdiBqYWtrZW4gb2cgc2VuZGUgYmV0YWxpbmdzbGVua2VuLgogICAgICAgICAgICAgICAgPC9RdWVzdGlvbm5haXJlRXJyb3I+CiAgICAgICAgICAgICAgPC9RdWVzdGlvbm5haXJlSXRlbT4KICAgICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT17c3R5bGVzLmhvbmV5cG90fSBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICAgICAgICAgICAgICA8bGFiZWw+CiAgICAgICAgICAgICAgICAgIE5ldHRzaWRlCiAgICAgICAgICAgICAgICAgIDxpbnB1dCBuYW1lPSJ3ZWJzaXRlIiB0YWJJbmRleD17LTF9IGF1dG9Db21wbGV0ZT0ib2ZmIiAvPgogICAgICAgICAgICAgICAgPC9sYWJlbD4KICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgICB7c3RhdGUubWVzc2FnZSAmJiAoCiAgICAgICAgICAgICAgICA8cCByb2xlPSJhbGVydCIgY2xhc3NOYW1lPXtzdHlsZXMuZXJyb3J9PgogICAgICAgICAgICAgICAgICB7c3RhdGUubWVzc2FnZX0KICAgICAgICAgICAgICAgIDwvcD4KICAgICAgICAgICAgICApfQogICAgICAgICAgICAgIDxRdWVzdGlvbm5haXJlQWN0aW9ucyBjbGFzc05hbWU9e3N0eWxlcy5hY3Rpb25zfT4KICAgICAgICAgICAgICAgIDxRdWVzdGlvbm5haXJlUHJldmlvdXMKICAgICAgICAgICAgICAgICAgY2xhc3NOYW1lPXtzdHlsZXMuc2Vjb25kYXJ5fQogICAgICAgICAgICAgICAgICBkaXNhYmxlZD17cGVuZGluZ30KICAgICAgICAgICAgICAgID4KICAgICAgICAgICAgICAgICAgVGlsYmFrZQogICAgICAgICAgICAgICAgPC9RdWVzdGlvbm5haXJlUHJldmlvdXM+CiAgICAgICAgICAgICAgICA8UXVlc3Rpb25uYWlyZU5leHQKICAgICAgICAgICAgICAgICAgY2xhc3NOYW1lPXtzdHlsZXMucHJpbWFyeX0KICAgICAgICAgICAgICAgICAgZGlzYWJsZWQ9e3BlbmRpbmd9CiAgICAgICAgICAgICAgICAgIG9uQ2xpY2s9eyhldmVudCkgPT4gewogICAgICAgICAgICAgICAgICAgIGlmICghdmFsaWRhdGVDdXJyZW50KCkpIGV2ZW50LnByZXZlbnREZWZhdWx0KCk7CiAgICAgICAgICAgICAgICAgIH19CiAgICAgICAgICAgICAgICA+CiAgICAgICAgICAgICAgICAgIE5lc3RlCiAgICAgICAgICAgICAgICA8L1F1ZXN0aW9ubmFpcmVOZXh0PgogICAgICAgICAgICAgICAgPFF1ZXN0aW9ubmFpcmVTdWJtaXQKICAgICAgICAgICAgICAgICAgY2xhc3NOYW1lPXtzdHlsZXMucHJpbWFyeX0KICAgICAgICAgICAgICAgICAgZGlzYWJsZWQ9e3BlbmRpbmd9CiAgICAgICAgICAgICAgICA+CiAgICAgICAgICAgICAgICAgIHtwZW5kaW5nID8gIlJlc2VydmVyZXIg4oCmIiA6ICJSZXNlcnZlciJ9CiAgICAgICAgICAgICAgICA8L1F1ZXN0aW9ubmFpcmVTdWJtaXQ+CiAgICAgICAgICAgICAgPC9RdWVzdGlvbm5haXJlQWN0aW9ucz4KICAgICAgICAgICAgPC9RdWVzdGlvbm5haXJlPgogICAgICAgICAgPC8+CiAgICAgICAgKX0KICAgICAgPC9kaXY+CiAgICA8L0RpYWxvZz4KICApOwp9Cg==
+"use client";
+
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
+import Link from "next/link";
+import Dialog from "@/components/commerce/Dialog";
+import {
+  Questionnaire,
+  QuestionnaireActions,
+  QuestionnaireChoice,
+  QuestionnaireChoices,
+  QuestionnaireError,
+  QuestionnaireInput,
+  QuestionnaireItem,
+  QuestionnaireNext,
+  QuestionnairePrevious,
+  QuestionnaireProgress,
+  QuestionnaireSubmit,
+  QuestionnaireTitle,
+} from "@/components/ui/questionnaire";
+import { emitStorefrontAction } from "@/lib/tracking/browser-events";
+import {
+  dunColors,
+  dunSizes,
+  dunReservationConsent,
+  type DunSelection,
+  type DunReservationState,
+} from "@/lib/reservations/dun";
+import { submitDunReservation } from "@/lib/reservations/submitDunReservation";
+import styles from "./dun-reservation.module.css";
+
+const fields = [
+  {
+    name: "firstName",
+    label: "Fornavn",
+    type: "text",
+    autoComplete: "given-name",
+    maxLength: 100,
+  },
+  {
+    name: "lastName",
+    label: "Etternavn",
+    type: "text",
+    autoComplete: "family-name",
+    maxLength: 100,
+  },
+  {
+    name: "email",
+    label: "E-postadresse",
+    type: "email",
+    autoComplete: "email",
+    maxLength: 254,
+  },
+  {
+    name: "phone",
+    label: "Telefonnummer",
+    type: "tel",
+    autoComplete: "tel",
+    maxLength: 40,
+  },
+] as const;
+
+export default function DunReservationDialog({
+  selection,
+  onClose,
+}: {
+  selection: DunSelection;
+  onClose: () => void;
+}) {
+  const id = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const successRef = useRef<HTMLDivElement>(null);
+  const [item, setItem] = useState("variant");
+  const [values, setValues] = useState({
+    ...selection,
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+  });
+  const [consent, setConsent] = useState(false);
+  const [state, setState] = useState<DunReservationState>({ status: "idle" });
+  const [pending, startTransition] = useTransition();
+  const items = [
+    { name: "variant", required: true },
+    { name: "contact", required: true },
+    {
+      name: "consent",
+      required: true,
+      choices: [{ value: "yes", disabled: pending }],
+    },
+  ] as const;
+
+  useEffect(() => {
+    if (state.status === "success") successRef.current?.focus();
+  }, [state.status]);
+
+  function validateCurrent() {
+    const controls = formRef.current?.querySelectorAll<
+      HTMLInputElement | HTMLSelectElement
+    >(
+      '[data-slot="questionnaire-item"][data-active] input, [data-slot="questionnaire-item"][data-active] select',
+    );
+    for (const control of controls ?? []) {
+      if (!control.checkValidity()) {
+        control.reportValidity();
+        return false;
+      }
+    }
+    return true;
+  }
+  function change(name: keyof typeof values, value: string) {
+    setValues((previous) => ({ ...previous, [name]: value }));
+    setState({ status: "idle" });
+  }
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending || !validateCurrent()) return;
+    const data = new FormData(event.currentTarget);
+    for (const [name, value] of Object.entries(values)) data.set(name, value);
+    data.set("consent", consent ? "yes" : "");
+    startTransition(async () => {
+      let result: DunReservationState;
+      try {
+        result = await submitDunReservation(data);
+      } catch {
+        result = {
+          status: "error",
+          message:
+            "Vi fikk ikke registrert reservasjonen. Prøv igjen litt senere.",
+        };
+      }
+      setState(result);
+      if (result.status === "success" && result.trackingEvent) {
+        emitStorefrontAction("utekos:accepted-lead", result.trackingEvent);
+      }
+      if (result.status === "error") {
+        if (result.errors)
+          setItem(
+            result.errors.color || result.errors.size
+              ? "variant"
+              : result.errors.consent
+                ? "consent"
+                : "contact",
+          );
+        emitStorefrontAction("utekos:form-error", {
+          formId: "product_reservation_utekos_dun",
+          attemptId: crypto.randomUUID(),
+          category: result.errors ? "validation" : "submission_failed",
+        });
+      }
+    });
+  }
+
+  return (
+    <Dialog title="Reserver Utekos Dun™" onClose={onClose}>
+      <div className={styles.content}>
+        {state.status === "success" ? (
+          <div
+            role="status"
+            tabIndex={-1}
+            ref={successRef}
+            className={styles.success}
+          >
+            <h3>Din Utekos er reservert.</h3>
+            <p>
+              Vi har holdt av en Utekos Dun™ til deg. Du hører fra oss med en
+              betalingslenke når produktet ankommer hos oss.
+            </p>
+            <button type="button" className={styles.primary} onClick={onClose}>
+              Lukk
+            </button>
+          </div>
+        ) : (
+          <>
+            <p>
+              Velg størrelse og farge. Vi reserverer det kostnadsfritt for deg,
+              og sender en trygg og uforpliktende betalingslenke på SMS og
+              e-post så snart plagget ankommer vårt lager. Leveringsdato er
+              foreløpig ikke bekreftet.
+            </p>
+            <Questionnaire
+              ref={formRef}
+              items={items}
+              item={item}
+              onItemChange={(next) => {
+                if (
+                  items.findIndex((step) => step.name === next) >
+                    items.findIndex((step) => step.name === item) &&
+                  !validateCurrent()
+                )
+                  return;
+                setItem(next);
+              }}
+              onSubmit={submit}
+              className={styles.form}
+              aria-busy={pending}
+              data-tracking-form="product_reservation_utekos_dun"
+              data-tracking-form-name="Reserver Utekos Dun"
+            >
+              <QuestionnaireProgress
+                className={styles.progress}
+                aria-label="Fremdrift"
+                aria-valuetext={`Steg ${items.findIndex((step) => step.name === item) + 1} av 3`}
+              >
+                Steg {items.findIndex((step) => step.name === item) + 1} av 3
+              </QuestionnaireProgress>
+              <QuestionnaireItem name="variant" multiple required>
+                <QuestionnaireTitle className={styles.title}>
+                  Velg variant
+                </QuestionnaireTitle>
+                <div className={styles.fields}>
+                  <div className={styles.field}>
+                    <label htmlFor={`${id}-color`}>Farge</label>
+                    <QuestionnaireInput
+                      id={`${id}-color`}
+                      className={styles.input}
+                      render={<select />}
+                      value={values.color}
+                      onChange={(event) => change("color", event.target.value)}
+                      required
+                      disabled={pending}
+                    >
+                      {dunColors.map((color) => (
+                        <option key={color} value={color}>
+                          {color}
+                        </option>
+                      ))}
+                    </QuestionnaireInput>
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor={`${id}-size`}>Størrelse</label>
+                    <QuestionnaireInput
+                      id={`${id}-size`}
+                      className={styles.input}
+                      render={<select />}
+                      value={values.size}
+                      onChange={(event) => change("size", event.target.value)}
+                      required
+                      disabled={pending}
+                    >
+                      {dunSizes.map((size) => (
+                        <option key={size} value={size}>
+                          {size}
+                        </option>
+                      ))}
+                    </QuestionnaireInput>
+                  </div>
+                </div>
+                <QuestionnaireError>
+                  Velg farge og størrelse.
+                </QuestionnaireError>
+              </QuestionnaireItem>
+              <QuestionnaireItem name="contact" multiple required>
+                <QuestionnaireTitle className={styles.title}>
+                  Kontaktinformasjon
+                </QuestionnaireTitle>
+                <div className={styles.fields}>
+                  {fields.map((field) => (
+                    <label key={field.name} htmlFor={`${id}-${field.name}`}>
+                      {field.label}
+                      <QuestionnaireInput
+                        id={`${id}-${field.name}`}
+                        type={field.type}
+                        autoComplete={field.autoComplete}
+                        maxLength={field.maxLength}
+                        className={styles.input}
+                        value={values[field.name]}
+                        onChange={(event) =>
+                          change(field.name, event.target.value)
+                        }
+                        required
+                        minLength={1}
+                        disabled={pending}
+                        pattern={
+                          field.name === "phone"
+                            ? "\\+?[0-9 ()-]{8,40}"
+                            : field.type === "text"
+                              ? ".*\\S.*"
+                              : undefined
+                        }
+                        aria-invalid={!!state.errors?.[field.name]}
+                        aria-describedby={
+                          state.errors?.[field.name]
+                            ? `${id}-${field.name}-error`
+                            : undefined
+                        }
+                      />
+                      {state.errors?.[field.name] && (
+                        <span
+                          id={`${id}-${field.name}-error`}
+                          className={styles.error}
+                        >
+                          {state.errors[field.name]?.join(" ")}
+                        </span>
+                      )}
+                    </label>
+                  ))}
+                </div>
+                <QuestionnaireError>
+                  Fyll ut kontaktinformasjonen din.
+                </QuestionnaireError>
+              </QuestionnaireItem>
+              <QuestionnaireItem name="consent" multiple required>
+                <QuestionnaireTitle className={styles.title}>
+                  Samtykke
+                </QuestionnaireTitle>
+                <p className={styles.summary}>
+                  Utekos Dun™ · {values.color} · {values.size}
+                </p>
+                <QuestionnaireChoices>
+                  <QuestionnaireChoice
+                    className={styles.consent}
+                    value="yes"
+                    checked={consent}
+                    disabled={pending}
+                    onChange={(event) => {
+                      setConsent(event.target.checked);
+                      setState({ status: "idle" });
+                    }}
+                  >
+                    {dunReservationConsent}
+                  </QuestionnaireChoice>
+                </QuestionnaireChoices>
+                <p className={styles.privacy}>
+                  <Link href="/personvern" target="_blank" rel="noopener">
+                    Personvernerklæringen (åpnes i ny fane)
+                  </Link>
+                </p>
+                <QuestionnaireError>
+                  Bekreft at vi kan holde av jakken og sende betalingslenken.
+                </QuestionnaireError>
+              </QuestionnaireItem>
+              <div className={styles.honeypot} aria-hidden="true">
+                <label>
+                  Nettside
+                  <input name="website" tabIndex={-1} autoComplete="off" />
+                </label>
+              </div>
+              {state.message && (
+                <p role="alert" className={styles.error}>
+                  {state.message}
+                </p>
+              )}
+              <QuestionnaireActions className={styles.actions}>
+                <QuestionnairePrevious
+                  className={styles.secondary}
+                  disabled={pending}
+                >
+                  Tilbake
+                </QuestionnairePrevious>
+                <QuestionnaireNext
+                  className={styles.primary}
+                  disabled={pending}
+                  onClick={(event) => {
+                    if (!validateCurrent()) event.preventDefault();
+                  }}
+                >
+                  Neste
+                </QuestionnaireNext>
+                <QuestionnaireSubmit
+                  className={styles.primary}
+                  disabled={pending}
+                >
+                  {pending ? "Reserverer …" : "Reserver"}
+                </QuestionnaireSubmit>
+              </QuestionnaireActions>
+            </Questionnaire>
+          </>
+        )}
+      </div>
+    </Dialog>
+  );
+}
