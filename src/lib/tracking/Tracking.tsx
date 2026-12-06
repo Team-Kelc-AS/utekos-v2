@@ -9,5 +9,12 @@ export function Tracking() {
   const enabled = useBrowserTrackingEnabled();
   const pathname = usePathname();
   if (!enabled || pathname.startsWith('/klarna/identity/')) return null;
-  return <>{!previewTrackingEnabled() && <Script src="/analytics/meta-pixel-canonical-v1.js" strategy="afterInteractive" />}<Runtime /></>;
+  // Preview QA tracking never loads production ad pixels.
+  const productionPixels = !previewTrackingEnabled();
+  return <>
+    {productionPixels && <Script src="/analytics/meta-pixel-canonical-v1.js" strategy="afterInteractive" />}
+    {/* Pinterest Tag loads core.js only after a marketing-consented Canonical event. */}
+    {productionPixels && <Script src="/analytics/pinterest-tag-canonical-v1.js" strategy="afterInteractive" />}
+    <Runtime />
+  </>;
 }

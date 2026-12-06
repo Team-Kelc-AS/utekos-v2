@@ -9,7 +9,9 @@ const SCRIPT_SOURCES: Record<string, string> = {
   'bat.bing.com': 'microsoft-uet',
   'stapecdn.com': 'stape',
   'load.edge.utekos.no': 'stape',
-  'x.klarnacdn.net': 'klarna'
+  'x.klarnacdn.net': 'klarna',
+  's.pinimg.com': 'pinterest',
+  'ct.pinterest.com': 'pinterest'
 }
 const SOURCE_LABELS = new Set([
   ...Object.values(SCRIPT_SOURCES), 'browser-extension', 'site-proxy',
@@ -48,6 +50,7 @@ export function sanitizeClientErrorFilename(value: string): string {
     if (path.startsWith('/__sgtm/')) return '/:script/server-tag-manager'
     if (/^\/[a-f0-9]{16}\/script\.js$/.test(path)) return '/:script/site-proxy'
     if (path === '/analytics/meta-pixel-canonical-v1.js') return path
+    if (path === '/analytics/pinterest-tag-canonical-v1.js') return path
     if (/^\/_next\/static\/[A-Za-z0-9_./-]+\.m?js$/.test(path) && path.length <= 512) {
       return path
     }
