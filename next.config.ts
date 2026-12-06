@@ -36,6 +36,16 @@ const nextConfig: NextConfig = {
     ],
   },
   pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"],
+  async headers() {
+    return [
+      {
+        // 3D-modellene har innholdshash i filnavnet (utekos-techdown/scripts/first_view.mjs) og endres
+        // aldri; public/ får ellers «max-age=0», som ville hentet 1,6 MB på nytt ved hvert besøk.
+        source: "/3d/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
+  },
   async rewrites() {
     return {
       beforeFiles: [
