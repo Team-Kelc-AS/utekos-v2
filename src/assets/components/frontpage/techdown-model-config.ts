@@ -2,7 +2,7 @@
 // så byttet fra bilde til 3D skjer uten hopp. Endres kameraet, må stillbildet lages på nytt.
 // Modellen bakes i utekos-techdown (scripts/first_view.mjs) fra den publiserte besøksmodellen, bilde 1.
 export const TECHDOWN_MODEL = {
-  url: "/3d/techdown-liten-forstevisning-24980579805c.glb",
+  url: "/3d/techdown-liten-forstevisning-872c9fe04f81.glb",
   aspect: { width: 3, height: 4 },
   camera: {
     fov: 30,
