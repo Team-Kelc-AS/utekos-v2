@@ -40,7 +40,7 @@ async function getConnection(
   if (collection !== null) {
     cacheTag(`shopify:collection:${collection}`);
     const data = await shopifyFetch<
-      { collection: { products: Connection } | null },
+      { collection: { products: CursorConnection<ProductSummary & { isGiftCard?: boolean }> } | null },
       { handle: string; first: number; after: string | null }
     >({
       query: COLLECTION_LIST_QUERY,
@@ -52,7 +52,14 @@ async function getConnection(
       throw new Error(
         `Required Storefront collection unavailable: ${collection}`,
       );
-    return { ...data.collection.products, nodes: data.collection.products.nodes.filter(product => isPublicProduct(product.handle)) };
+    // Category collections (e.g. Shopify's "produkter" behind Varmeplagg) also hold
+    // the gift card; it is listed under all products, not as a garment or accessory.
+    return {
+      ...data.collection.products,
+      nodes: data.collection.products.nodes
+        .filter(product => isPublicProduct(product.handle) && product.isGiftCard !== true)
+        .map(({ handle, title, description }) => ({ handle, title, description })),
+    };
   }
 
   const data = await shopifyFetch<

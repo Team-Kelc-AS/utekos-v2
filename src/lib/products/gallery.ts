@@ -8,6 +8,7 @@ import { MICROFIBER_MOBILE_GALLERY_IMAGES, MICROFIBER_VARGNATT_DESKTOP_GALLERY_I
 import { STAPPER_MOBILE_GALLERY_IMAGES } from './gallery/stapper/stapperDesktopImages';
 import { VARGNATT_FULL_IMAGE } from './gallery/vargnattFullImage';
 import { usesDesktopPortraitFrame } from './gallery/desktopPortraitFrame';
+import { isGiftCardProduct } from './giftCard';
 const ASPECT_RATIO_TOLERANCE = 0.015;
 const MIKROFIBER_NATIVE_ORIGINALS = new Set([
   '/images/products/Utekos_Fjellbla_1080x1440_Bak.webp',
@@ -35,7 +36,16 @@ function originalImages(images: ProductImage[], viewport: 'desktop' | 'mobile', 
     return valid;
   });
 }
+// Shopify's gift card artwork is square; it must not be filtered out as a garment photo.
+const GIFT_CARD_RATIO = [1, 1] as const;
 export function productGallery(product: ShopifyProduct, variant: ProductVariant) {
+  if (isGiftCardProduct(product)) {
+    const images = product.images.nodes;
+    return {
+      desktop: originalImages(images, 'desktop', product.handle, GIFT_CARD_RATIO),
+      mobile: originalImages(images, 'mobile', product.handle, GIFT_CARD_RATIO),
+    };
+  }
   const color = variant.selectedOptions.find(o => ['Farge', 'Color'].includes(o.name))?.value;
   if (product.handle === 'utekos-mikrofiber' && color === 'Vargnatt') {
     return {

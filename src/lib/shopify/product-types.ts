@@ -21,6 +21,7 @@ export type ShopifyProduct = {
   id: string;
   handle: string;
   title: string;
+  isGiftCard: boolean;
   description: string;
   vendor: string;
   productType: string;

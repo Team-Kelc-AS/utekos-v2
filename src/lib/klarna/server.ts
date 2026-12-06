@@ -39,7 +39,7 @@ function minorUnits(money: Money) {
 type PaymentLine = {
   id: string; quantity: number;
   cost: { amountPerQuantity: Money; totalAmount: Money };
-  merchandise: { __typename: string; id: string; title: string; price: Money; availableForSale: boolean; currentlyNotInStock: boolean; product: { title: string; handle: string } };
+  merchandise: { __typename: string; id: string; title: string; price: Money; availableForSale: boolean; currentlyNotInStock: boolean; product: { title: string; handle: string; isGiftCard?: boolean } };
 };
 type PaymentCart = { discountCodes?: { code: string; applicable: boolean }[]; id: string; cost: { totalAmount: Money }; lines: CursorConnection<PaymentLine> };
 const CART_QUERY = `query KlarnaCart($id: ID!, $after: String) {
@@ -47,7 +47,7 @@ const CART_QUERY = `query KlarnaCart($id: ID!, $after: String) {
     id discountCodes { code applicable } cost { totalAmount { amount currencyCode } }
     lines(first: 100, after: $after) {
       nodes { id quantity cost { amountPerQuantity { amount currencyCode } totalAmount { amount currencyCode } }
-        merchandise { __typename ... on ProductVariant { id title price { amount currencyCode } availableForSale currentlyNotInStock product { title handle } } }
+        merchandise { __typename ... on ProductVariant { id title price { amount currencyCode } availableForSale currentlyNotInStock product { title handle isGiftCard } } }
       }
       pageInfo { hasNextPage endCursor }
     }
@@ -84,6 +84,8 @@ export async function cartOrderPayload(fullId: string, backendOrigin: string, bu
 
   const orderLines = lines.map(line => {
     const variant = line.merchandise;
+    // Shopify Checkout issues gift cards; physical draft-order lines must never carry one.
+    if (variant.product?.isGiftCard === true) throw new KlarnaBridgeError('Gavekort betales i vanlig kasse.', 409);
     if (variant.__typename !== 'ProductVariant' || !variant.availableForSale || variant.currentlyNotInStock !== false || !Number.isSafeInteger(line.quantity) || line.quantity < 1) {
       throw new KlarnaBridgeError('En variant er ikke på lager. Kontroller handlekurven.', 409);
     }

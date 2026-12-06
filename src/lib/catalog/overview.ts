@@ -1,5 +1,6 @@
 import { productTitle } from './productTitle';
 import { optionParam, publicVariants } from '@/lib/products/variants';
+import { giftCardValueLabel, isGiftCardProduct } from '@/lib/products/giftCard';
 import type { ProductImage, ProductVariant, ShopifyProduct } from '@/lib/shopify/product-types';
 
 type Selection = { size: string; color?: string; label?: string; image: string; width?: number; height?: number };
@@ -75,7 +76,7 @@ export function productOverviewRows(products: ShopifyProduct[]): OverviewRow[] {
     const existing = rows.get(rowId);
     const cards = publicVariants(product).map(variant => ({
       product, variant,
-      title: product.variants.nodes.length === 1 ? title : `${title} ${variant.title}`,
+      title: product.variants.nodes.length === 1 ? title : `${title} ${isGiftCardProduct(product) ? giftCardValueLabel(variant) : variant.title}`,
       image: isStapper ? {
         url: '/images/products/Stapper-1000x1500.jpg',
         altText: 'Svart Utekos Stapper™ med kompresjonsstropper og Utekos-logo',
