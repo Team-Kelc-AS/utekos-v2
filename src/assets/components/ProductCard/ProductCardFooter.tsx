@@ -4,9 +4,7 @@ import { changeCart, useCartState } from "@/lib/cart/client";
 
 import { Button } from "@/components/ui/button";
 import { CardFooter } from "@/components/ui/card";
-import { DunReservationButton } from "@/components/reservations/DunReservationButton";
 import { KlarnaProductExpressCheckout } from "@/components/klarna/KlarnaProductExpressCheckout";
-import type { DunSelection } from "@/lib/reservations/dun";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
@@ -18,13 +16,11 @@ export function ProductCardFooter({
   handle,
   variantId,
   available,
-  reservationSelection,
   showKlarnaExpress = false,
 }: {
   handle: string;
   variantId: string;
   available: boolean;
-  reservationSelection?: DunSelection;
   showKlarnaExpress?: boolean;
 }) {
   const { pending } = useCartState();
@@ -39,41 +35,32 @@ export function ProductCardFooter({
   }
   return (
     <div className="mx-auto flex w-full flex-col items-center gap-2 bg-night px-5 pt-3 pb-5 max-[360px]:px-3 md:gap-3 md:px-6 md:pt-4 md:pb-6">
-      {handle === "utekos-dun" && !available && reservationSelection && (
-        <DunReservationButton
-          selection={reservationSelection}
+      <CardFooter className="flex w-full flex-col border-0 bg-transparent p-0">
+        <Button
+          type="button"
+          disabled={!available || pending}
+          aria-busy={adding}
+          onClick={() => {
+            void addToCart();
+          }}
           className={purchaseButtonClassName}
-          label="Påmeldingsliste"
-        />
-      )}
-      {(available || !reservationSelection) && (
-        <CardFooter className="flex w-full flex-col border-0 bg-transparent p-0">
-          <Button
-            type="button"
-            disabled={!available || pending}
-            aria-busy={adding}
-            onClick={() => {
-              void addToCart();
-            }}
-            className={purchaseButtonClassName}
-          >
-            {!available ? (
-              handle === "utekos-dun" ? (
-                "Snart tilbake"
-              ) : (
-                "Utsolgt"
-              )
-            ) : adding ? (
-              <>
-                <Loader2 className="size-4 motion-safe:animate-spin" />
-                <span className="sr-only">Legger til …</span>
-              </>
+        >
+          {!available ? (
+            handle === "utekos-dun" ? (
+              "Kommer snart"
             ) : (
-              "Legg i handlekurv"
-            )}
-          </Button>
-        </CardFooter>
-      )}
+              "Utsolgt"
+            )
+          ) : adding ? (
+            <>
+              <Loader2 className="size-4 motion-safe:animate-spin" />
+              <span className="sr-only">Legger til …</span>
+            </>
+          ) : (
+            "Legg i handlekurv"
+          )}
+        </Button>
+      </CardFooter>
       {showKlarnaExpress && available && (
         <KlarnaProductExpressCheckout
           key={variantId}

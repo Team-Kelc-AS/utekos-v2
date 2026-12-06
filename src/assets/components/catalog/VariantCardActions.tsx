@@ -4,8 +4,7 @@ import { changeCart, useCartState } from "@/lib/cart/client";
 
 import { BagOutlineIcon } from "@/components/utekos-icons/BagOutlineIcon";
 import { Button } from "@/components/ui/button";
-import { DunReservationButton } from "@/components/reservations/DunReservationButton";
-import type { DunSelection } from "@/lib/reservations/dun";
+import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import styles from "./ProductOverview.module.css";
 import { useState } from "react";
@@ -15,16 +14,14 @@ export function VariantCardActions({
   variantId,
   available,
   title,
-  reservationSelection,
+  href,
 }: {
   handle: string;
   variantId: string;
   available: boolean;
   title: string;
-  reservationSelection?: DunSelection;
+  href: string;
 }) {
-  const unavailableLabel =
-    handle === "utekos-dun" ? "Snart tilbake" : "Utsolgt";
   const { pending } = useCartState();
   const [adding, setAdding] = useState(false);
   async function add() {
@@ -35,17 +32,21 @@ export function VariantCardActions({
       setAdding(false);
     }
   }
+  if (handle === "utekos-dun" && !available) {
+    return (
+      <div className={styles.actions}>
+        <Button type="button" className={styles.buy} disabled>
+          Kommer snart
+        </Button>
+        <Link href={href} prefetch={false} className={styles.detailLink}>
+          Se produkt
+        </Link>
+      </div>
+    );
+  }
+
   return (
-    <div
-      className={styles.actions}
-      data-layout={handle === "utekos-dun" && !available && reservationSelection ? "reservation" : undefined}
-    >
-      {handle === "utekos-dun" && !available && reservationSelection && (
-        <DunReservationButton
-          selection={reservationSelection}
-          className={styles.buy}
-        />
-      )}
+    <div className={styles.actions}>
       <Button
         className={styles.buy}
         disabled={!available || pending}
@@ -53,9 +54,7 @@ export function VariantCardActions({
         aria-label={
           available
             ? `Legg ${title} i handlekurv`
-            : handle === "utekos-dun"
-              ? `${title} – ${unavailableLabel}`
-              : `${title} er utsolgt`
+            : `${title} er utsolgt`
         }
         onClick={() => {
           void add();
@@ -71,7 +70,7 @@ export function VariantCardActions({
             ? "Legger til …"
             : available
               ? "Legg i handlekurv"
-              : unavailableLabel}
+              : "Utsolgt"}
         </span>
       </Button>
     </div>
