@@ -111,6 +111,8 @@ test('known external scripts and inline documents retain source without account 
     ['chrome-extension://private-extension/content.js', '/:script/browser-extension'],
     ['https://utekos.no/produkter/private-handle?email=private@example.com', '/produkter/:product'],
     ['https://utekos.no/analytics/meta-pixel-canonical-v1.js', '/analytics/meta-pixel-canonical-v1.js'],
+    ['https://utekos.no/analytics/pinterest-tag-canonical-v1.js', '/analytics/pinterest-tag-canonical-v1.js'],
+    ['https://s.pinimg.com/ct/core.js', '/:script/pinterest'],
   ];
   for (const [url, expected] of sources) {
     assert.equal(sanitizer.sanitizeClientErrorFilename(url), expected);
