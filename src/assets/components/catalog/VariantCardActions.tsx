@@ -1,6 +1,7 @@
 "use client";
 
 import { changeCart, useCartState } from "@/lib/cart/client";
+import type { variantHref } from "@/lib/products/variants";
 
 import { BagOutlineIcon } from "@/components/utekos-icons/BagOutlineIcon";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ export function VariantCardActions({
   variantId: string;
   available: boolean;
   title: string;
-  href: string;
+  href: ReturnType<typeof variantHref>;
 }) {
   const { pending } = useCartState();
   const [adding, setAdding] = useState(false);
