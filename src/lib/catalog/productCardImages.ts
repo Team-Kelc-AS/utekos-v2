@@ -14,10 +14,10 @@ export const productCardImages: Readonly<Partial<Record<string, ProductCardImage
     height: 300,
   },
   "utekos-dun": {
-    src: "/images/kunnskap/dun_poster_1600x900.webp",
-    alt: "Svart Utekos Dun™ med oransje fôr og informasjon om påmeldingslisten.",
-    width: 533,
-    height: 300,
+    src: "/images/kunnskap/Fjellbla-1440x1800.png",
+    alt: "Utekos Dun™ i Fjellblå, sett forfra i full lengde.",
+    width: 1440,
+    height: 1800,
   },
   comfyrobe: {
     src: "/images/kunnskap/comfy_poster_16-9.webp",

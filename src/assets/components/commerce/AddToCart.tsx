@@ -23,7 +23,7 @@ export function AddToCart({
   const [adding, setAdding] = useState(false);
   const unavailableLabel =
     customUnavailableLabel ??
-    (handle === "utekos-dun" ? "Snart tilbake" : "Utsolgt");
+    (handle === "utekos-dun" ? "Kommer snart" : "Utsolgt");
   async function add() {
     if (pending || adding) return;
     setAdding(true);

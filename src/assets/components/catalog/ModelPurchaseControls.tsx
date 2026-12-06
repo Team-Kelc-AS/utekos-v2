@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { CardTitle } from "@/components/ui/card";
 import { AddToCart } from "@/components/commerce/AddToCart";
-import { DunReservationButton } from "@/components/reservations/DunReservationButton";
 import { useCartState } from "@/lib/cart/client";
 import {
   initialModelChoice,
@@ -16,7 +15,6 @@ import {
   type ModelPurchase,
 } from "@/lib/catalog/modelPurchase";
 import { formatMoney } from "@/lib/products/money";
-import { dunSelection } from "@/lib/reservations/dun";
 import type { CanonicalCommerceValue } from "@/lib/analytics/canonicalCommerceItem";
 import type { variantHref } from "@/lib/products/variants";
 import { emitStorefrontAction } from "@/lib/tracking/browser-events";
@@ -24,7 +22,6 @@ import styles from "./model-purchase.module.css";
 
 type Props = {
   product: ModelPurchase;
-  waitlist: boolean;
   tracking: {
     previewVariantId: string;
     variants: Record<
@@ -42,7 +39,6 @@ type Props = {
 /** Server-rendered content slots surround the small, explicit variant selector. */
 export function ModelPurchaseControls({
   product,
-  waitlist,
   tracking,
   initialImage,
   initialPrice,
@@ -57,7 +53,8 @@ export function ModelPurchaseControls({
   const selected = selectedModelVariant(product.variants, choice);
   const options = modelOptions(product.variants);
   const available = selected?.available === true;
-  const showWaitlist = waitlist && (selected ? !available : !product.variants.some(variant => variant.available));
+  const isDun = product.handle === "utekos-dun";
+  const comingSoon = isDun && (selected ? !available : !product.variants.some((variant) => variant.available));
   const presentation =
     tracking.variants[selected?.id ?? tracking.previewVariantId];
   const previousVariant = useRef(selected?.id);
@@ -166,7 +163,7 @@ export function ModelPurchaseControls({
                         }
                       >
                         {value}
-                        {!inStock && !waitlist && <span> Utsolgt</span>}
+                        {!inStock && !isDun && <span> Utsolgt</span>}
                       </button>
                     );
                   })}
@@ -179,37 +176,20 @@ export function ModelPurchaseControls({
             aria-atomic="true"
           >
             {selected
-              ? showWaitlist
-                ? "Snart tilbake"
+              ? comingSoon
+                ? "Kommer snart"
                 : available
                   ? "På lager"
                   : "Utsolgt i valgt størrelse og farge"
               : `Velg størrelse${options.some((option) => option.values.length > 1 && !isSizeOption(option.name)) ? " og farge" : ""}.`}
           </p>
-          {showWaitlist ? (
-            selected ? (
-              <DunReservationButton
-                key={selected.id}
-                selection={dunSelection(selected)}
-                className={styles.buyButton}
-                label="Påmeldingsliste"
-              />
-            ) : (
-              <button type="button" className={styles.buyButton} disabled>
-                Påmeldingsliste
-              </button>
-            )
-          ) : (
-            <>
-              <AddToCart
-                handle={product.handle}
-                variantId={selected?.id ?? ""}
-                available={available}
-                label="Legg i handlekurv"
-                unavailableLabel={selected ? undefined : "Legg i handlekurv"}
-              />
-            </>
-          )}
+          <AddToCart
+            handle={product.handle}
+            variantId={selected?.id ?? ""}
+            available={available}
+            label="Legg i handlekurv"
+            unavailableLabel={comingSoon ? "Kommer snart" : selected ? undefined : "Legg i handlekurv"}
+          />
           {children}
         </div>
       </div>

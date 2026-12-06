@@ -7,7 +7,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { WishlistButton } from "@/components/wishlist/WishlistButton";
 import { productTitle } from "@/lib/catalog/productTitle";
 import { optionParam, variantHref } from "@/lib/products/variants";
-import { dunSelection } from "@/lib/reservations/dun";
 import { productVariantColorSheet } from "@/lib/products/variantColorSheets";
 import type { ProductCardData } from "@/lib/shopify/getProductCards";
 import { ProductCardHeader } from "./ProductCardHeader";
@@ -96,8 +95,7 @@ export function ProductCard({
         )}
       </CardContent>
       <ProductCardHeader title={title} href={href} variant={variant} />
-      <ProductCardFooter handle={product.handle} variantId={variant.id} available={variant.availableForSale} showKlarnaExpress={showKlarnaExpress}
-        reservationSelection={product.handle === "utekos-dun" ? dunSelection(variant) : undefined} />
+      <ProductCardFooter handle={product.handle} variantId={variant.id} available={variant.availableForSale} showKlarnaExpress={showKlarnaExpress} />
     </Card>
   );
 }

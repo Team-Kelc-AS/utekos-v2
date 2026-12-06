@@ -8,7 +8,7 @@ const ts = require('typescript');
 const { loadTypeScript } = require('./load-typescript.cjs');
 
 // Execute the real component and committed effects. No runtime/provider requests.
-function harness({ waitlist = false, handle = 'test' } = {}) {
+function harness({ handle = 'test' } = {}) {
   const actions = [], states = [], refs = [], effectSlots = [];
   let stateIndex, refIndex, effectIndex, effects, tree;
   const react = {
@@ -49,11 +49,9 @@ function harness({ waitlist = false, handle = 'test' } = {}) {
     'next/image': { default: 'Image' }, 'next/link': { default: 'Link' },
     '@/components/ui/card': { CardTitle: 'CardTitle' },
     '@/components/commerce/AddToCart': { AddToCart: 'AddToCart' },
-    '@/components/reservations/DunReservationButton': { DunReservationButton: 'DunReservationButton' },
     '@/lib/cart/client': { useCartState: () => ({ pending: false }) },
     '@/lib/catalog/modelPurchase': loadTypeScript('lib/catalog/modelPurchase.ts'),
     '@/lib/products/money': { formatMoney: money => money.amount },
-    '@/lib/reservations/dun': { dunSelection: variant => ({ variantId: variant.id }) },
     '@/lib/tracking/browser-events': { emitStorefrontAction: (name, detail) => actions.push({ name, detail }) },
     './model-purchase.module.css': { default: {} },
   };
@@ -66,7 +64,7 @@ function harness({ waitlist = false, handle = 'test' } = {}) {
   } }));
   function render() {
     stateIndex = refIndex = effectIndex = 0; effects = [];
-    tree = exports.ModelPurchaseControls({ product: { handle, title: 'Test product', variants }, waitlist, tracking,
+    tree = exports.ModelPurchaseControls({ product: { handle, title: 'Test product', variants }, tracking,
       initialImage: { type: 'Image', props: { src: '/preview.webp' } }, initialPrice: '1990 – 2290', reviews: null, children: null });
     // Replay committed effects as Strict Mode does, retaining hook state/refs.
     effects.forEach(callback => { callback(); callback(); });
@@ -124,15 +122,15 @@ test('subsequent choices keep missing-image links correct and report each new av
   assert.equal(h.nodes().find(node => node.type === 'AddToCart').props.available, false);
 });
 
-test('Dun reserves only an unavailable exact selection and sells available variants normally', () => {
-  const h = harness({ waitlist: true, handle: 'utekos-dun' });
+test('Dun shows coming soon without a reservation and sells available variants normally', () => {
+  const h = harness({ handle: 'utekos-dun' });
   assert.equal(h.nodes().find(node => node.type === 'AddToCart').props.available, false);
-  assert.equal(h.nodes().find(node => node.type === 'DunReservationButton'), undefined);
   h.choose('Small'); h.choose('Grønn');
-  assert.equal(h.nodes().find(node => node.type === 'DunReservationButton').props.selection.variantId, h.variants[0].id);
-  assert.equal(h.nodes().find(node => node.type === 'AddToCart'), undefined);
+  const unavailable = h.nodes().find(node => node.type === 'AddToCart');
+  assert.equal(unavailable.props.variantId, h.variants[0].id);
+  assert.equal(unavailable.props.available, false);
+  assert.equal(unavailable.props.unavailableLabel, 'Kommer snart');
   h.choose('Large');
-  assert.equal(h.nodes().find(node => node.type === 'DunReservationButton'), undefined);
   assert.equal(h.nodes().find(node => node.type === 'AddToCart').props.variantId, h.variants[1].id);
   assert.equal(h.nodes().find(node => node.type === 'AddToCart').props.available, true);
 });

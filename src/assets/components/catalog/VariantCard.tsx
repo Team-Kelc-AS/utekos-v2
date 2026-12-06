@@ -8,7 +8,6 @@ import { WishlistButton } from '@/components/wishlist/WishlistButton';
 import type { OverviewCard } from '@/lib/catalog/overview';
 import { formatMoney } from '@/lib/products/money';
 import { optionParam, variantHref } from '@/lib/products/variants';
-import { dunSelection } from '@/lib/reservations/dun';
 import { productVariantColorSheet } from '@/lib/products/variantColorSheets';
 import { ProductCardFlip } from '@/components/ProductCard/ProductCardFlip';
 import { ProductCardColorSheet } from '@/components/ProductCard/ProductCardColorSheet';
@@ -41,8 +40,7 @@ export function VariantCard({ card, eager = false }: { card: OverviewCard; eager
         <CardTitle><h3 className={styles.title}><Link href={href} prefetch={false}>{title}</Link></h3></CardTitle>
         <CardDescription className={styles.price}>{formatMoney(variant.price)}</CardDescription>
       </CardHeader>
-      <VariantCardActions handle={product.handle} variantId={variant.id} available={variant.availableForSale} title={title}
-        reservationSelection={product.handle === 'utekos-dun' ? dunSelection(variant) : undefined} />
+      <VariantCardActions handle={product.handle} variantId={variant.id} available={variant.availableForSale} title={title} href={href} />
     </CardContent>
   </div>;
   return <Card className={styles.card} data-variant-card={variant.id} data-tracking-commerce={JSON.stringify(productCommerce(product, variant))} data-color={color} aria-label={title}>
