@@ -8,5 +8,10 @@ export function Tracking() {
   const enabled = useBrowserTrackingEnabled();
   const pathname = usePathname();
   if (!enabled || pathname.startsWith('/klarna/identity/')) return null;
-  return <><Script src="/analytics/meta-pixel-canonical-v1.js" strategy="afterInteractive" /><Runtime /></>;
+  return <>
+    <Script src="/analytics/meta-pixel-canonical-v1.js" strategy="afterInteractive" />
+    {/* Pinterest Tag loads core.js only after a marketing-consented Canonical event. */}
+    <Script src="/analytics/pinterest-tag-canonical-v1.js" strategy="afterInteractive" />
+    <Runtime />
+  </>;
 }
