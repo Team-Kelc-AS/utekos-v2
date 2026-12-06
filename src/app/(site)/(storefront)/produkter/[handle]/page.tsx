@@ -18,6 +18,7 @@ import {
   type ProductSearchParams,
 } from "@/lib/products/variants";
 import { googleSansFlex } from "@/lib/fonts";
+import { isGiftCardProduct } from "@/lib/products/giftCard";
 import styles from "@/components/product/product.module.css";
 
 // This route intentionally waits for URL validation to preserve HTTP 404.
@@ -104,7 +105,10 @@ async function ProductContent({ params, searchParams }: Props) {
         >
           <SelectedProduct product={product} searchParams={searchParams} />
         </Suspense>
-        <PageAiSummary key={product.handle} target={{ kind: "product", slug: product.handle }} />
+        {/* The summary and its fallback describe garments, not a gift card. */}
+        {!isGiftCardProduct(product) && (
+          <PageAiSummary key={product.handle} target={{ kind: "product", slug: product.handle }} />
+        )}
         <ProductDetails handle={product.handle} productId={product.id} />
       </div>
       <Suspense fallback={null}>

@@ -32,6 +32,7 @@ export const PRODUCT_QUERY = `#graphql
       id
       handle
       title
+      isGiftCard
       vendor productType
       collections(first: 100) { nodes { id title } pageInfo { hasNextPage endCursor } }
       description

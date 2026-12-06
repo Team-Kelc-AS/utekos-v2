@@ -11,7 +11,7 @@ export const COLLECTION_LIST_QUERY = `#graphql
   query CollectionList($handle: String!, $first: Int!, $after: String) {
     collection(handle: $handle) {
       products(first: $first, after: $after) {
-        nodes { handle title description(truncateAt: 180) }
+        nodes { handle title isGiftCard description(truncateAt: 180) }
         pageInfo { hasNextPage endCursor }
       }
     }
