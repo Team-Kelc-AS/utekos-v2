@@ -6,6 +6,7 @@ import { productTitle } from '@/lib/catalog/productTitle';
 import { getProductPageDescriptionText } from '@/lib/products/content';
 import { productGallery } from '@/lib/products/gallery';
 import { productAvailability } from '@/lib/products/availability';
+import { giftCardValueLabel, isGiftCardProduct } from '@/lib/products/giftCard';
 import { productBreadcrumbs } from '@/lib/seo/productBreadcrumbs';
 import { absoluteUrl, productPath } from '@/lib/seo/site';
 import { SITE_ORGANIZATION_ID } from '@/lib/seo/siteIdentity';
@@ -106,6 +107,8 @@ export function buildProductJsonLd(product: ShopifyProduct, reviews: JudgeMeRevi
     const material = option(variant, ['material', 'materiale']);
     const pattern = option(variant, ['pattern', 'mønster']);
     const gender = option(variant, ['gender', 'kjønn']);
+    // Gift card denominations are not color/size options; name each value distinctly.
+    const giftCardValue = isGiftCardProduct(product) && product.variants.nodes.length > 1 ? giftCardValueLabel(variant) : undefined;
     const url = `${canonical}?variant=${variant.id.split('/').pop()}`;
     const gallery = productGallery(product, variant);
     const image = [...new Set([...gallery.desktop, ...gallery.mobile].map(item => absoluteUrl(item.url)))];
@@ -113,7 +116,7 @@ export function buildProductJsonLd(product: ShopifyProduct, reviews: JudgeMeRevi
     const swatch = template?.color === color && typeof template?.colorSwatch === 'string' && /^https?:\/\//.test(template.colorSwatch) ? template.colorSwatch : undefined;
     return {
       '@type': 'Product', '@id': `${canonical}#variant-${variant.id.split('/').pop()}`,
-      name: `${[name, color].filter(Boolean).join(' ')}${size ? `, ${size}` : ''}`,
+      name: `${[name, color].filter(Boolean).join(' ')}${size ? `, ${size}` : ''}${giftCardValue ? ` ${giftCardValue}` : ''}`,
       description, productID: variant.id, url,
       ...(variant.sku && { sku: variant.sku }),
       ...gtinProperties(variant.barcode),

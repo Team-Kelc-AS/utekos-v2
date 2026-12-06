@@ -109,7 +109,9 @@ export async function cartView(
   return {
     id: identity.publicId,
     discountCodes: raw.discountCodes ?? [],
-    requiresStandardCheckout: (raw.discountCodes?.some(code => code.applicable) ?? false) ||
+    // Shopify Checkout issues gift cards; the Klarna Express order bridge must not take them.
+    requiresStandardCheckout: lines.some(line => line.merchandise.product.isGiftCard === true) ||
+      (raw.discountCodes?.some(code => code.applicable) ?? false) ||
       Number(raw.cost.totalAmount.amount) < Number(raw.cost.subtotalAmount.amount) ||
       lines.some(line => Math.round(Number(line.cost.totalAmount.amount) * 100) !== line.quantity * Math.round(Number(line.merchandise.price.amount) * 100)),
     checkout: cartCheckoutIdentity(identity.fullId, raw.checkoutUrl),

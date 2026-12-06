@@ -12,11 +12,13 @@ import { formatMoney } from "@/lib/products/money";
 import { productAvailability } from "@/lib/products/availability";
 import {
   optionParam,
+  publicVariants,
   resolveVariant,
   variantHref,
   variantOptions,
   type ProductSearchParams,
 } from "@/lib/products/variants";
+import { giftCardValueLabel, isGiftCardProduct } from "@/lib/products/giftCard";
 import { ProductReviews, StoreReviewSummary } from "./ProductReviews";
 import { ProductDescription } from "./ProductDescription";
 import { ProductGallery } from "./ProductGallery";
@@ -31,6 +33,7 @@ import { WishlistButton } from "@/components/wishlist/WishlistButton";
 import { CheckMarkIcon } from "@/components/utekos-icons/CheckMarkIcon";
 import { TruckOutlineIcon } from "@/components/utekos-icons/TruckOutlineIcon";
 import { ReturnsOutlineIcon } from "@/components/utekos-icons/ReturnsOutlineIcon";
+import { GiftIcon } from "@/components/utekos-icons/GiftIcon";
 import styles from "./product.module.css";
 import commerceStyles from "@/components/commerce/commerce.module.css";
 
@@ -45,6 +48,7 @@ export async function SelectedProduct({
   const variant = resolveVariant(product, params);
   if (!variant) notFound();
   const isComfyrobe = product.handle === "comfyrobe";
+  const isGiftCard = isGiftCardProduct(product);
   const isMikrofiberBlue = product.handle === "utekos-mikrofiber" && variant.selectedOptions.some(
     (option) => optionParam(option.name) === "farge" && option.value === "Fjellblå",
   );
@@ -74,9 +78,16 @@ export async function SelectedProduct({
       ? variant.compareAtPrice
       : null;
   const availability = productAvailability(variant);
+  // A single denomination option maps each value to exactly one gift card variant.
+  const giftCardLabels = isGiftCard && product.options.length === 1
+    ? new Map(publicVariants(product).flatMap((item) =>
+        item.selectedOptions.map((o) => [o.value, giftCardValueLabel(item)] as const),
+      ))
+    : null;
+  const optionValueLabel = (value: string) => giftCardLabels?.get(value) ?? value;
   const label = variant.selectedOptions
     .filter((o) => o.value !== "Default Title")
-    .map((o) => o.value)
+    .map((o) => optionValueLabel(o.value))
     .join(" / ");
   return (
     <>
@@ -158,7 +169,7 @@ export async function SelectedProduct({
                               data-available={value.available}
                               className={`${styles.option} rounded-lg`}
                             >
-                              {value.value}
+                              {optionValueLabel(value.value)}
                               {!value.available && (
                                 <span className="sr-only"> – utsolgt</span>
                               )}
@@ -185,12 +196,15 @@ export async function SelectedProduct({
                 </Fragment>
               ))}
           </VariantOptions>
-          <p className={styles.stock}>
-            {availability.schema === "https://schema.org/InStock" && (
-              <CheckMarkIcon />
-            )}
-            {availability.label}
-          </p>
+          {/* Digital gift cards have no stock; only an unavailable value needs a status. */}
+          {(!isGiftCard || !variant.availableForSale) && (
+            <p className={styles.stock}>
+              {availability.schema === "https://schema.org/InStock" && (
+                <CheckMarkIcon />
+              )}
+              {availability.label}
+            </p>
+          )}
           <div className={styles.purchaseActions}>
             {comfyCheckoutButton ?? (
               <AddToCart
@@ -199,16 +213,24 @@ export async function SelectedProduct({
                 available={variant.availableForSale}
               />
             )}
-            {variant.availableForSale && (isComfyrobe || variant.currentlyNotInStock === false) && <KlarnaProductExpressCheckout key={variant.id} handle={product.handle} variantId={variant.id} />}
+            {/* Shopify Checkout issues gift cards; the Klarna Express order bridge is for physical goods. */}
+            {!isGiftCard && variant.availableForSale && (isComfyrobe || variant.currentlyNotInStock === false) && <KlarnaProductExpressCheckout key={variant.id} handle={product.handle} variantId={variant.id} />}
           </div>
-          <ul className={styles.trust}>
-            <li><TruckOutlineIcon />Gratis frakt fra 999 kr</li>
-            <li>
-              <ReturnsOutlineIcon />
-              <Link href="/frakt-og-retur">Gratis størrelsesbytte</Link>
-            </li>
-            {isComfyrobe && <li><TruckOutlineIcon />Rask levering</li>}
-          </ul>
+          {isGiftCard ? (
+            <ul className={styles.trust}>
+              <li><GiftIcon />Leveres digitalt</li>
+              <li><CheckMarkIcon />Kan lagres i Apple Wallet</li>
+            </ul>
+          ) : (
+            <ul className={styles.trust}>
+              <li><TruckOutlineIcon />Gratis frakt fra 999 kr</li>
+              <li>
+                <ReturnsOutlineIcon />
+                <Link href="/frakt-og-retur">Gratis størrelsesbytte</Link>
+              </li>
+              {isComfyrobe && <li><TruckOutlineIcon />Rask levering</li>}
+            </ul>
+          )}
           {isComfyrobe && (
             <div data-tracking-size-guide className={styles.sizeGuideButton}>
               <OsCaravanSizeGuideDialog
@@ -222,7 +244,7 @@ export async function SelectedProduct({
             </div>
           )}
           {process.env.KLARNA_IDENTITY_ENABLED === 'true' && <KlarnaProductPreferences />}
-          {!isComfyrobe && (
+          {!isComfyrobe && !isGiftCard && (
             <div className={styles.reviewSummary}>
               <Suspense fallback={null}>
                 <ProductReviews productId={product.id} />
@@ -239,9 +261,14 @@ export async function SelectedProduct({
         <div>
           <strong>{title}</strong>
           <span>
-            {label}
-            {label ? " · " : ""}
-            {formatMoney(variant.price)}
+            {/* Gift card value labels already include the price. */}
+            {isGiftCard && label ? label : (
+              <>
+                {label}
+                {label ? " · " : ""}
+                {formatMoney(variant.price)}
+              </>
+            )}
           </span>
         </div>
         <div>
