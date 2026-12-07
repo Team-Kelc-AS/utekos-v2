@@ -367,10 +367,6 @@
      så det graverte «Utekos» alltid står der logolenken er. */
   .header {
     background: #7a2e08 url("/images/header/utekos-copper-mobile.webp") left center / cover no-repeat;
-    background-image: image-set(
-      url("/images/header/utekos-copper-mobile.avif") type("image/avif"),
-      url("/images/header/utekos-copper-mobile.webp") type("image/webp")
-    );
   }
   .icon {
     display: none;
