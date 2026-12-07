@@ -1,3 +1,4 @@
+import { INTERNAL_TRAFFIC_COOKIE, isInternalTrafficCookieValue } from "@/lib/tracking/internalTrafficCookie";
 import {
   checkoutAttributionSnapshotToShopifyAttributes,
   createCheckoutAttributionSnapshot,
@@ -164,6 +165,9 @@ export function GET(request: NextRequest) {
     "attributes[utekos_checkout_flow]",
     "comfyrobe_permalink",
   );
+  if (isInternalTrafficCookieValue(request.cookies.get(INTERNAL_TRAFFIC_COOKIE)?.value)) {
+    checkout.searchParams.set(`attributes[${INTERNAL_TRAFFIC_COOKIE}]`, "1");
+  }
   if (checkout.href.length > 8000) return oversizedLink();
   const response = NextResponse.redirect(checkout, 307);
   response.headers.set("Cache-Control", privateHeaders["Cache-Control"]);
