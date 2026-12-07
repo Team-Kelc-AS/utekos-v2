@@ -438,6 +438,7 @@ test('production document proxy captures genuine URL click once and retains brow
       'server-only': {}, 'next/script': () => null, 'react/jsx-runtime': jsxRuntime,
       './environment': { productionTrackingEnabled: () => true }, './webCrawler': webCrawler,
       './googleTagManagerBootstrap': { GOOGLE_TAG_MANAGER_BOOTSTRAP }, './stapeCustomLoader': { STAPE_CUSTOM_LOADER },
+      './internalTrafficCookie': { INTERNAL_TRAFFIC_COOKIE: 'utekos_internal' },
     }
     vm.runInNewContext(transformSync(source, { loader: 'tsx', format: 'cjs', jsx: 'automatic' }).code, {
       module: scriptModule, exports: scriptModule.exports, require: (name: string) => {
@@ -454,6 +455,17 @@ test('production document proxy captures genuine URL click once and retains brow
       for (const child of scriptModule.exports.StapeScripts().props.children) vm.runInContext(child.props.dangerouslySetInnerHTML.__html, context)
       assert.equal(scripts.length, webCrawler.isWebCrawler(userAgent) ? 0 : 1)
       assert.equal(window.dataLayer.length > 0, !webCrawler.isWebCrawler(userAgent))
+    }
+    // A Utekos-internal browser loads neither GTM nor the Stape loader.
+    for (const cookie of ['utekos_internal=1', '_ga=GA1.1.1.1; utekos_internal=1']) {
+      const scripts: string[] = []
+      const window = { location: { origin: 'https://utekos.no', href: 'https://utekos.no/produkter' }, dataLayer: [] }
+      const context = vm.createContext({ window, URL, navigator: { userAgent: 'Fixture browser' }, console,
+        document: { cookie, getElementsByTagName: () => [{ parentNode: { insertBefore: (element: { src: string }) => scripts.push(element.src) } }], createElement: () => ({ src: '', async: false }) },
+      })
+      for (const child of scriptModule.exports.StapeScripts().props.children) vm.runInContext(child.props.dangerouslySetInnerHTML.__html, context)
+      assert.equal(scripts.length, 0)
+      assert.equal(window.dataLayer.length, 0)
     }
     const response = proxy(new NextRequest('https://utekos.no/?fbclid=fixture-click-id', { headers: { accept: 'text/html' } }))
     const fbc = response.cookies.get('_fbc')?.value
