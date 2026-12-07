@@ -529,9 +529,12 @@
   }
 }
 
-body:has(> main[data-homepage]) > header {
-  background-color: var(--background);
-  background-image: var(--background-gradient);
+/* På mobil beholder headeren kobberplaten med ordmerket (Header.module.css). */
+@media (min-width: 768px) {
+  body:has(> main[data-homepage]) > header {
+    background-color: var(--background);
+    background-image: var(--background-gradient);
+  }
 }
 
 main[data-homepage] > :not(:first-child) {

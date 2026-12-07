@@ -184,17 +184,23 @@ body:has(> main[data-product-theme]:not([style*="display: none"])) {
   background-image: var(--product-page-gradient);
 }
 
-body:has(> main[data-product-theme]:not([style*="display: none"]))
-  > :is(header, footer) {
+body:has(> main[data-product-theme]:not([style*="display: none"])) > footer {
   background: transparent;
 }
 
-body:has(
-    > main:is([data-product-theme="patriot-blue"], [data-product-theme="maritime-blue"]):not([style*="display: none"])
-  )
-  > header {
-  background-color: var(--product-newsletter-surface);
-  background-image: var(--product-newsletter-gradient);
+/* På mobil beholder headeren kobberplaten med ordmerket (Header.module.css). */
+@media (min-width: 768px) {
+  body:has(> main[data-product-theme]:not([style*="display: none"])) > header {
+    background: transparent;
+  }
+
+  body:has(
+      > main:is([data-product-theme="patriot-blue"], [data-product-theme="maritime-blue"]):not([style*="display: none"])
+    )
+    > header {
+    background-color: var(--product-newsletter-surface);
+    background-image: var(--product-newsletter-gradient);
+  }
 }
 
 main[data-product-theme] {

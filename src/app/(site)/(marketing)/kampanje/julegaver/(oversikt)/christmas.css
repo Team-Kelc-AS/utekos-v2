@@ -30,8 +30,13 @@ body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) > footer
   color: var(--foreground);
 }
 
+/* På mobil beholder headeren kobberplaten med ordmerket. */
+@media (min-width: 768px) {
+  body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) > header {
+    background: var(--christmas-gradient);
+  }
+}
 body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) > header {
-  background: var(--christmas-gradient);
   color: var(--foreground);
 }
 

@@ -363,6 +363,26 @@
   color: #f0eee9;
 }
 @media (max-width: 767px) {
+  /* Kobberplaten bærer ordmerket på mobil. Den skaleres etter bredden og ankres til venstre,
+     så det graverte «Utekos» alltid står der logolenken er. */
+  .header {
+    background: #7a2e08 url("/images/header/utekos-copper-mobile.webp") left center / cover no-repeat;
+    background-image: image-set(
+      url("/images/header/utekos-copper-mobile.avif") type("image/avif"),
+      url("/images/header/utekos-copper-mobile.webp") type("image/webp")
+    );
+  }
+  .icon {
+    display: none;
+  }
+  .logo {
+    width: 9.5rem;
+  }
+  /* Lyse ikoner med svak skygge holder kontrasten også over de blanke stripene i kobberet. */
+  .header svg[color] {
+    color: #f0eee9;
+    filter: drop-shadow(0 1px 1.5px rgb(36 12 2 / 0.6));
+  }
   .container {
     flex-wrap: nowrap;
     column-gap: 0.25rem;
