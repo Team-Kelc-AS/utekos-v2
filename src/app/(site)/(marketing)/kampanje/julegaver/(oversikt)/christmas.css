@@ -121,7 +121,7 @@ body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) {
     letter-spacing: -.025em;
     line-height: 1.14;
   }
-  & :is(.christmas-campaign, header, footer) h3 {
+  & :is(.christmas-campaign, header, footer) :is(h3, .christmas-service-title) {
     font-size: 1.1875rem;
     font-weight: 650;
     letter-spacing: -.012em;

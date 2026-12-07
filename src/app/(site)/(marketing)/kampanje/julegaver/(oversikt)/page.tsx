@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   title: "Julegavetips",
   description:
     "Finn Utekos TechDown™ i riktig størrelse til jul. Mer tid til å returnere julegaven.",
+  alternates: { canonical: "/kampanje/julegaver" },
   openGraph: {
     title: "Gi bort funksjonell varme | Julegavetips fra Utekos",
     description:
@@ -49,9 +50,9 @@ export default function ChristmasCampaign() {
                 />{" "}
               </div>
               <div>
-                <h3 className="font-sans font-semibold text-foreground">
+                <strong className="christmas-service-title block font-sans text-foreground">
                   Sendes samme dag
-                </h3>
+                </strong>
                 <p className="text-sm text-muted-foreground">
                   Bestill før 17. des – vi garanterer levering til jul!
                 </p>
@@ -63,9 +64,9 @@ export default function ChristmasCampaign() {
                 <ShieldCheck className="size-6" />
               </div>
               <div>
-                <h3 className="font-sans font-semibold text-foreground">
+                <strong className="christmas-service-title block font-sans text-foreground">
                   {christmasReturnPolicy.days} dagers retur
-                </h3>
+                </strong>
                 <p className="text-sm text-muted-foreground">
                   Gjelder gavekjøp frem til julaften
                 </p>
@@ -80,9 +81,9 @@ export default function ChristmasCampaign() {
                 />
               </div>
               <div>
-                <h3 className="font-sans font-semibold text-foreground">
+                <strong className="christmas-service-title block font-sans text-foreground">
                   Sikker betaling
-                </h3>
+                </strong>
                 <p className="text-sm text-muted-foreground">
                   Betal trygt med Vipps eller Klarna.
                 </p>
