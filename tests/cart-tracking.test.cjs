@@ -526,3 +526,13 @@ test('a targeted mutation never reports another tab line or excess same-variant 
   assert.equal(result.changes[0].commerce.items[0].quantity, 1);
   assert.equal(result.changes[0].commerce.gross_value, 800);
 });
+
+test('checkout attributes carry and clear the utekos_internal marker', () => {
+  const api = checkoutHarness();
+  const cart = makeCart([makeLine(1, '800')]);
+  const event = beginEvent(cart);
+  const marked = new Map(api.checkoutAttributes(cart, event, undefined, undefined, undefined, '_fbp=x; utekos_internal=1').map(attribute => [attribute.key, attribute.value]));
+  assert.equal(marked.get('utekos_internal'), '1');
+  const plain = new Map(api.checkoutAttributes(cart, event, undefined, undefined, undefined, '_fbp=x').map(attribute => [attribute.key, attribute.value]));
+  assert.equal(plain.get('utekos_internal'), '');
+});

@@ -1,4 +1,5 @@
 import "server-only";
+import { INTERNAL_TRAFFIC_COOKIE, browserHasInternalTrafficCookie } from "@/lib/tracking/internalTrafficCookie";
 import {
   canonicalBeginCheckoutSchema,
   type CanonicalBeginCheckout,
@@ -173,6 +174,12 @@ export function checkoutAttributes(
       ? [{ key: "utekos_checkout_method", value: event.checkout_method }]
       : []),
     ...(flow ? [{ key: "utekos_checkout_flow", value: flow }] : []),
+    // Shopify retains omitted cart keys: always write the current marker so
+    // the backend keeps internal purchases away from every ads provider.
+    {
+      key: INTERNAL_TRAFFIC_COOKIE,
+      value: browserHasInternalTrafficCookie(cookieHeader) ? "1" : "",
+    },
   ];
 }
 

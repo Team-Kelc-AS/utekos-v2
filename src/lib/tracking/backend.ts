@@ -29,7 +29,7 @@ const RESPONSE_HEADERS = [
   'x-utekos-storefront-deploy-sha', 'x-utekos-backend-deploy-sha',
 ] as const;
 // Exclude v2 auth tokens and secret Shopify cart keys from analytics requests.
-const IDENTITY_COOKIE = /^(?:_ga(?:_[A-Z0-9]+)?|_fbc|_fbp|_fbi|_uet(?:msclkid|sid|vid)|_scid|_sctr|_epik|_pin_unauth|_ttp|user_id|backup_msclkid|CookieConsent|utekos_external_id|utekos_consent|utekos_[a-z_]*(?:journey|experiment|campaign)[a-z_]*)$/;
+const IDENTITY_COOKIE = /^(?:_ga(?:_[A-Z0-9]+)?|_fbc|_fbp|_fbi|_uet(?:msclkid|sid|vid)|_scid|_sctr|_epik|_pin_unauth|_ttp|user_id|backup_msclkid|CookieConsent|utekos_external_id|utekos_consent|utekos_internal|utekos_[a-z_]*(?:journey|experiment|campaign)[a-z_]*)$/;
 
 export function identityCookieHeader(request: NextRequest) {
   return request.cookies.getAll().filter(cookie => IDENTITY_COOKIE.test(cookie.name))

@@ -224,3 +224,12 @@ test('switching Comfyrobe size keeps campaign parameters and never retains the o
   assert.equal(url.searchParams.get('msclkid'), 'qa-click');
   assert.deepEqual(url.searchParams.getAll('tag'), ['a', 'b']);
 });
+
+test('an internal browser carries the utekos_internal marker to the Shopify order', () => {
+  const marked = GET(new NextRequest('https://utekos.no/comfyrobe-xl', {
+    headers: { cookie: 'utekos_internal=1' },
+  }));
+  assert.equal(new URL(marked.headers.get('location')).searchParams.get('attributes[utekos_internal]'), '1');
+  const plain = GET(new NextRequest('https://utekos.no/comfyrobe-xl'));
+  assert.equal(new URL(plain.headers.get('location')).searchParams.get('attributes[utekos_internal]'), null);
+});
