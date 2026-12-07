@@ -6,6 +6,7 @@ import { ChristmasGiftCards } from "./ChristmasGiftCards";
 import { TechDownVariants } from "./TechDownVariants";
 import { Hero } from "../components/Hero";
 import { TechDownForms } from "./TechDownForms";
+import { TechDownModelSection } from "@/components/frontpage/TechDownModelSection";
 import type { Metadata } from "next";
 import { siteSocialImage } from "@/lib/seo/siteIdentity";
 
@@ -96,6 +97,8 @@ export default function ChristmasCampaign() {
         </div>
       </article>
 
+      {/* Kampanjen har egne returvilkår (servicefeltet over), og anmeldelsene står ikke på denne siden. */}
+      <TechDownModelSection reviewsHref={null} showTerms={false} />
       <TechDownForms />
       <ChristmasGiftCards />
     </div>

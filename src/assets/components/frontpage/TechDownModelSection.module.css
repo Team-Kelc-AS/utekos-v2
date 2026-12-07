@@ -334,6 +334,11 @@
   color: var(--color-review-star, #d7a700);
 }
 
+/* Vurderingen uten lenke (sider uten anmeldelsesseksjon) skal ikke se klikkbar ut. */
+p.rating span {
+  text-decoration: none;
+}
+
 .rating strong {
   font-weight: 700;
 }
