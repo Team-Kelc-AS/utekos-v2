@@ -1,17 +1,21 @@
-// 3D-visningen av TechDown™ for landingssider. Lastes bare med import() fra TechDownModelStage, så three.js
-// og modellen aldri er med i sidens første last. Lyssettingen er den samme som i hele 3D-visningen
+// 3D-visningen av TechDown™ for landingssider. Lastes bare med import() fra TechDownExplorer, så three.js
+// og modellene aldri er med i sidens første last. Lyssettingen er den samme som i hele 3D-visningen
 // (utekos-techdown/web/viewer.js): RoomEnvironment, to retningslys, ACES og eksponering 0,65.
 import {
   ACESFilmicToneMapping,
+  Box3,
+  CanvasTexture,
+  CircleGeometry,
   DirectionalLight,
   MathUtils,
+  Mesh,
+  MeshBasicMaterial,
   PerspectiveCamera,
   PMREMGenerator,
   Scene,
   Vector3,
   WebGLRenderer,
   type Material,
-  type Mesh,
   type Object3D,
   type Texture,
   type WebGLRenderTarget,
@@ -21,20 +25,31 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { TECHDOWN_MODEL } from "./techdown-model-config";
 
+export type TechDownModel = { url: string; floor: number };
+
 export type TechDownViewer = {
   readonly azimuth: number;
   setAzimuth(degrees: number): void;
   rotateBy(degrees: number): void;
+  /** Henter og klargjør en modus uten å vise den. Trygt å kalle flere ganger. */
+  prepare(model: TechDownModel): Promise<void>;
+  /** Viser en modus som er klargjort med prepare(). */
+  show(model: TechDownModel): void;
+  /** Dreier litt fram og tilbake én gang, så det synes at modellen kan dreies. */
+  nudge(): void;
   dispose(): void;
 };
 
 type Options = {
+  model: TechDownModel;
   signal?: AbortSignal;
   /** Kalles når brukeren eller en knapp har dreid modellen (grader, 0 = forfra). */
   onAzimuth?: (degrees: number) => void;
+  /** Kalles første gang brukeren selv drar i modellen. */
+  onInteract?: () => void;
   /** Kalles hvis nettleseren mister WebGL-konteksten; stillbildet vises da igjen. */
   onLost?: () => void;
-  /** Bare for å lage stillbildet. */
+  /** Bare for å lage stillbildene. */
   preserveDrawingBuffer?: boolean;
 };
 
@@ -43,17 +58,53 @@ const DRAG_DEGREES_PER_PIXEL = 0.45;
 // trykk mellom stegene ikke venter (målt med 4× CPU-struping: ellers opptil 0,6 s i én oppgave).
 const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 const TURN_MS = 520;
+const NUDGE_MS = 1500;
+const NUDGE_DEGREES = 16;
+
+// Myk kontaktskygge på gulvet, som i et produktfoto: mørkest under plagget, borte ved kanten.
+function contactShadow() {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext("2d")!;
+  const gradient = context.createRadialGradient(
+    size / 2,
+    size / 2,
+    0,
+    size / 2,
+    size / 2,
+    size / 2,
+  );
+  gradient.addColorStop(0, "rgba(16, 17, 26, 0.42)");
+  gradient.addColorStop(0.45, "rgba(16, 17, 26, 0.2)");
+  gradient.addColorStop(1, "rgba(16, 17, 26, 0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, size, size);
+  const map = new CanvasTexture(canvas);
+  const mesh = new Mesh(
+    new CircleGeometry(1, 48),
+    new MeshBasicMaterial({
+      map,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.renderOrder = -1;
+  return mesh;
+}
 
 export async function mountTechDownViewer(
   canvas: HTMLCanvasElement,
-  options: Options = {},
+  options: Options,
 ): Promise<TechDownViewer> {
-  const { signal, onAzimuth, onLost } = options;
-  const { camera: view, exposure } = TECHDOWN_MODEL;
-  const response = await fetch(TECHDOWN_MODEL.url, { signal });
-  if (!response.ok)
-    throw new Error(`3D-modellen kunne ikke lastes (${response.status})`);
-  const bytes = await response.arrayBuffer();
+  const { signal, onAzimuth, onInteract, onLost } = options;
+  const { camera: view, exposure, floorY } = TECHDOWN_MODEL;
+  const first = await fetch(options.model.url, { signal });
+  if (!first.ok)
+    throw new Error(`3D-modellen kunne ikke lastes (${first.status})`);
+  const firstBytes = await first.arrayBuffer();
   performance.mark("techdown:fetched");
   signal?.throwIfAborted();
 
@@ -69,11 +120,13 @@ export async function mountTechDownViewer(
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
   let environment: WebGLRenderTarget | undefined;
-  let model: Object3D | undefined;
+  let shadow: Mesh | undefined;
+  const models = new Map<string, Object3D>();
+  const pending = new Map<string, Promise<void>>();
   // Frigjør GPU-ressursene også når oppstarten avbrytes (brukeren ruller bort) eller feiler.
   function release() {
     const textures = new Set<Texture>();
-    model?.traverse((object) => {
+    const drop = (object: Object3D) => {
       const mesh = object as Mesh;
       if (!mesh.isMesh) return;
       mesh.geometry.dispose();
@@ -83,7 +136,9 @@ export async function mountTechDownViewer(
             textures.add(value as Texture);
         material.dispose();
       }
-    });
+    };
+    for (const model of models.values()) model.traverse(drop);
+    if (shadow) drop(shadow);
     for (const texture of textures) texture.dispose();
     environment?.dispose();
     renderer.dispose();
@@ -103,21 +158,66 @@ export async function mountTechDownViewer(
     rearKey.position.set(-2, 3, -4);
     const frontFill = new DirectionalLight("#ffffff", 0.8);
     frontFill.position.set(2, 2, 3);
-    scene.add(rearKey, frontFill);
+    shadow = contactShadow();
+    shadow.position.y = floorY + 0.002;
+    scene.add(rearKey, frontFill, shadow);
     performance.mark("techdown:environment");
     await nextTask();
 
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const gltf = await loader.parseAsync(bytes, "");
-    model = gltf.scene;
-    performance.mark("techdown:parsed");
-    await nextTask();
-    signal?.throwIfAborted();
-    scene.add(model);
-
     const camera = new PerspectiveCamera(view.fov, 1, 0.05, 30);
     const target = new Vector3(...view.target);
-    let azimuth = view.azimuth;
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const bounds = new Box3();
+
+    // Modellen står på scenens gulv, og skyggen følger omrisset sett ovenfra.
+    async function parse(model: TechDownModel, bytes: ArrayBuffer) {
+      const gltf = await loader.parseAsync(bytes, "");
+      const object = gltf.scene;
+      object.position.y = floorY - model.floor;
+      object.updateMatrixWorld(true);
+      bounds.setFromObject(object);
+      object.userData.footprint = [
+        (bounds.max.x - bounds.min.x) / 2 + 0.16,
+        (bounds.max.z - bounds.min.z) / 2 + 0.16,
+      ];
+      models.set(model.url, object);
+      await nextTask();
+      signal?.throwIfAborted();
+      await renderer.compileAsync(object, camera, scene);
+    }
+
+    let current: Object3D | undefined;
+    function show(model: TechDownModel) {
+      const next = models.get(model.url);
+      if (!next || next === current) return;
+      if (current) scene.remove(current);
+      scene.add(next);
+      current = next;
+      const [x, z] = next.userData.footprint as [number, number];
+      shadow!.scale.set(x, z, 1);
+      invalidate();
+    }
+
+    function prepare(model: TechDownModel) {
+      if (models.has(model.url)) return Promise.resolve();
+      let job = pending.get(model.url);
+      if (!job) {
+        job = fetch(model.url, { signal })
+          .then((response) => {
+            if (!response.ok)
+              throw new Error(
+                `3D-modellen kunne ikke lastes (${response.status})`,
+              );
+            return response.arrayBuffer();
+          })
+          .then((bytes) => parse(model, bytes))
+          .finally(() => pending.delete(model.url));
+        pending.set(model.url, job);
+      }
+      return job;
+    }
+
+    let azimuth: number = view.azimuth;
     function place() {
       const a = MathUtils.degToRad(azimuth);
       const e = MathUtils.degToRad(view.elevation);
@@ -140,6 +240,7 @@ export async function mountTechDownViewer(
     let frame = 0;
     let velocity = 0;
     let turn: { from: number; to: number; start: number } | null = null;
+    let sway: { from: number; start: number } | null = null;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     function render() {
       place();
@@ -147,7 +248,14 @@ export async function mountTechDownViewer(
     }
     function tick(now: number) {
       frame = 0;
-      if (turn) {
+      if (sway) {
+        const t = Math.min(1, (now - sway.start) / NUDGE_MS);
+        azimuth = sway.from + NUDGE_DEGREES * Math.sin(Math.PI * 2 * t) * (1 - t);
+        if (t === 1) {
+          azimuth = sway.from;
+          sway = null;
+        }
+      } else if (turn) {
         const t = Math.min(1, (now - turn.start) / TURN_MS);
         const eased = 1 - (1 - t) ** 3;
         azimuth = turn.from + (turn.to - turn.from) * eased;
@@ -157,19 +265,27 @@ export async function mountTechDownViewer(
         velocity *= 0.9;
       } else velocity = 0;
       render();
-      onAzimuth?.(normalize(azimuth));
-      if (turn || velocity) frame = requestAnimationFrame(tick);
+      if (!sway) onAzimuth?.(normalize(azimuth));
+      if (sway || turn || velocity) frame = requestAnimationFrame(tick);
     }
     function invalidate() {
       if (!frame) frame = requestAnimationFrame(tick);
     }
+    // Avbryter en dreiing som går av seg selv; modellen blir stående der den er.
+    function settle() {
+      sway = null;
+      turn = null;
+      velocity = 0;
+    }
 
     resize();
     place();
-    // Kompiler skyggeleggerne før første bilde, så overgangen fra stillbildet ikke hakker.
-    await renderer.compileAsync(scene, camera);
+    await parse(options.model, firstBytes);
     performance.mark("techdown:compiled");
     signal?.throwIfAborted();
+    show(options.model);
+    cancelAnimationFrame(frame);
+    frame = 0;
     render();
     performance.mark("techdown:rendered");
 
@@ -182,10 +298,10 @@ export async function mountTechDownViewer(
     // Vannrett dra dreier modellen; loddrett dra ruller siden (touch-action: pan-y i CSS).
     let dragging: { id: number; x: number; last: number; time: number } | null =
       null;
+    let interacted = false;
     function down(event: PointerEvent) {
       if (event.button !== 0) return;
-      turn = null;
-      velocity = 0;
+      settle();
       dragging = {
         id: event.pointerId,
         x: event.clientX,
@@ -204,6 +320,10 @@ export async function mountTechDownViewer(
         : (-dx * DRAG_DEGREES_PER_PIXEL * 16) / dt;
       dragging.last = event.clientX;
       dragging.time = event.timeStamp;
+      if (!interacted && Math.abs(event.clientX - dragging.x) > 6) {
+        interacted = true;
+        onInteract?.();
+      }
       invalidate();
     }
     function up(event: PointerEvent) {
@@ -222,13 +342,11 @@ export async function mountTechDownViewer(
     canvas.addEventListener("webglcontextlost", lost);
 
     function setAzimuth(degrees: number) {
-      velocity = 0;
+      settle();
       // Korteste vei rundt, så «Bakfra» etter «Forfra» dreier en halv runde og ikke halvannen.
       const delta = ((((degrees - azimuth) % 360) + 540) % 360) - 180;
-      if (reducedMotion.matches) {
-        azimuth += delta;
-        turn = null;
-      } else
+      if (reducedMotion.matches) azimuth += delta;
+      else
         turn = { from: azimuth, to: azimuth + delta, start: performance.now() };
       invalidate();
     }
@@ -240,7 +358,15 @@ export async function mountTechDownViewer(
       },
       setAzimuth,
       rotateBy(degrees) {
-        setAzimuth(azimuth + degrees);
+        // Fra der en pågående dreiing skal ende, så to raske trykk gir to steg.
+        setAzimuth((turn ? turn.to : azimuth) + degrees);
+      },
+      prepare,
+      show,
+      nudge() {
+        if (reducedMotion.matches || dragging || turn || velocity) return;
+        sway = { from: azimuth, start: performance.now() };
+        invalidate();
       },
       dispose() {
         if (disposed) return;
