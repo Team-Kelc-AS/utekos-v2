@@ -9,6 +9,7 @@ import { TechDownForms } from "./TechDownForms";
 import { TechDownModelSection } from "@/components/frontpage/TechDownModelSection";
 import type { Metadata } from "next";
 import { siteSocialImage } from "@/lib/seo/siteIdentity";
+import { christmasReturnPolicy } from "@/lib/commerce/returnPolicy";
 
 export const metadata: Metadata = {
   title: "Julegavetips",
@@ -63,7 +64,7 @@ export default function ChristmasCampaign() {
               </div>
               <div>
                 <h3 className="font-sans font-semibold text-foreground">
-                  30 dagers gratis retur
+                  {christmasReturnPolicy.days} dagers retur
                 </h3>
                 <p className="text-sm text-muted-foreground">
                   Gjelder gavekjøp frem til julaften

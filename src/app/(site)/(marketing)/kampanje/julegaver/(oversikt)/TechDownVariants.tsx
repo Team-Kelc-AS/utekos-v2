@@ -37,7 +37,7 @@ export async function TechDownVariants() {
         Velg din Utekos TechDown™
       </h2>
       <p className="mx-auto mb-8 -mt-4 max-w-xl text-center text-muted-foreground">
-        Velg størrelse ut fra høyden til den som skal ha gaven. Høydene er veiledende.{" "}
+        Velg størrelse ut fra høyden til den som skal ha gaven. Høydene er veiledende, og størrelsesbytte er gratis.{" "}
         <Link href="/handlehjelp/storrelsesguide" className="underline underline-offset-4">Se størrelsesguiden</Link>
       </p>
       <Carousel aria-labelledby="techdown-varianter" opts={{ align: "start" }}>
