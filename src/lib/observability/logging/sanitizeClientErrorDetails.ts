@@ -11,7 +11,9 @@ const SCRIPT_SOURCES: Record<string, string> = {
   'load.edge.utekos.no': 'stape',
   'x.klarnacdn.net': 'klarna',
   's.pinimg.com': 'pinterest',
-  'ct.pinterest.com': 'pinterest'
+  'ct.pinterest.com': 'pinterest',
+  'sc-static.net': 'snapchat',
+  'tr.snapchat.com': 'snapchat'
 }
 const SOURCE_LABELS = new Set([
   ...Object.values(SCRIPT_SOURCES), 'browser-extension', 'site-proxy',
@@ -51,6 +53,7 @@ export function sanitizeClientErrorFilename(value: string): string {
     if (/^\/[a-f0-9]{16}\/script\.js$/.test(path)) return '/:script/site-proxy'
     if (path === '/analytics/meta-pixel-canonical-v1.js') return path
     if (path === '/analytics/pinterest-tag-canonical-v1.js') return path
+    if (path === '/analytics/snapchat-pixel-canonical-v1.js') return path
     if (/^\/_next\/static\/[A-Za-z0-9_./-]+\.m?js$/.test(path) && path.length <= 512) {
       return path
     }
