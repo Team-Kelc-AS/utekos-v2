@@ -1,3 +1,6 @@
+/* Fargene er hentet fra DESIGN.md og prosjekteiers gradienter (7. desember 2026):
+   UtekosGradient (seksjonens bakgrunn), FrostedChampagne (scenen, overskriften og valgt modus)
+   og QuietLuxury (kontrollene på den lyse scenen og fargeprøven for Havdyp). */
 .section {
   --model-deep: #001a18;
   --model-card: #012622;
@@ -5,9 +8,34 @@
   --model-mist: #f0eee9;
   --model-muted: #96a5a3;
   --model-focus: #75dbd3;
-  background-color: var(--model-deep);
+  --model-ghost: rgb(240 238 233 / 0.12);
+  --model-ghost-strong: rgb(240 238 233 / 0.24);
+  --champagne: linear-gradient(
+    90deg,
+    #aba599,
+    #cbc6b8,
+    #e3dfd6,
+    #f0eee9,
+    #e3dfd6,
+    #cbc6b8,
+    #aba599
+  );
+  --quiet-luxury: linear-gradient(90deg, #181926, #1f2131, #27293d, #1f2131, #181926);
+  border-block: 1px solid rgb(240 238 233 / 0.08);
+  background: linear-gradient(
+    90deg,
+    #001211,
+    #010b0a,
+    #001a18,
+    #001f1c,
+    #012622,
+    #001f1c,
+    #001a18,
+    #010b0a,
+    #001211
+  );
   color: var(--model-mist);
-  padding: clamp(3rem, 7vw, 6rem) clamp(1rem, 4vw, 3rem);
+  padding: clamp(3.5rem, 7vw, 6rem) clamp(1.25rem, 4vw, 3rem);
   font-family: var(--font-google-sans-flex), sans-serif;
   font-optical-sizing: none;
   font-variation-settings: "opsz" 120;
@@ -16,121 +44,423 @@
 
 .inner {
   display: grid;
-  gap: clamp(2rem, 5vw, 4rem);
-  align-items: center;
+  grid-template-areas:
+    "head"
+    "model"
+    "modes"
+    "actions"
+    "terms";
+  gap: 1.75rem;
   max-width: 80rem;
   margin-inline: auto;
 }
 
 @media (min-width: 1024px) {
   .inner {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 34rem);
+    /* Scenen krymper på lave skjermer (bærbar), så scenen og vinkelknappene får plass i høyden. */
+    grid-template-columns:
+      minmax(0, 1fr)
+      clamp(22rem, calc((100svh - 11rem) * 0.75), 34rem);
+    grid-template-rows: 1fr auto auto auto auto 1fr;
+    grid-template-areas:
+      ". model"
+      "head model"
+      "modes model"
+      "actions model"
+      "terms model"
+      ". model";
+    column-gap: clamp(2.5rem, 5vw, 4.5rem);
+    row-gap: 0;
+  }
+
+  .head,
+  .modes,
+  .actions {
+    margin-bottom: 2rem;
   }
 }
 
-.copy h2 {
-  max-width: 18ch;
-  font-size: clamp(1.875rem, 3vw, 2.5rem);
+.head {
+  grid-area: head;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--model-ghost);
+  border-radius: 9999px;
+  background: rgb(240 238 233 / 0.04);
+  color: #e3dfd6;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.head h2 {
+  margin-top: 1.25rem;
+  color: var(--model-mist);
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.025em;
-  text-wrap: balance;
 }
 
-.intro,
-.body {
-  max-width: 55ch;
-  line-height: 1.6;
+.head h2 span {
+  display: block;
+  width: fit-content;
 }
 
-.intro {
-  margin-top: 1.5rem;
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .head h2 span:last-child {
+    background: var(--champagne);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+.lead {
+  max-width: 46ch;
+  margin-top: 1.25rem;
   font-size: 1.125rem;
+  line-height: 1.5;
 }
 
-.body {
-  margin-top: 1rem;
+@media (min-width: 1024px) {
+  .lead {
+    font-size: 1.1875rem;
+  }
+}
+
+/* Modusvelgeren: tre kort med bilde, navn og bruk. Ekte radioknapper, så tastatur og skjermleser virker. */
+.modes {
+  grid-area: modes;
+  min-width: 0;
+  margin-inline: 0;
+  padding: 0;
+  border: 0;
+}
+
+.modesLegend {
+  padding: 0;
   color: var(--model-muted);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.modeList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+}
+
+.mode {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.mode input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.modeCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  align-items: center;
+  height: 100%;
+  padding: 0.75rem 0.5rem 0.875rem;
+  border: 1px solid var(--model-ghost);
+  border-radius: 0.75rem;
+  background: var(--model-card);
+  text-align: center;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.mode:hover .modeCard {
+  border-color: var(--model-ghost-strong);
+}
+
+.mode input:checked + .modeCard {
+  border-color: #e3dfd6;
+  background: linear-gradient(
+    180deg,
+    rgb(240 238 233 / 0.12),
+    rgb(240 238 233 / 0.04)
+  );
+  box-shadow: inset 0 0 0 1px #e3dfd6;
+}
+
+.mode input:focus-visible + .modeCard {
+  outline: 1px solid var(--model-focus);
+  outline-offset: 3px;
+}
+
+.modeThumb {
+  position: relative;
+  flex: none;
+  width: 3rem;
+  height: 5rem;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: radial-gradient(ellipse 90% 70% at 50% 60%, #f0eee9, #cbc6b8 75%, #aba599);
+}
+
+.thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.modeText {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.modeLabel {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.modePurpose {
+  color: var(--model-muted);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+@media (min-width: 640px) {
+  .modeCard {
+    flex-direction: row;
+    gap: 0.875rem;
+    padding: 0.75rem 0.875rem;
+    text-align: left;
+  }
+
+  .modePurpose {
+    font-size: 1rem;
+  }
+}
+
+/* Plass til tre linjer, så knappene under ikke flytter seg når modusen byttes. */
+.modeDetail {
+  max-width: 52ch;
+  min-height: 4.65em;
+  margin-top: 1rem;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 639px) {
+  .modeDetail {
+    min-height: 6.2em;
+  }
 }
 
 .actions {
+  grid-area: actions;
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem 1.5rem;
   align-items: center;
-  margin-top: 2rem;
 }
 
-.secondary,
-.ghost {
+.primary,
+.ghost,
+.rating,
+.termsLink {
   display: inline-flex;
-  min-height: 2.75rem;
   align-items: center;
   gap: 0.5rem;
-  font-size: 1rem;
   font-weight: 600;
   text-decoration: none;
 }
 
-.secondary {
-  padding: 0 1.25rem;
-  border: 1px solid var(--model-line);
+.primary {
+  min-height: 3.25rem;
+  padding: 0 1.5rem;
   border-radius: 0.75rem;
-  background: #003740;
-  color: var(--model-mist);
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease;
+  background: var(--primary, #b44701);
+  color: var(--primary-foreground, #f0eee9);
+  font-size: 1.125rem;
+  font-weight: 700;
+  transition: background-color 160ms ease;
 }
 
-.secondary:hover {
-  border-color: rgb(240 238 233 / 0.16);
-  background: #02252a;
+.primary:hover {
+  background: #c85a17;
 }
 
 .ghost {
+  min-height: 3rem;
   color: var(--model-mist);
+  font-size: 1rem;
 }
 
-.ghost svg {
+.ghost svg,
+.termsLink svg {
   transition: transform 160ms ease;
 }
 
-.ghost:hover svg {
+.ghost:hover svg,
+.termsLink:hover svg {
   transform: translateX(3px);
 }
 
-.secondary:focus-visible,
+.rating {
+  flex-basis: 100%;
+  min-height: 2.75rem;
+  color: var(--model-mist);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.rating svg {
+  color: var(--color-review-star, #d7a700);
+}
+
+.rating strong {
+  font-weight: 700;
+}
+
+.rating span {
+  color: var(--model-muted);
+  text-decoration: underline;
+  text-decoration-color: rgb(150 165 163 / 0.5);
+  text-underline-offset: 0.2em;
+}
+
+.primary:focus-visible,
 .ghost:focus-visible,
+.rating:focus-visible,
+.termsLink:focus-visible,
 .view:focus-visible,
+.turn:focus-visible,
 .load:focus-visible {
   outline: 1px solid var(--model-focus);
   outline-offset: 3px;
 }
 
-.model {
+/* Vilkårene kommer ordrett fra ShippingReturnsSummary, som også brukes på vilkårssiden. */
+.assurance {
+  grid-area: terms;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--model-ghost);
+}
+
+.terms {
+  display: grid;
+  gap: 1rem 1.5rem;
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .terms {
+    grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  }
+}
+
+.terms > div {
   position: relative;
+  padding-left: 1.75rem;
+}
+
+.terms > div::before {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  background: #e3dfd6;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.terms dt {
+  color: var(--model-muted);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.terms dd {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0.125rem 0 0;
+}
+
+.terms dd strong {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.terms dd span {
+  color: var(--model-muted);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.termsLink {
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  color: var(--model-mist);
+  font-size: 1rem;
+}
+
+/* Scenen: et lyst studio, så det mørke plagget og de svarte snorene synes godt. */
+.model {
+  grid-area: model;
+  position: relative;
+  align-self: center;
   width: 100%;
   max-width: 34rem;
   margin-inline: auto;
 }
 
-/* Samme sideforhold som stillbildet (techdown-model-config.ts), så ingenting flytter seg ved byttet. */
+/* Er teksten til venstre høyere enn scenen, følger scenen med mens man leser nedover. */
+@media (min-width: 1024px) {
+  .model {
+    position: sticky;
+    top: 5.5rem;
+    align-self: start;
+    max-width: none;
+  }
+}
+
+/* Samme sideforhold som stillbildene (techdown-model-config.ts), så ingenting flytter seg ved byttet. */
 .stage {
   position: relative;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  border: 1px solid var(--model-line);
+  border: 1px solid var(--model-ghost-strong);
   border-radius: 0.75rem;
-  background:
-    radial-gradient(
-      ellipse 60% 55% at 50% 42%,
-      rgb(240 238 233 / 0.07),
-      transparent 70%
-    ),
-    var(--model-card);
+  background: radial-gradient(
+    ellipse 85% 62% at 50% 60%,
+    #f0eee9 0%,
+    #e3dfd6 36%,
+    #cbc6b8 72%,
+    #aba599 100%
+  );
 }
 
+.posterSlot,
 .poster,
 .canvas {
   position: absolute;
@@ -139,9 +469,16 @@
   height: 100%;
 }
 
+.posterSlot[hidden] {
+  display: none;
+}
+
+.posterSlot {
+  transition: opacity 240ms ease;
+}
+
 .poster {
   object-fit: contain;
-  transition: opacity 240ms ease;
 }
 
 .canvas {
@@ -162,32 +499,141 @@
   pointer-events: auto;
 }
 
-.model[data-state="ready"] .poster {
+.model[data-state="ready"] .posterSlot {
   opacity: 0;
+}
+
+/* Kort uttoning mens en annen modus settes inn. */
+.model[data-state="ready"][data-swapping] .canvas {
+  opacity: 0;
+  transition-duration: 140ms;
+}
+
+.colour,
+.hint,
+.load {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  border-radius: 9999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.colour {
+  top: 0.75rem;
+  left: 0.75rem;
+  min-height: 2rem;
+  padding: 0 0.75rem 0 0.5rem;
+  background: rgb(240 238 233 / 0.72);
+  color: #181926;
+  pointer-events: none;
+}
+
+.colour {
+  gap: 0;
+}
+
+.swatch {
+  margin-right: 0.5rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 9999px;
+  background: var(--quiet-luxury);
+  box-shadow: inset 0 0 0 1px rgb(240 238 233 / 0.5);
+}
+
+/* Øverst til høyre, der scenen er tom: nederst ville de dekket plaggets nederkant. */
+.hint,
+.load {
+  top: 0.75rem;
+  right: 0.75rem;
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: var(--quiet-luxury);
+  color: var(--model-mist);
+}
+
+.hint {
+  pointer-events: none;
+  animation: hint-in 320ms ease 400ms both;
+}
+
+.load {
+  min-height: 3rem;
+  padding: 0 1.125rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@keyframes hint-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Pilene dreier modellen 45° for dem som ikke vil dra. */
+.turn {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--quiet-luxury);
+  color: var(--model-mist);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: opacity 160ms ease;
+}
+
+.turnLeft {
+  left: 0.75rem;
+}
+
+.turnRight {
+  right: 0.75rem;
+}
+
+.turn:hover {
+  opacity: 0.88;
+}
+
+.turn:disabled {
+  visibility: hidden;
 }
 
 .views {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.375rem;
-  margin-top: 0.75rem;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
 }
 
 .model:not([data-state="ready"]) .views {
   visibility: hidden;
 }
 
-.view,
-.load {
-  min-height: 2.75rem;
-  padding: 0 0.875rem;
-  border: 1px solid rgb(240 238 233 / 0.08);
+.view {
+  min-height: 3rem;
+  padding: 0 1rem;
+  border: 1px solid var(--model-ghost);
   border-radius: 9999px;
   background: #02252a;
   color: var(--model-mist);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -196,21 +642,13 @@
     border-color 160ms ease;
 }
 
-.view:hover,
-.load:hover {
-  border-color: rgb(240 238 233 / 0.16);
+.view:hover {
+  border-color: var(--model-ghost-strong);
 }
 
 .view[aria-pressed="true"] {
-  border-color: rgb(240 238 233 / 0.32);
+  border-color: #e3dfd6;
   background: var(--model-line);
-}
-
-.load {
-  position: absolute;
-  bottom: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
 }
 
 .status {
@@ -222,17 +660,67 @@
   white-space: nowrap;
 }
 
-@media (max-width: 380px) {
+/* På smale skjermer står hetta mellom de to merkelappene øverst. Fargemerket får kort tekst, og under
+   375 px vises ikke «Dra for å snu» (pilene står igjen). */
+@media (max-width: 480px) {
+  .colourPrefix {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 400px) {
+  .view {
+    padding: 0 0.75rem;
+  }
+
+  .views {
+    gap: 0.375rem;
+  }
+}
+
+@media (max-width: 374px) {
+  .hint {
+    display: none;
+  }
+
   .view {
     padding: 0 0.625rem;
+  }
+
+  .modePurpose {
+    display: none;
+  }
+
+  .modeLabel {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .views {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .poster,
+  .posterSlot,
   .canvas,
-  .secondary,
-  .ghost svg {
+  .modeCard,
+  .primary,
+  .turn,
+  .view,
+  .ghost svg,
+  .termsLink svg {
     transition: none;
+  }
+
+  .hint {
+    animation: none;
   }
 }

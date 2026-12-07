@@ -4,10 +4,10 @@ import { readFileSync, statSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
 
-// TechDown-seksjonen skal ikke merkes i sidens første last: stillbildet står i HTML-en, laster-øya er
-// liten, og three.js og modellen hentes først med import() når seksjonen nærmer seg.
+// TechDown-seksjonen skal ikke merkes i sidens første last: stillbildet står i HTML-en, klientøya er
+// liten, og three.js og modellene hentes først med import() når seksjonen nærmer seg.
 const result = await build({
-  entryPoints: ["src/assets/components/frontpage/TechDownModelStage.tsx"],
+  entryPoints: ["src/assets/components/frontpage/TechDownExplorer.tsx"],
   outdir: "techdown-model-budget",
   bundle: true,
   splitting: true,
@@ -32,7 +32,7 @@ const result = await build({
 });
 const outputs = result.metafile.outputs;
 const entry = Object.keys(outputs).find((path) =>
-  outputs[path].entryPoint?.endsWith("/TechDownModelStage.tsx"),
+  outputs[path].entryPoint?.endsWith("/TechDownExplorer.tsx"),
 );
 assert.ok(entry, "The 3D section loader must be measurable");
 const initial = new Set();
@@ -55,9 +55,11 @@ const initialGzip = files
   .filter((file) => file.initial)
   .reduce((sum, file) => sum + file.gzip, 0);
 const totalGzip = files.reduce((sum, file) => sum + file.gzip, 0);
+// Øya rommer lasteren, modusvelgeren med tekstene for de tre modusene, og kontrollene på scenen
+// (2 818 B 7. desember 2026). Taket hindrer at three.js eller et ikonbibliotek sniker seg inn.
 assert.ok(
-  initialGzip <= 1600,
-  `3D section loader exceeds 1,600 B gzip: ${initialGzip}`,
+  initialGzip <= 3000,
+  `3D section island exceeds 3,000 B gzip: ${initialGzip}`,
 );
 assert.ok(
   totalGzip <= 190_000,
@@ -77,27 +79,37 @@ assert.ok(
   "3D viewer must be imported on demand",
 );
 
-// Modellen: innholdshash i filnavnet (cachen er uforanderlig, next.config.ts) og et tak på størrelsen.
+// Modellene: innholdshash i filnavnet (cachen er uforanderlig, next.config.ts) og et tak på størrelsen.
+// Full lengde hentes når seksjonen nærmer seg; de to andre modusene først når de velges.
 const config = readFileSync(
   "src/assets/components/frontpage/techdown-model-config.ts",
   "utf8",
 );
-const url = config.match(
-  /url: "(\/3d\/techdown-liten-forstevisning-([0-9a-f]{12})\.glb)"/,
-);
-assert.ok(url, "Model URL must carry a 12-character content hash");
-const model = readFileSync(`public${url[1]}`);
-assert.equal(
-  createHash("sha256").update(model).digest("hex").slice(0, 12),
-  url[2],
-  "Model hash must match its file name",
-);
-assert.ok(
-  model.length <= 1_700_000,
-  `3D model exceeds 1,700,000 B: ${model.length}`,
-);
-const poster = statSync("public/images/frontpage/techdown-3d-poster.webp").size;
-assert.ok(poster <= 60_000, `3D poster exceeds 60,000 B: ${poster}`);
+const urls = [
+  ...config.matchAll(
+    /url: "(\/3d\/techdown-liten-[a-z]+-([0-9a-f]{12})\.glb)"/g,
+  ),
+];
+assert.equal(urls.length, 3, "Three TechDown modes must each have a model");
+const models = urls.map(([, path, hash]) => {
+  const bytes = readFileSync(`public${path}`);
+  assert.equal(
+    createHash("sha256").update(bytes).digest("hex").slice(0, 12),
+    hash,
+    `Model hash must match its file name: ${path}`,
+  );
+  assert.ok(
+    bytes.length <= 1_700_000,
+    `3D model exceeds 1,700,000 B: ${path} ${bytes.length}`,
+  );
+  return { path, bytes: bytes.length };
+});
+const posters = ["", "-oppjustert", "-parkas"].map((suffix) => {
+  const path = `public/images/frontpage/techdown-3d-poster${suffix}.webp`;
+  const bytes = statSync(path).size;
+  assert.ok(bytes <= 60_000, `3D poster exceeds 60,000 B: ${path} ${bytes}`);
+  return { path, bytes };
+});
 console.log(
   JSON.stringify(
     {
@@ -105,8 +117,8 @@ console.log(
         files,
         initialGzip,
         totalGzip,
-        modelBytes: model.length,
-        posterBytes: poster,
+        models,
+        posters,
       },
     },
     null,
