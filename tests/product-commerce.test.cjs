@@ -322,6 +322,7 @@ function waitlistHarness({
 } = {}) {
   const calls = [];
   const accepted = [];
+  const trackedForms = [];
   let configReads = 0;
   const api = loadTypeScript("lib/waitlist/submit.ts", {
     env,
@@ -336,6 +337,10 @@ function waitlistHarness({
         recordAcceptedWaitlist: async (_form, input) => {
           accepted.push(input);
         },
+        recordAcceptedForm: async (_form, formId, submissionId) => {
+          trackedForms.push({ formId, submissionId });
+        },
+        submissionIdFromReceipt: (receiptId) => `submission-for-${receiptId}`,
       },
     },
     fetch: async (url, init) => {
@@ -346,7 +351,7 @@ function waitlistHarness({
       return { ok: response.ok ?? true, json: async () => response.body };
     },
   });
-  return { ...api, calls, accepted, configReads: () => configReads };
+  return { ...api, calls, accepted, trackedForms, configReads: () => configReads };
 }
 
 test("waitlist requires valid identity fields and privacy consent before any provider access", async () => {
@@ -364,6 +369,24 @@ test("waitlist requires valid identity fields and privacy consent before any pro
   }
   assert.equal(h.configReads(), 0);
   assert.equal(h.calls.length, 0);
+});
+
+test("Mikrofiber waitlist records the correct product without a Dun lead", async () => {
+  const h = waitlistHarness({ responses: [{ body: { id: "mikrofiber-email" } }] });
+  const invalid = await h.submitWaitlist(initial, form({ product: "utekos-techdown" }));
+  assert.equal(invalid.status, "error");
+  assert.equal(h.calls.length, 0);
+
+  const result = await h.submitWaitlist(initial, form({ product: "utekos-mikrofiber" }));
+  assert.equal(result.status, "success");
+  assert.match(result.message, /Utekos Mikrofiber™/);
+  assert.match(h.calls[0].body.subject, /Utekos Mikrofiber™/);
+  assert.match(h.calls[0].body.text, /^Produkt: Utekos Mikrofiber™/);
+  assert.equal(h.accepted.length, 0);
+  assert.deepEqual(h.trackedForms, [{
+    formId: "product_waitlist_utekos_mikrofiber",
+    submissionId: "submission-for-mikrofiber-email",
+  }]);
 });
 
 test("honeypot returns a neutral acknowledgement without contacting providers", async () => {

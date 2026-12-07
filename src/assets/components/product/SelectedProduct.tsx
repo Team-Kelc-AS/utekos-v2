@@ -26,6 +26,8 @@ import { VariantOptions } from "./VariantOptions";
 import { OsCaravanSizeGuideDialog } from "@/components/size-guide/os-caravan/OsCaravanSizeGuideDialog";
 import { getProductSizeGuideDialogContent } from "@/lib/products/getProductSizeGuideContent";
 import { AddToCart } from "@/components/commerce/AddToCart";
+import { Waitlist } from "@/components/waitlist/Waitlist";
+import { getWaitlistProduct } from "@/lib/waitlist/products";
 import { ComfyrobeBuyNowButton } from "@/components/commerce/ComfyrobeBuyNowButton";
 import { KlarnaProductPreferences } from "@/components/klarna/KlarnaPreferencesAccess";
 import { KlarnaProductExpressCheckout } from "@/components/klarna/KlarnaProductExpressCheckout";
@@ -70,7 +72,17 @@ export async function SelectedProduct({
   ) : null;
   const title = productTitle(product);
   const images = productGallery(product, variant);
-  const options = variantOptions(product, variant, isComfyrobe ? params : undefined);
+  const waitlistProduct = getWaitlistProduct(product.handle);
+  const comingSoon = !!waitlistProduct && !variant.availableForSale;
+  const showVariantOptions =
+    !waitlistProduct || publicVariants(product).some((item) => item.availableForSale);
+  const options = showVariantOptions
+    ? variantOptions(product, variant, isComfyrobe ? params : undefined)
+        .map((option) => waitlistProduct && optionParam(option.name) === "storrelse"
+          ? { ...option, values: option.values.filter((value) => value.available) }
+          : option)
+        .filter((option) => option.values.some((value) => value.value !== "Default Title"))
+    : [];
   const compare =
     variant.compareAtPrice &&
     variant.compareAtPrice.currencyCode === variant.price.currencyCode &&
@@ -149,55 +161,55 @@ export async function SelectedProduct({
             <strong>{formatMoney(variant.price)}</strong>
             {compare && <del>{formatMoney(compare)}</del>}
           </div>
-          <VariantOptions selectedId={variant.id}>
-            {options
-              .filter((o) => o.values.some((v) => v.value !== "Default Title"))
-              .map((option) => (
-                <Fragment key={option.name}>
-                  <fieldset>
-                    <legend>{option.name}</legend>
-                    <div className={styles.optionValues}>
-                      {option.values.map(
-                        (value) =>
-                          value.href && (
-                            <Link
-                              key={value.value}
-                              href={value.href}
-                              scroll={false}
-                              data-variant
-                              aria-current={value.selected ? "true" : undefined}
-                              data-available={value.available}
-                              className={`${styles.option} rounded-lg`}
-                            >
-                              {optionValueLabel(value.value)}
-                              {!value.available && (
-                                <span className="sr-only"> – utsolgt</span>
-                              )}
-                            </Link>
-                          ),
-                      )}
-                    </div>
-                  </fieldset>
-                  {!isComfyrobe && optionParam(option.name) === "storrelse" && (
-                    <div
-                      data-tracking-size-guide
-                      className={styles.sizeGuideButton}
-                    >
-                      <OsCaravanSizeGuideDialog
-                        content={getProductSizeGuideDialogContent(product)}
-                        trackingData={{
-                          product_handle: product.handle,
-                          placement: "product-size-selector",
-                        }}
-                        triggerClassName={commerceStyles.primary}
-                      />
-                    </div>
-                  )}
-                </Fragment>
-              ))}
-          </VariantOptions>
+          {options.length > 0 && (
+            <VariantOptions selectedId={variant.id}>
+              {options.map((option) => (
+                  <Fragment key={option.name}>
+                    <fieldset>
+                      <legend>{option.name}</legend>
+                      <div className={styles.optionValues}>
+                        {option.values.map(
+                          (value) =>
+                            value.href && (
+                              <Link
+                                key={value.value}
+                                href={value.href}
+                                scroll={false}
+                                data-variant
+                                aria-current={value.selected ? "true" : undefined}
+                                data-available={value.available}
+                                className={`${styles.option} rounded-lg`}
+                              >
+                                {optionValueLabel(value.value)}
+                                {!value.available && (
+                                  <span className="sr-only"> – utsolgt</span>
+                                )}
+                              </Link>
+                            ),
+                        )}
+                      </div>
+                    </fieldset>
+                    {!isComfyrobe && optionParam(option.name) === "storrelse" && (
+                      <div
+                        data-tracking-size-guide
+                        className={styles.sizeGuideButton}
+                      >
+                        <OsCaravanSizeGuideDialog
+                          content={getProductSizeGuideDialogContent(product)}
+                          trackingData={{
+                            product_handle: product.handle,
+                            placement: "product-size-selector",
+                          }}
+                          triggerClassName={commerceStyles.primary}
+                        />
+                      </div>
+                    )}
+                  </Fragment>
+                ))}
+            </VariantOptions>
+          )}
           {/* Digital gift cards have no stock; only an unavailable value needs a status. */}
-          {(!isGiftCard || !variant.availableForSale) && (
+          {!comingSoon && (!isGiftCard || !variant.availableForSale) && (
             <p className={styles.stock}>
               {availability.schema === "https://schema.org/InStock" && (
                 <CheckMarkIcon />
@@ -206,7 +218,12 @@ export async function SelectedProduct({
             </p>
           )}
           <div className={styles.purchaseActions}>
-            {comfyCheckoutButton ?? (
+            {comingSoon ? (
+              <>
+                <button type="button" className={commerceStyles.primary} disabled>Kommer snart</button>
+                <Waitlist product={waitlistProduct} />
+              </>
+            ) : comfyCheckoutButton ?? (
               <AddToCart
                 handle={product.handle}
                 variantId={variant.id}
@@ -257,31 +274,33 @@ export async function SelectedProduct({
           />
         </section>
       </div>
-      <aside className={styles.sticky} aria-label="Kjøp valgt variant">
-        <div>
-          <strong>{title}</strong>
-          <span>
-            {/* Gift card value labels already include the price. */}
-            {isGiftCard && label ? label : (
-              <>
-                {label}
-                {label ? " · " : ""}
-                {formatMoney(variant.price)}
-              </>
+      {!comingSoon && (
+        <aside className={styles.sticky} aria-label="Kjøp valgt variant">
+          <div>
+            <strong>{title}</strong>
+            <span>
+              {/* Gift card value labels already include the price. */}
+              {isGiftCard && label ? label : (
+                <>
+                  {label}
+                  {label ? " · " : ""}
+                  {formatMoney(variant.price)}
+                </>
+              )}
+            </span>
+          </div>
+          <div>
+            {comfyCheckoutButton ?? (
+              <AddToCart
+                handle={product.handle}
+                variantId={variant.id}
+                available={variant.availableForSale}
+                compact
+              />
             )}
-          </span>
-        </div>
-        <div>
-          {comfyCheckoutButton ?? (
-            <AddToCart
-              handle={product.handle}
-              variantId={variant.id}
-              available={variant.availableForSale}
-              compact
-            />
-          )}
-        </div>
-      </aside>
+          </div>
+        </aside>
+      )}
     </>
   );
 }
