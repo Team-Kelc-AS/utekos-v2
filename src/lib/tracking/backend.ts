@@ -12,6 +12,7 @@ import { productionTrackingEnabled, isTrackingOrigin } from './environment';
 import { isMetaCrawler, isBrowserTelemetryOperation } from './metaCrawler';
 import { CANONICAL_EVENT_BRIDGE_TIMEOUT_MS } from './timeouts';
 import { scheduleVercelCommerceEvent } from './vercelCommerceEvents';
+import { requestIsInternalTraffic } from './internalTraffic';
 
 const REQUEST_HEADERS = [
   'origin', 'referer', 'content-type', 'authorization', 'sec-fetch-site',
@@ -80,6 +81,16 @@ export async function forwardTrackingRequest(request: NextRequest) {
       'x-utekos-storefront-request-id': requestId,
       'x-utekos-traffic-classification': 'automated_bot',
       'x-utekos-rejection': isMetaCrawler(request.headers.get('user-agent')) ? 'meta_crawler' : 'google_crawler',
+    } });
+  }
+  // Utekos-internal browsers (cookie or INTERNAL_TRAFFIC_IPS) never feed the
+  // tracking backend, so no provider receives their browser events.
+  if (request.method === 'POST' && (operation.startsWith('/api/events/') || operation.startsWith('/api/meta/')) &&
+    requestIsInternalTraffic(request, ipAddress(request))) {
+    return new Response(null, { status: 204, headers: {
+      'Cache-Control': 'private, no-store',
+      'x-utekos-storefront-request-id': requestId,
+      'x-utekos-traffic-classification': 'internal_traffic',
     } });
   }
   if (!callback && request.headers.get('origin') !== origin) return failure(403, 'origin_mismatch', requestId);

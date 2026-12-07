@@ -14,6 +14,11 @@ import {
 import { telemetryRewriteUrl } from "@/lib/tracking/telemetryRoutes";
 import { isPassiveWebCrawler, isWebCrawler } from "@/lib/tracking/webCrawler";
 import { discountQueryRedirect } from "@/lib/cart/discountLink";
+import { ipAddress } from "@vercel/functions/headers";
+import {
+  applyInternalTrafficCookie,
+  resolveInternalTrafficCookieChange,
+} from "@/lib/tracking/internalTraffic";
 
 function noStore<T extends NextResponse>(response: T): T {
   response.headers.set("Cache-Control", "private, no-store, max-age=0");
@@ -63,6 +68,9 @@ export function proxy(request: NextRequest) {
 
   if (!isDocumentNavigation(request) || isWebCrawler(request.headers.get('user-agent'))) return NextResponse.next();
 
+  // Mark owner/staff browsers before any tracking cookie is written.
+  const internalTraffic = resolveInternalTrafficCookieChange(request, ipAddress(request));
+
   // First-party campaign attribution is not provider tracking: preview keeps
   // it so order attributes can be verified before production.
   const utmTouch = resolveUtmTouchCookieChange(
@@ -74,8 +82,11 @@ export function proxy(request: NextRequest) {
     resolveTrackingAuthorization(),
   );
   if (!enabled) {
-    return utmTouch
-      ? noStore(applyUtmTouchCookie(NextResponse.next(), request, utmTouch))
+    return utmTouch || internalTraffic
+      ? noStore(applyInternalTrafficCookie(
+          utmTouch ? applyUtmTouchCookie(NextResponse.next(), request, utmTouch) : NextResponse.next(),
+          internalTraffic,
+        ))
       : NextResponse.next();
   }
 
@@ -86,7 +97,7 @@ export function proxy(request: NextRequest) {
 
   // The master ID is available before the loader executes. Preserve valid IDs
   // and refresh the pinned 400-day lifetime on document responses only.
-  return noStore(
+  return noStore(applyInternalTrafficCookie(
     applyUtmTouchCookie(
       applyCookieKeeperUserIdCookie(
         applyMetaIdentityBackupCookie(
@@ -98,7 +109,8 @@ export function proxy(request: NextRequest) {
       request,
       utmTouch,
     ),
-  );
+    internalTraffic,
+  ));
 }
 
 export const config = {
