@@ -3,7 +3,8 @@
 import type { GenerateLeadDataLayerEvent } from "@/lib/analytics/generateLeadEvent";
 import { createHash } from "node:crypto";
 import { getContactEmailConfig } from "@/lib/contact";
-import { recordAcceptedWaitlist } from "@/lib/tracking/server-forms";
+import { recordAcceptedForm, recordAcceptedWaitlist, submissionIdFromReceipt } from "@/lib/tracking/server-forms";
+import { getWaitlistProduct } from "./products";
 import { z } from "zod";
 const schema = z.object({
   name: z
@@ -84,6 +85,10 @@ export async function submitWaitlist(
   _previous: WaitlistState,
   data: FormData,
 ): Promise<WaitlistState> {
+  const product = getWaitlistProduct(data.get("product") ?? "utekos-dun");
+  if (!product) {
+    return { status: "error", message: "Ventelisten er ikke tilgjengelig for dette produktet." };
+  }
   const parsed = schema.safeParse({
     name: data.get("name"),
     email: data.get("email"),
@@ -107,12 +112,13 @@ export async function submitWaitlist(
       message: "Ventelisten er midlertidig utilgjengelig. Prøv igjen senere.",
     };
   const { name, email, phone, marketing } = parsed.data;
+  const title = `${product.name}™`;
   const payload = {
     from: `Utekos Venteliste <${config.from}>`,
     to: [config.to],
     reply_to: email,
-    subject: `Ny ventelistepåmelding: Utekos Dun™ – ${name}`,
-    text: `Produkt: Utekos Dun™\nNavn: ${name}\nE-post: ${email}\nTelefon: ${phone}\nPersonvern: bekreftet\nMarkedsføringssamtykke: ${marketing ? "Ja" : "Nei"}`,
+    subject: `Ny ventelistepåmelding: ${title} – ${name}`,
+    text: `Produkt: ${title}\nNavn: ${name}\nE-post: ${email}\nTelefon: ${phone}\nPersonvern: bekreftet\nMarkedsføringssamtykke: ${marketing ? "Ja" : "Nei"}`,
   };
   let receiptId: string;
   try {
@@ -138,15 +144,15 @@ export async function submitWaitlist(
     };
   }
   const marketingSaved = !marketing || (await subscribe(email));
-  const trackingEvent = await recordAcceptedWaitlist(data, {
-    receiptId,
-    email,
-    phone,
-    firstName: name,
-  });
+  let trackingEvent: GenerateLeadDataLayerEvent | undefined;
+  if (product.handle === "utekos-dun") {
+    trackingEvent = await recordAcceptedWaitlist(data, { receiptId, email, phone, firstName: name });
+  } else {
+    await recordAcceptedForm(data, product.formId, submissionIdFromReceipt(receiptId));
+  }
   return {
     status: "success",
     ...(trackingEvent ? { trackingEvent } : {}),
-    message: `Du står på ventelisten. Vi kontakter deg når Utekos Dun™ er tilbake.${marketingSaved ? "" : " Ønsket om nyhetsbrev er sendt til kundeservice for oppfølging."}`,
+    message: `Du står på ventelisten. Vi kontakter deg når ${title} er tilbake.${marketingSaved ? "" : " Ønsket om nyhetsbrev er sendt til kundeservice for oppfølging."}`,
   };
 }
