@@ -3,8 +3,6 @@ import { ShieldCheck } from "lucide-react";
 import { LocationIcon, PaymentOutlineIcon } from "@/components/utekos-icons";
 
 import { ChristmasGiftCards } from "./ChristmasGiftCards";
-import Link from "next/link";
-import { christmasReturnPolicy } from "@/lib/commerce/returnPolicy";
 import { TechDownVariants } from "./TechDownVariants";
 import { Hero } from "../components/Hero";
 import { TechDownForms } from "./TechDownForms";
@@ -64,11 +62,10 @@ export default function ChristmasCampaign() {
               </div>
               <div>
                 <h3 className="font-sans font-semibold text-foreground">
-                  Mer tid til å returnere
+                  30 dagers gratis retur
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  Ved kjøp 24. november–24. desember har du {christmasReturnPolicy.days} dager fra du får varen til å melde retur.{" "}
-                  <Link href="/frakt-og-retur" className="underline underline-offset-2">Se returvilkår</Link>.
+                  Gjelder gavekjøp frem til julaften
                 </p>
               </div>
             </div>
