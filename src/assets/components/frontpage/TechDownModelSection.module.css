@@ -485,7 +485,8 @@
   display: block;
   opacity: 0;
   pointer-events: none;
-  touch-action: pan-y;
+  /* Én finger vannrett dreier modellen. Loddrett rulling og klyp-zoom er nettleserens, som i produktkarusellen. */
+  touch-action: pan-y pinch-zoom;
   cursor: grab;
   transition: opacity 240ms ease;
 }

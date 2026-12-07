@@ -295,12 +295,19 @@ export async function mountTechDownViewer(
     });
     observer.observe(canvas);
 
-    // Vannrett dra dreier modellen; loddrett dra ruller siden (touch-action: pan-y i CSS).
+    // Vannrett dra med én finger dreier modellen. Loddrett dra ruller siden, og to fingre zoomer siden
+    // (touch-action: pan-y pinch-zoom i CSS), så de to gestene ikke kan forveksles.
     let dragging: { id: number; x: number; last: number; time: number } | null =
       null;
     let interacted = false;
     function down(event: PointerEvent) {
       if (event.button !== 0) return;
+      if (dragging && event.pointerId !== dragging.id) {
+        // En finger til betyr klyp-zoom: slipp dreiingen, så modellen ikke snur seg mens man zoomer.
+        dragging = null;
+        velocity = 0;
+        return;
+      }
       settle();
       dragging = {
         id: event.pointerId,
