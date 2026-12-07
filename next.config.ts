@@ -47,7 +47,9 @@ const nextConfig: NextConfig = {
       {
         // 3D-modellene har innholdshash i filnavnet (utekos-techdown/scripts/first_view.mjs) og endres
         // aldri; public/ får ellers «max-age=0», som ville hentet 1,6 MB på nytt ved hvert besøk.
-        source: "/3d/:path*",
+        // Regelen gjelder bare disse filene: andre filer under /3d/ (f.eks. /3d/techdown/viser.html)
+        // har faste navn og skal ikke caches som uforanderlige.
+        source: "/3d/:file(techdown-liten-[a-z]+-[0-9a-f]{12}\\.glb)",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
     ];
