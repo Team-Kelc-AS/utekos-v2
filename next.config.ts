@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 import createMDX from "@next/mdx";
 
@@ -17,6 +18,11 @@ const nextConfig: NextConfig = {
   // Resolve route/variant validation before sending headers, so invalid URLs
   // return HTTP 404 instead of a streamed 200 containing a not-found screen.
   htmlLimitedBots: /.*/,
+  // On Vercel (@vercel/next sets NEXT_ADAPTER_PATH), keep those requests off the prerender
+  // shell on Next.js 16.5 as well; config/vercel-adapter.mjs explains the hydration error.
+  adapterPath: process.env.NEXT_ADAPTER_PATH
+    ? path.join(process.cwd(), "config", "vercel-adapter.mjs")
+    : undefined,
   experimental: {
     agentUpgrade: "security",
     // Unmatched URLs must use one complete 404 document, rather than replaying
