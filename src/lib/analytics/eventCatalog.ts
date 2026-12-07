@@ -1272,24 +1272,21 @@ const purchaseProviders = {
       "Pinterest Purchase delivery is inactive; the retained adapter and Custom Pixel artifact are not eligible for new delivery.",
     serverOutbox: "disabled",
   },
-  snapchat: {
-    ...snapchatCatalogProvider(SNAPCHAT_CANONICAL_EVENT_MAP.purchase, {
-      active: false,
-      browser: "shopify_customer_events",
-      dedupeField: "transaction_id",
-      requiredParameters: [
-        "content_ids",
-        "contents",
-        "currency",
-        "value",
-        "order_id",
-      ],
-    }),
-    productionStatus: "not_implemented",
-    productionDetail:
-      "Snapchat Purchase delivery is inactive; the retained adapter and Custom Pixel artifact are not eligible for new delivery.",
-    serverOutbox: "disabled",
-  },
+  // Mirrors the backend catalog: CAPI event_id and custom_data.order_id are
+  // the Canonical transaction_id, equal to the Shopify Custom Pixel
+  // client_dedup_id and transaction_id.
+  snapchat: snapchatCatalogProvider(SNAPCHAT_CANONICAL_EVENT_MAP.purchase, {
+    active: true,
+    browser: "shopify_customer_events",
+    dedupeField: "transaction_id",
+    requiredParameters: [
+      "content_ids",
+      "contents",
+      "currency",
+      "value",
+      "order_id",
+    ],
+  }),
 } as const satisfies Readonly<Record<ProviderId, ProviderCatalogEntry>>;
 
 const refundProviders = {

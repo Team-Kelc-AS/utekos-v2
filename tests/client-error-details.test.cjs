@@ -113,6 +113,8 @@ test('known external scripts and inline documents retain source without account 
     ['https://utekos.no/analytics/meta-pixel-canonical-v1.js', '/analytics/meta-pixel-canonical-v1.js'],
     ['https://utekos.no/analytics/pinterest-tag-canonical-v1.js', '/analytics/pinterest-tag-canonical-v1.js'],
     ['https://s.pinimg.com/ct/core.js', '/:script/pinterest'],
+    ['https://utekos.no/analytics/snapchat-pixel-canonical-v1.js', '/analytics/snapchat-pixel-canonical-v1.js'],
+    ['https://sc-static.net/scevent.min.js', '/:script/snapchat'],
   ];
   for (const [url, expected] of sources) {
     assert.equal(sanitizer.sanitizeClientErrorFilename(url), expected);
