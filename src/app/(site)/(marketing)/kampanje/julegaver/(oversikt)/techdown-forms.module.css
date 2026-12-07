@@ -101,6 +101,19 @@
 .stage video { mix-blend-mode: lighten; }
 .stage figcaption, .stage p { color: var(--muted-foreground); text-align: center; font-size: .9rem; }
 .stage a { text-decoration: underline; }
+.stage .modelLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 1.25rem;
+  border: 1px solid #8c877d;
+  border-radius: 2rem;
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: none;
+}
+.stage .modelLink:hover { border-color: #df661a; }
+.stage .modelLink:focus-visible { outline: 2px solid #e3dfd6; outline-offset: 2px; }
 .stage:empty { display: none; }
 @media (min-width: 52rem) {
   .inner { grid-template-columns: 1fr 1fr; }

@@ -9,7 +9,7 @@ const forms = [
   { name: "Full lengde", detail: "Følg alle tre trinnene til plagget henger i full lengde.", film: "techdown-full-lengde.mp4" },
   { name: "Parkas", detail: "Fest nederkanten i ulike høyder for å justere parkaslengden.", film: "techdown-parkas.mp4" },
   { name: "Jakke", detail: "Bruk TechDown som kort jakke.", film: "techdown-jakke.mp4" },
-  { name: "Oppjustert", detail: "", film: null },
+  { name: "Oppjustert", detail: "Stram snoren i livet og heis opp lengden, så plagget ikke subber i bakken.", film: null, model: "/images/frontpage/techdown-3d-poster-oppjustert.webp" },
   { name: "Utekos Bag", detail: "Pakk TechDown i bagen når turen er over.", film: null, image: "/images/campaigns/julegaver/utekos-bag.png" },
 ] as const;
 
@@ -85,10 +85,14 @@ export function TechDownForms() {
         </div>
         <figure className={styles.stage} id="techdown-film" aria-label={form.name}>
           {form.film && <FormFilm key={form.film} file={form.film} label={form.name} />}
+          {"model" in form && <Image src={form.model} width={1200} height={1600}
+            sizes="(max-width: 52rem) 80vw, 400px" className={styles.bag}
+            alt="Utekos TechDown™ oppjustert på en mannekeng, med nederkanten heist opp til anklene" />}
           {"image" in form && <Image src={form.image} width={1054} height={1843}
             sizes="(max-width: 52rem) 80vw, 310px" className={styles.bag}
             alt="Marineblå Utekos Bag med bærehåndtak og kobberfarget gavesløyfe." />}
           {form.detail && <figcaption aria-live="polite">{form.detail}</figcaption>}
+          {"model" in form && <a href="#techdown-3d-heading" className={styles.modelLink}>Utforsk formene i 3D</a>}
         </figure>
       </div>
     </section>

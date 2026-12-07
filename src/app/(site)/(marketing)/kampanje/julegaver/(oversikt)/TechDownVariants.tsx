@@ -2,7 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { formatMoney } from "@/lib/products/money";
-import { publicVariants, variantHref } from "@/lib/products/variants";
+import { optionParam, publicVariants, variantHref } from "@/lib/products/variants";
+import { TECH_DOWN_SIZES } from "@/lib/products/techDownSizes";
 import { getProduct } from "@/lib/shopify/getProduct";
 import { ChristmasCampaignJsonLd } from "./ChristmasCampaignJsonLd";
 
@@ -12,14 +13,22 @@ export async function TechDownVariants() {
   if (!product || !variants.length) {
     return <p className="text-center">Ingen TechDown-varianter tilgjengelige akkurat nå.</p>;
   }
-  const cards = variants.map(variant => ({
+  const cards = variants.map(variant => {
+    const option = (key: string) => variant.selectedOptions.find(o => optionParam(o.name) === key)?.value;
+    const color = option("farge");
+    const size = option("storrelse");
+    return {
     id: variant.id,
     title: variant.title,
+    color: color ?? variant.title,
+    size,
+    heightGuide: TECH_DOWN_SIZES.find(entry => entry.size === size)?.heightGuide,
     href: variantHref(product.handle, variant, variants),
     image: variant.image ?? product.images.nodes[0],
     price: variant.price,
     available: variant.availableForSale,
-  }));
+    };
+  });
 
   return (
     <>
@@ -27,6 +36,10 @@ export async function TechDownVariants() {
       <h2 id="techdown-varianter" className="mb-8 text-center font-google-sans text-3xl font-extrabold">
         Velg din Utekos TechDown™
       </h2>
+      <p className="mx-auto mb-8 -mt-4 max-w-xl text-center text-muted-foreground">
+        Velg størrelse ut fra høyden til den som skal ha gaven. Høydene er veiledende.{" "}
+        <Link href="/handlehjelp/storrelsesguide" className="underline underline-offset-4">Se størrelsesguiden</Link>
+      </p>
       <Carousel aria-labelledby="techdown-varianter" opts={{ align: "start" }}>
         <CarouselContent>
           {cards.map(card => (
@@ -38,8 +51,16 @@ export async function TechDownVariants() {
                   </div>
                 )}
                 <div className="christmas-variant-details flex flex-1 flex-col gap-3 p-5">
-                  <h3 className="text-xl font-bold">{card.title}</h3>
-                  <p>{formatMoney(card.price)}</p>
+                  <h3 className="text-xl font-bold">
+                    {card.color}
+                    {card.size && <span className="sr-only">, {card.size}</span>}
+                  </h3>
+                  {card.size && (
+                    <span className="block text-sm text-muted-foreground">
+                      {card.size}{card.heightGuide && ` · ${card.heightGuide}`}
+                    </span>
+                  )}
+                  <span className="block font-semibold">{formatMoney(card.price)}</span>
                   <Link href={card.href} prefetch={false} aria-label={`${card.available ? "Kjøp" : "Se"} TechDown – ${card.title}`}
                     className="christmas-purchase mt-auto rounded-lg px-4 py-3 text-center font-semibold">
                     {card.available ? "Kjøp TechDown" : "Utsolgt · Se variant"}

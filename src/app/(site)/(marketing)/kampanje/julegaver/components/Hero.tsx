@@ -16,16 +16,15 @@ export function Hero() {
           <Gift className="size-4" />
           <span className="text-sm font-medium">Julegaver fra Utekos®</span>
         </div>
-        <h1 className="font-google-sans mt-8 text-4xl font-extrabold text-card-foreground sm:text-6xl">
+        <h1 className="font-google-sans mt-12 text-4xl md:mt-16 font-extrabold text-card-foreground sm:text-6xl">
           <span className="relative inline-block">
             Gi bort
-            <SantaHat className="absolute -top-8 -left-6 size-16 -rotate-12 md:-top-10 md:-left-8 md:size-20" />
+            <SantaHat className="pointer-events-none absolute -top-12 -left-6 size-16 -rotate-12 md:-top-16 md:-left-8 md:size-20" />
           </span>
           <span className="block text-card-foreground">funksjonell varme</span>
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-          Den perfekte gaven til livsnyteren som har alt – unntatt varmen. Sikre
-          deg høstens store trend.
+          Den perfekte gaven til livsnyteren som har alt – unntatt varmen.
         </p>
         <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
           <Link
