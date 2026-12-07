@@ -375,8 +375,9 @@
   .icon {
     display: none;
   }
+  /* Ordmerket dekker 4–40 % av platens bredde. Under ~390 px styrer høyden skalaen, over styrer bredden. */
   .logo {
-    width: 9.5rem;
+    width: max(9.5rem, calc(40vw - 1rem));
   }
   /* Lyse ikoner med svak skygge holder kontrasten også over de blanke stripene i kobberet. */
   .header svg[color] {
@@ -474,5 +475,12 @@
   .categoryPopup {
     animation: none !important;
     transition: none;
+  }
+}
+
+/* Uten bakgrunnsbilder (tvungne farger) viser headeren ordmerket som vanlig. */
+@media (forced-colors: active) {
+  .wordmark {
+    display: block;
   }
 }

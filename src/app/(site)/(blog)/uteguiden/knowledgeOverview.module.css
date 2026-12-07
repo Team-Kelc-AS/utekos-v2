@@ -37,12 +37,15 @@
   font-weight: 500;
 }
 
-/* Match the footer only while the overview is the visible route. */
-:global(body):has(
-  > main .overview:not([style*="display: none"], [style*="display: none"] *)
-) > :global(header) {
-  background-color: #001211;
-  background-image: var(--background-gradient);
+/* På mobil beholder headeren kobberplaten med ordmerket (Header.module.css). */
+@media (min-width: 768px) {
+  /* Match the footer only while the overview is the visible route. */
+  :global(body):has(
+    > main .overview:not([style*="display: none"], [style*="display: none"] *)
+  ) > :global(header) {
+    background-color: #001211;
+    background-image: var(--background-gradient);
+  }
 }
 
 .contentWidth {

@@ -111,10 +111,7 @@ export function TechDownModelSection({
               <span>· {reviews} anmeldelser</span>
             </a>
           ) : (
-            <p
-              className={styles.rating}
-              aria-label={`${rating} av 5 stjerner fra ${reviews} anmeldelser`}
-            >
+            <p className={styles.rating}>
               <Star size={18} fill="currentColor" strokeWidth={0} aria-hidden />
               <strong>{rating} av 5</strong>
               <span>· {reviews} anmeldelser</span>

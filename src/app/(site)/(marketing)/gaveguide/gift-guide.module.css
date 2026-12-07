@@ -6,9 +6,12 @@
   --gift-champagne: #e7c998;
 }
 
-/* Activity keeps inactive routes mounted. Only theme the visible gift guide. */
-:global(body):has(> .page:not([style*="display: none"])) > :global(header) {
-  background: var(--gift-red);
+/* På mobil beholder headeren kobberplaten med ordmerket (Header.module.css). */
+@media (min-width: 768px) {
+  /* Activity keeps inactive routes mounted. Only theme the visible gift guide. */
+  :global(body):has(> .page:not([style*="display: none"])) > :global(header) {
+    background: var(--gift-red);
+  }
 }
 
 :global(body):has(> .page:not([style*="display: none"])) > :global(header) :global(svg) {

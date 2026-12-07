@@ -12,11 +12,14 @@
   color: var(--knowledge-ink);
 }
 
-/* Next.js may preserve an article inside a hidden route wrapper. */
-:global(body):has(
-  > .page .article:not([style*="display: none"], [style*="display: none"] *)
-) > :global(header) {
-  background-image: var(--utekos-gradient);
+/* På mobil beholder headeren kobberplaten med ordmerket (Header.module.css). */
+@media (min-width: 768px) {
+  /* Next.js may preserve an article inside a hidden route wrapper. */
+  :global(body):has(
+    > .page .article:not([style*="display: none"], [style*="display: none"] *)
+  ) > :global(header) {
+    background-image: var(--utekos-gradient);
+  }
 }
 
 .article {

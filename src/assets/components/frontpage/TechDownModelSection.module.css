@@ -55,6 +55,16 @@
   margin-inline: auto;
 }
 
+/* Uten vilkårsblokken skal det ikke stå igjen en tom rad med mellomrom nederst. */
+@media (max-width: 1023px) {
+  .inner:not(:has(> .assurance)) {
+    grid-template-areas:
+      "head"
+      "model"
+      "modes"
+      "actions";
+  }
+}
 @media (min-width: 1024px) {
   .inner {
     /* Scenen krymper på lave skjermer (bærbar), så scenen og vinkelknappene får plass i høyden. */
