@@ -31,7 +31,7 @@ Ingen av kildene viser at en bestemt farge, formulering eller dimensjon øker Ut
 
 | Beslutning | Klasse | Grunnlag |
 | --- | --- | --- |
-| Kampanjebildet er 4:5-filen «TechDown i grantreet med gaveposer» (valgt av eier). All tekst og alle knapper er HTML under bildet, aldri i bildefilen. | C, D | Bestillingen §05; S13 (tekst i bilder er ikke tilgjengelig tekst) |
+| Kampanjebildet er TechDown-posen med oransje sløyfe (eiers valg 8. desember 2026), art-dirigert: det brede bildet på mobil, der rammen er bredere enn høy og bare bakgrunnen i sidene beskjæres, og 4:5-bildet fra 768 px. Riktig bilde forhåndslastes per bredde. All tekst og alle knapper er HTML under bildet, aldri i bildefilen. | C, D | Bestillingen §05; S13 (tekst i bilder er ikke tilgjengelig tekst) |
 | På mobil beskjæres bildet i visningen til `clamp(14rem, 44svh, 30rem)` med `object-position: 50% 22%` (plagget i treet ligger mellom ca. 10 og 70 % av høyden). Filen er uendret. | B, D | S08 (viktige handlinger tidlig, unngå falsk bunn); bestillingen §10 |
 | Mykt fall fra bildet til tekstflaten (CSS-gradient i OKLab), teksten trekkes 1,75 rem opp. | C | Integrert fortsettelse av bildet, §07 |
 | Eyebrow «Jul med Utekos» (13 px, versaler via CSS), H1 «Gi bort varme. / Gi bort gode øyeblikk.», ingress fra bestillingen. | B, C | S04 (emosjonelt meningsfulle budskap for eldre målgrupper); S05 (gaveøyeblikket + bruksverdi) |

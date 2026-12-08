@@ -1,6 +1,6 @@
 /*
- * Mobil først: bildet beskjæres i visningen (ikke i filen) slik at overskrift,
- * ingress og hovedknappen står i første skjermbilde på 360–430 px brede telefoner.
+ * Mobil først: det brede kampanjebildet beskjæres i sidene (ikke i filen) slik at overskrift,
+ * ingress og hovedknappen står i første skjermbilde på 320–430 px brede telefoner.
  * Fra 768 px vises hele 4:5-bildet ved siden av teksten.
  * Fargene følger julepaletten i christmas.css. Kontrast mot #01110f:
  * #f0eee9 ≈ 17:1, #cbc6b8 ≈ 11:1, #f0eee9 på kobberflaten ≥ 6:1.
@@ -34,8 +34,13 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* Plagget i treet ligger mellom ca. 10 og 70 % av bildehøyden. */
-  object-position: 50% 22%;
+  /* Det brede bildet fyller rammen i høyden; hånden og posen ligger mellom ca. 33 og 60 % av bredden. */
+  object-position: 46% 50%;
+}
+
+.media > picture {
+  display: block;
+  height: 100%;
 }
 
 .content {
