@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function BecomeDealerPage() {
   return (
-    <main className={`${googleSansFlex.variable} ${styles.page}`}>
+    <div className={`${googleSansFlex.variable} ${styles.page}`}>
       <RetailerJsonLd data={dealerStructuredData()} />
       <div className={styles.container}>
         <div className={styles.breadcrumbs}>
@@ -122,6 +122,6 @@ export default function BecomeDealerPage() {
           </section>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

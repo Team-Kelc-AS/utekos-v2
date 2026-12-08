@@ -106,7 +106,7 @@ export async function getHytteMetadata(
 export async function HyttePage({ searchParams }: CategoryPageProps) {
   const { cards, page, hasNextPage } = await readHytte(searchParams);
   return (
-    <main className={styles.page} data-tracking-route={listingPath("hytte")}>
+    <div className={styles.page} data-tracking-route={listingPath("hytte")}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -233,6 +233,6 @@ export async function HyttePage({ searchParams }: CategoryPageProps) {
           <CategoryNavigation current="hytte" />
         </div>
       </div>
-    </main>
+    </div>
   );
 }

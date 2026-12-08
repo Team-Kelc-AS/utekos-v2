@@ -17,7 +17,7 @@ function ContactFormSection() {
 
 export default function ContactPage() {
   return (
-    <main className={`${googleSansFlex.variable} ${styles.page}`}>
+    <div className={`${googleSansFlex.variable} ${styles.page}`}>
       <div className={styles.container}>
         <div className={styles.breadcrumbs}>
           <Breadcrumbs items={supportPages.contact.breadcrumbs} />
@@ -86,6 +86,6 @@ export default function ContactPage() {
           </Accordion>
         </section>
       </div>
-    </main>
+    </div>
   );
 }

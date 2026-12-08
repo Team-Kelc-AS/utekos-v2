@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function RetailersPage() {
   return (
-    <main className={`${googleSansFlex.variable} ${styles.page}`}>
+    <div className={`${googleSansFlex.variable} ${styles.page}`}>
       <RetailerJsonLd data={retailerOverviewStructuredData()} />
       <div className={styles.container}>
         <div className={styles.breadcrumbs}><Breadcrumbs items={[{ label: "Forsiden", href: "/" }, { label: "Forhandlere" }]} /></div>
@@ -26,6 +26,6 @@ export default function RetailersPage() {
         <div className={styles.grid}>{retailers.map((retailer) => <RetailerCard key={retailer.slug} retailer={retailer} />)}</div>
         <DealerCallout />
       </div>
-    </main>
+    </div>
   );
 }

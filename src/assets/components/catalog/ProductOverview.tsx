@@ -37,7 +37,7 @@ export async function ProductOverview({ searchParams }: CategoryPageProps) {
   ).filter((product) => product !== null);
   const rows = productOverviewRows(products);
   return (
-    <main
+    <div
       className={styles.page}
       data-tracking-route="/produkter"
       data-tracking-page="1"
@@ -124,6 +124,6 @@ export async function ProductOverview({ searchParams }: CategoryPageProps) {
           ]}
         />
       </div>
-    </main>
+    </div>
   );
 }

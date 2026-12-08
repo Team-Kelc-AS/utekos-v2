@@ -53,8 +53,8 @@ export default function KlarnaIdentityCallbackPage() {
     return () => { active = false; };
   }, []);
 
-  return <main className="mx-auto flex min-h-dvh max-w-lg flex-col items-start justify-center gap-4 bg-[#001a18] px-6 text-[#f0eee9]">
+  return <div className="mx-auto flex min-h-dvh max-w-lg flex-col items-start justify-center gap-4 bg-[#001a18] px-6 text-[#f0eee9]">
     <h1 className="text-2xl font-extrabold">{error ? 'Klarna-innloggingen kunne ikke fullføres' : 'Fullfører med Klarna'}</h1>
     {error ? <Link href="/" className="underline underline-offset-4">Tilbake til butikken</Link> : <p role="status">Bekrefter identiteten din …</p>}
-  </main>;
+  </div>;
 }

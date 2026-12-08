@@ -90,7 +90,7 @@ async function ProductContent({ params, searchParams }: Props) {
       : undefined;
 
   return (
-    <main
+    <div
       className={`${googleSansFlex.variable} ${styles.page}`}
       data-product-theme={productTheme}
     >
@@ -114,6 +114,6 @@ async function ProductContent({ params, searchParams }: Props) {
       <Suspense fallback={null}>
         <RelatedProducts handle={product.handle} />
       </Suspense>
-    </main>
+    </div>
   );
 }

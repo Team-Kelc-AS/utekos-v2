@@ -85,7 +85,7 @@ export function CategoryPage({
   const category =
     categoryKey === "all" ? catalogIndex : categories[categoryKey];
   return (
-    <main
+    <div
       data-tracking-route={listingPath(categoryKey)}
       className={`flex-1 px-6 py-10 text-primary-foreground${categoryKey === "all" ? "" : " bg-night"}${categoryKey === "varmeplagg" ? " lg:px-4" : ""}`}
       style={
@@ -167,7 +167,7 @@ export function CategoryPage({
         {bottomContent}
         {categoryKey !== "all" && <CategoryNavigation current={categoryKey} />}
       </div>
-    </main>
+    </div>
   );
 }
 

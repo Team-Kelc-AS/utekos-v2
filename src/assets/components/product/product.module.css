@@ -280,7 +280,7 @@
   border-radius: 9999px;
 }
 
-main[data-product-theme="maritime-blue"] .wishlistButton {
+div[data-product-theme="maritime-blue"] .wishlistButton {
   background-color: var(--product-detail-background);
   background-image: var(--product-detail-gradient);
 }
@@ -388,18 +388,18 @@ main[data-product-theme="maritime-blue"] .wishlistButton {
   padding-inline: clamp(1rem, 2vw, 1.75rem);
 }
 
-main[data-product-theme="comfyrobe"] .accordion > div {
+div[data-product-theme="comfyrobe"] .accordion > div {
   gap: 1.25rem;
 }
-main[data-product-theme="comfyrobe"] .accordion > div > [data-tracking-accordion-item] {
+div[data-product-theme="comfyrobe"] .accordion > div > [data-tracking-accordion-item] {
   border: 0;
   border-radius: 0.75rem;
   background-color: var(--product-accordion-surface);
 }
-main[data-product-theme="comfyrobe"] .accordion > div > [data-tracking-accordion-item] > h2 {
+div[data-product-theme="comfyrobe"] .accordion > div > [data-tracking-accordion-item] > h2 {
   margin: 0;
 }
-main[data-product-theme="comfyrobe"] .accordion > div > [data-tracking-accordion-item] > h2 > [data-tracking-accordion-trigger] {
+div[data-product-theme="comfyrobe"] .accordion > div > [data-tracking-accordion-item] > h2 > [data-tracking-accordion-trigger] {
   min-height: 72px;
   border-radius: 0.75rem;
 }
@@ -861,10 +861,10 @@ main[data-product-theme="comfyrobe"] .accordion > div > [data-tracking-accordion
 .grid:has(> .galleryColumn[data-gallery-product='comfyrobe']) .sizeGuideButton {
   margin-bottom: 1.5rem;
 }
-main[data-product-theme="comfyrobe"] .purchaseActions > a,
-main[data-product-theme="comfyrobe"] .sticky a {
+div[data-product-theme="comfyrobe"] .purchaseActions > a,
+div[data-product-theme="comfyrobe"] .sticky a {
   border-radius: 9999px;
 }
-main[data-product-theme="comfyrobe"] .purchaseActions {
+div[data-product-theme="comfyrobe"] .purchaseActions {
   grid-template-columns: minmax(0, 1fr);
 }

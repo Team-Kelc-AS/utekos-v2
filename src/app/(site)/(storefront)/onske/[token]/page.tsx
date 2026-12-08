@@ -95,11 +95,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default function WishPage({ params }: Props) {
   return (
-    <main className={`${googleSansFlex.variable} ${styles.page}`}>
+    <div className={`${googleSansFlex.variable} ${styles.page}`}>
       <Suspense fallback={<div className={styles.fallback} aria-hidden="true" />}>
         <WishContent params={params} />
       </Suspense>
-    </main>
+    </div>
   );
 }
 

@@ -1,5 +1,5 @@
 .page,
-:global(body):has(> .page:not([style*="display: none"])) > :global(header) {
+:global(body):has(> :where(main) > .page:not([style*="display: none"])) > :global(header) {
   --gift-red: #7c202b;
   --gift-red-hover: #681a24;
   --gift-paper: #f0eee9;
@@ -9,12 +9,12 @@
 /* På mobil beholder headeren kobberplaten med ordmerket (Header.module.css). */
 @media (min-width: 768px) {
   /* Activity keeps inactive routes mounted. Only theme the visible gift guide. */
-  :global(body):has(> .page:not([style*="display: none"])) > :global(header) {
+  :global(body):has(> :where(main) > .page:not([style*="display: none"])) > :global(header) {
     background: var(--gift-red);
   }
 }
 
-:global(body):has(> .page:not([style*="display: none"])) > :global(header) :global(svg) {
+:global(body):has(> :where(main) > .page:not([style*="display: none"])) > :global(header) :global(svg) {
   color: var(--gift-paper);
 }
 

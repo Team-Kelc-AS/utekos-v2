@@ -19,13 +19,13 @@ export const metadata: Metadata = {
 
 export default function TermsLayout({ children }: { children: ReactNode }) {
   return (
-    <main className={`${googleSansFlex.variable} ${styles.page}`}>
+    <div className={`${googleSansFlex.variable} ${styles.page}`}>
       <div className={styles.container}>
         <div className={styles.breadcrumbs}>
           <Breadcrumbs items={[{ label: "Forsiden", href: "/" }, { label: "Vilkår og betingelser" }]} />
         </div>
         {children}
       </div>
-    </main>
+    </div>
   );
 }

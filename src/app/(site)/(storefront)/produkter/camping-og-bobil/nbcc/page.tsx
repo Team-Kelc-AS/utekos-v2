@@ -59,7 +59,7 @@ export const metadata: Metadata = {
 
 export default function NbccPage() {
   return (
-    <main
+    <div
       className={`${googleSansFlex.variable} ${styles.page}`}
       data-nbcc-page
     >
@@ -332,6 +332,6 @@ export default function NbccPage() {
           </nav>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

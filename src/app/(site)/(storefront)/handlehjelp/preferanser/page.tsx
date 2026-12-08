@@ -8,11 +8,11 @@ export const metadata: Metadata = {
 };
 export default function PreferencesPage() {
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
       <div className={styles.theme}>
         <h1>Mine preferanser og samtykker</h1>
         <KlarnaPreferencesContent />
       </div>
-    </main>
+    </div>
   );
 }

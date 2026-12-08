@@ -854,7 +854,7 @@ const html = String.raw`<!DOCTYPE html>
     </div>
   </header>
 
-  <main>
+  <div>
     <section class="hero">
       <div class="container">
         <div class="breadcrumbs" aria-label="Brødsmulesti">
@@ -1166,7 +1166,7 @@ const html = String.raw`<!DOCTYPE html>
         </section>
       </div>
     </section>
-  </main>
+  </div>
 
   <div class="sticky-mobile-actions" aria-label="Mobil kjøpsseksjon">
     <div class="sticky-mobile-inner">

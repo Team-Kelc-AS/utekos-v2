@@ -48,7 +48,7 @@ export default function TrackingQaClient() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-16">
+    <div className="mx-auto max-w-2xl px-6 py-16">
       <h1 className="text-3xl font-bold">Utekos tracking QA</h1>
       <p className="mt-4">Isolated preview test. Open this page with a synthetic
         fbclid parameter in a clean browser profile to inspect the first
@@ -64,6 +64,6 @@ export default function TrackingQaClient() {
       <p className="mt-4 text-sm">This is not proof of server acceptance.
         Verify the event_id in marketing.event_ledger and
         ops.provider_dispatch_attempts in Supabase Preview.</p>
-    </main>
+    </div>
   )
 }

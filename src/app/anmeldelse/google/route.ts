@@ -59,10 +59,10 @@ export function GET(): Response {
 <html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive"><title>Google Kundeanmeldelser | Utekos</title>
 <style nonce="${nonce}">${shell.css}</style></head><body class="google-review-page">
-<main class="review-frame">
+<div class="review-frame">
 <a href="/" aria-label="Utekos – til forsiden"><img class="review-wordmark" src="/assets/logo/wordmark-corporate.svg" alt="Utekos" width="461" height="112"></a>
 <div id="review-content">${shell.views.loading}</div>
-<noscript>Slå på JavaScript for å åpne Googles valg.</noscript></main>
+<noscript>Slå på JavaScript for å åpne Googles valg.</noscript></div>
 <script nonce="${nonce}">
 (() => {
   const ticket = location.hash.slice(1);

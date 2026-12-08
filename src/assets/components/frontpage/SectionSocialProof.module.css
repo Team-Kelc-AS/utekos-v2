@@ -16,7 +16,7 @@
   font-weight: 500;
 }
 
-main[data-homepage] > section.section {
+div[data-homepage] > section.section {
   background-color: #001a18;
   background-image:
     radial-gradient(circle at 52% 5%, color-mix(in srgb, var(--green-400) 8%, transparent), transparent 50%),

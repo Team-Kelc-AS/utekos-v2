@@ -12,7 +12,7 @@ export const metadata = buildSupportMetadata("shippingReturns");
 
 export default function ShippingReturnsLayout({ children }: { children: ReactNode }) {
   return (
-    <main className={`${googleSansFlex.variable} ${styles.page}`}>
+    <div className={`${googleSansFlex.variable} ${styles.page}`}>
       <SupportJsonLd page="shippingReturns" />
       <div className={styles.container}>
         <div className={styles.breadcrumbs}>
@@ -20,6 +20,6 @@ export default function ShippingReturnsLayout({ children }: { children: ReactNod
         </div>
         {children}
       </div>
-    </main>
+    </div>
   );
 }

@@ -2,7 +2,7 @@
 
 export default function ProductError({ retry }: { retry: () => void }) {
   return (
-    <main>
+    <div>
       <h1>Kunne ikke laste produktet</h1>
       <p>Prøv igjen om et øyeblikk.</p>
       <button
@@ -12,6 +12,6 @@ export default function ProductError({ retry }: { retry: () => void }) {
       >
         Prøv igjen
       </button>
-    </main>
+    </div>
   );
 }
