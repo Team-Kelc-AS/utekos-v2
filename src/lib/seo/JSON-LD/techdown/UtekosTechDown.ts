@@ -215,7 +215,7 @@ export const techDownVariants: TechDownVariant[] = [
       {
         "@type": "QuantitativeValue",
         "name": "Ermlengde",
-        "value": 82,
+        "value": 89,
         "unitCode": "CMT"
       }
     ],
@@ -275,7 +275,7 @@ export const techDownVariants: TechDownVariant[] = [
       {
         "@type": "QuantitativeValue",
         "name": "Ermlengde",
-        "value": 87,
+        "value": 92,
         "unitCode": "CMT"
       }
     ],
@@ -329,13 +329,13 @@ export const techDownVariants: TechDownVariant[] = [
       {
         "@type": "QuantitativeValue",
         "name": "Bryst",
-        "value": 61,
+        "value": 64,
         "unitCode": "CMT"
       },
       {
         "@type": "QuantitativeValue",
         "name": "Ermlengde",
-        "value": 92,
+        "value": 96,
         "unitCode": "CMT"
       }
     ],

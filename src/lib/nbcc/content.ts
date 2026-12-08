@@ -42,8 +42,8 @@ export const nbccSizeGuides = [
     rows: [
       { label: "Veiledende kroppshøyde", values: ["155–165 cm", "165–175 cm", "175–185 cm", "185 cm og høyere"] },
       { label: "Lengde", values: ["152 cm", "160 cm", "162 cm", "170 cm"] },
-      { label: "Bryst (flatmål)", values: ["54 cm", "56 cm", "58 cm", "61 cm"] },
-      { label: "Ermlengde fra senter", values: ["78 cm", "82 cm", "87 cm", "92 cm"] },
+      { label: "Bryst (flatmål)", values: ["54 cm", "56 cm", "58 cm", "64 cm"] },
+      { label: "Ermlengde fra senter", values: ["83 cm", "89 cm", "92 cm", "96 cm"] },
     ],
   },
   {
