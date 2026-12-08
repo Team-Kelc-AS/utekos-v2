@@ -87,6 +87,10 @@ test('browser listeners capture ErrorEvent and rejected promise and detach clean
       const error = new TypeError('private@example.com');
       error.stack = 'TypeError: private@example.com\n    at f (https://utekos.no/_next/static/chunks/test.js?secret=1:7:9)';
       const emit = () => window.dispatchEvent(new ErrorEvent('error', { error, filename: 'https://utekos.no/_next/static/chunks/test.js?secret=1', lineno: 7, colno: 9 }));
+      const injected = new Error('in-app browser bridge');
+      injected.stack = 'Error: in-app browser bridge\n    at bridge (user-script:3:1:11722)';
+      window.dispatchEvent(new ErrorEvent('error', { error: injected, filename: 'user-script:3', lineno: 1, colno: 11722 }));
+      window.dispatchEvent(new ErrorEvent('error', { message: 'Error', filename: 'chrome-extension://private/content.js', lineno: 1, colno: 1 }));
       emit();
       window.dispatchEvent(new PromiseRejectionEvent('unhandledrejection', { promise: Promise.resolve(), reason: error }));
       stop(); emit();
@@ -102,6 +106,29 @@ test('browser listeners capture ErrorEvent and rejected promise and detach clean
   } finally { await browser.close(); }
 });
 
+
+test('window errors from scripts the site never served are not reported', () => {
+  const { isUnattributableWindowError } = bundled('..', 'src/lib/observability/client/isUnattributableWindowError.ts');
+  const withStack = stack => Object.assign(new Error('injected'), { stack });
+  const foreign = [
+    { filename: 'user-script:3', error: withStack('Error: injected\n    at bridge (user-script:3:1:11722)') },
+    { filename: 'user-script:3', error: withStack('bridge@user-script:3:1:11722') },
+    { filename: 'user-script:3', error: null },
+    { filename: 'chrome-extension://private/content.js', error: null },
+    { filename: 'safari-extension://private/content.js', error: withStack('') },
+    { filename: 'webkit-masked-url://hidden/', error: withStack('fn@webkit-masked-url://hidden/:1:2') },
+  ];
+  for (const event of foreign) assert.equal(isUnattributableWindowError(event), true, event.filename);
+  const attributable = [
+    // An injected wrapper failing while running our code still points at us.
+    { filename: 'user-script:3', error: withStack(`Error: wrapped\n    at bridge (user-script:3:1:5)\n    at addToCart (https://utekos.no${asset}:12:34)`) },
+    { filename: `https://utekos.no${asset}`, error: withStack('') },
+    { filename: 'https://www.googletagmanager.com/gtm.js?id=GTM-PRIVATE', error: null },
+    { filename: 'blob:https://utekos.no/worker', error: null },
+    { filename: '', error: null },
+  ];
+  for (const event of attributable) assert.equal(isUnattributableWindowError(event), false, event.filename);
+});
 
 test('known external scripts and inline documents retain source without account IDs', () => {
   const sources = [
