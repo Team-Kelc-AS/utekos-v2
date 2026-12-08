@@ -101,6 +101,8 @@ test('shared merchant policies preserve complete return terms and standard Norwa
     '@type': 'MerchantReturnPolicySeasonalOverride',
     returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
     startDate: '2026-11-24', endDate: '2026-12-24', merchantReturnDays: 30,
+    // Eiers beslutning 8. desember 2026: gratis returfrakt i julperioden.
+    returnFees: 'https://schema.org/FreeReturn',
   });
   const service = merchant.hasShippingService;
   assert.equal(service['@id'], 'https://utekos.no/frakt-og-retur#shipping-service');

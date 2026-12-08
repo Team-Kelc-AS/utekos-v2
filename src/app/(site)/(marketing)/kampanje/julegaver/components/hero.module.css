@@ -1,0 +1,200 @@
+/*
+ * Mobil først: bildet beskjæres i visningen (ikke i filen) slik at overskrift,
+ * ingress og hovedknappen står i første skjermbilde på 360–430 px brede telefoner.
+ * Fra 768 px vises hele 4:5-bildet ved siden av teksten.
+ * Fargene følger julepaletten i christmas.css. Kontrast mot #01110f:
+ * #f0eee9 ≈ 17:1, #cbc6b8 ≈ 11:1, #f0eee9 på kobberflaten ≥ 6:1.
+ */
+.hero {
+  display: grid;
+  background: var(--background, #01110f);
+  color: var(--foreground, #f0eee9);
+}
+
+.media {
+  position: relative;
+  overflow: hidden;
+  height: clamp(14rem, 44vh, 30rem);
+  height: clamp(14rem, 44svh, 30rem);
+}
+
+/* Myk overgang fra bildet til tekstflaten, så overlappen under ikke gir en hard kant. */
+.media::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 38%;
+  background: linear-gradient(to bottom, rgb(1 17 15 / 0), #01110f 92%);
+  background: linear-gradient(to bottom in oklab, rgb(1 17 15 / 0), #01110f 92%);
+  pointer-events: none;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Plagget i treet ligger mellom ca. 10 og 70 % av bildehøyden. */
+  object-position: 50% 22%;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: .75rem;
+  margin-top: -1.75rem;
+  padding: 0 1.25rem 2.25rem;
+}
+
+.eyebrow {
+  color: var(--muted-foreground, #cbc6b8);
+  font-size: .8125rem;
+  font-weight: 650;
+  letter-spacing: .12em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.title {
+  max-width: 18ch;
+  color: var(--foreground, #f0eee9);
+  font-size: clamp(2rem, 8.4vw, 2.5rem);
+  text-wrap: balance;
+}
+
+.title > span {
+  display: block;
+}
+
+.lead {
+  max-width: 36rem;
+  color: var(--muted-foreground, #cbc6b8);
+  text-wrap: pretty;
+}
+
+.actions {
+  display: grid;
+  gap: .625rem;
+  margin-top: .5rem;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  padding: .75rem 1.25rem;
+  border-radius: .625rem;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color .15s ease, border-color .15s ease, filter .15s ease;
+}
+
+/* SignatureCopper som CSS-gradient (christmas.css). Lyspunktet ligger i overkanten;
+ * teksten står over #963900–#732c00, der kontrasten mot #f0eee9 er minst 6:1. */
+.primary {
+  background: var(--copper-gradient, #b94700);
+  color: #f0eee9;
+}
+
+.primary:hover {
+  filter: brightness(1.08);
+}
+
+.secondary {
+  border: 1px solid var(--muted-foreground, #cbc6b8);
+  background: transparent;
+  color: var(--foreground, #f0eee9);
+}
+
+.secondary:hover {
+  background: rgb(240 238 233 / .08);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 2px solid #f0eee9;
+  outline-offset: 3px;
+}
+
+.assurance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+  margin-top: .25rem;
+  padding: 0;
+  list-style: none;
+  color: var(--muted-foreground, #cbc6b8);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
+.assurance li {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.assurance li::before {
+  content: "";
+  width: .375rem;
+  height: .375rem;
+  border-radius: 50%;
+  background: #df661a;
+}
+
+@media (min-width: 480px) {
+  .actions {
+    grid-template-columns: repeat(2, minmax(0, max-content));
+  }
+}
+
+@media (min-width: 768px) {
+  .hero {
+    grid-template-columns: minmax(0, 46%) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(2rem, 5vw, 5rem);
+    padding: clamp(1.5rem, 3vw, 3rem) clamp(1.5rem, 4vw, 4rem);
+  }
+
+  .media {
+    height: auto;
+    max-height: calc(100vh - 7rem);
+    max-height: calc(100svh - 7rem);
+    aspect-ratio: 4 / 5;
+    border-radius: 1rem;
+  }
+
+  .media::after {
+    content: none;
+  }
+
+  .image {
+    object-position: 50% 50%;
+  }
+
+  .content {
+    margin-top: 0;
+    padding: 0;
+    gap: 1rem;
+  }
+
+  .title {
+    font-size: clamp(2.5rem, 4.6vw, 3.75rem);
+  }
+
+  .lead {
+    font-size: 1.125rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary,
+  .secondary {
+    transition: none;
+  }
+}

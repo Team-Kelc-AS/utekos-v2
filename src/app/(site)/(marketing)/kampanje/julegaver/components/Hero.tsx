@@ -1,45 +1,48 @@
-import { ArrowRight, Gift } from "lucide-react";
-
-import { ChristmasCampaignBreadcrumbs } from "./ChristmasCampaignBreadcrumbs";
+import Image from "next/image";
 import Link from "next/link";
-import { MerchantTruckIcon } from "@/components/utekos-icons";
-import { SantaHat } from "./SantaHat";
+import heroImage from "@public/images/frontpage/techdown-jul-hero-4x5.webp";
+import styles from "./hero.module.css";
 
+/**
+ * Kampanjebildet vises uendret (4:5-filen fra forsidens julehero). All tekst og
+ * alle knapper ligger i HTML under bildet, aldri i selve bildefilen.
+ * Begrunnelse og kilder: docs/design/julegaver-landingsside-2026.md
+ */
 export function Hero() {
   return (
-    <article
-      className="relative overflow-hidden christmas-hero pt-12 pb-16 text-center text-card-foreground md:pt-32"
-    >
-      <div className="relative z-10 container mx-auto px-4">
-        <ChristmasCampaignBreadcrumbs currentLabel="Julegaver" />
-        <div className="bg-secondary text-secondary-foreground inline-flex items-center gap-2 rounded-full border border-border px-4 py-1.5 backdrop-blur-sm">
-          <Gift className="size-4" />
-          <span className="text-sm font-medium">Julegaver fra Utekos®</span>
-        </div>
-        <h1 className="font-google-sans mt-12 text-4xl md:mt-16 font-extrabold text-card-foreground sm:text-6xl">
-          <span className="relative inline-block">
-            Gi bort
-            <SantaHat className="pointer-events-none absolute -top-12 -left-6 size-16 -rotate-12 md:-top-16 md:-left-8 md:size-20" />
-          </span>
-          <span className="block text-card-foreground">funksjonell varme</span>
-        </h1>
-        <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-          Den perfekte gaven til livsnyteren som har alt – unntatt varmen.
-        </p>
-        <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-          <Link
-            href="#bestselgere"
-            className="inline-flex h-12 items-center justify-center rounded-full christmas-action px-8 text-sm font-medium text-primary-foreground transition-all hover:scale-105"
-          >
-            Se gavetipsene
-            <ArrowRight className="ml-2 size-4" />
-          </Link>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <MerchantTruckIcon tone="light" className="size-4" />
-            <span>Fri frakt over 999kr</span>
-          </div>
-        </div>
+    <section className={styles.hero} aria-labelledby="julegaver-tittel" data-journey-section="hero">
+      <div className={styles.media}>
+        <Image
+          src={heroImage}
+          alt="Utekos TechDown™ henger i et snødekt grantre, omgitt av kompresjonsposer pakket inn som julegaver."
+          sizes="(min-width: 768px) 46vw, 100vw"
+          preload
+          loading="eager"
+          fetchPriority="high"
+          className={styles.image}
+        />
       </div>
-    </article>
+      <div className={styles.content}>
+        <span className={styles.eyebrow}>Jul med Utekos</span>
+        <h1 id="julegaver-tittel" className={styles.title}>
+          <span>Gi bort varme.</span> <span>Gi bort gode øyeblikk.</span>
+        </h1>
+        <p className={styles.lead}>
+          En gave som gir glede lenge etter julaften. Opplev Utekos TechDown™ – tre funksjoner i ett plagg.
+        </p>
+        <div className={styles.actions}>
+          <Link href="#bestselgere" className={styles.primary} data-tracking-hero-cta="julegaver_techdown">
+            Se Utekos TechDown™
+          </Link>
+          <Link href="#gavekort" className={styles.secondary} data-tracking-hero-cta="julegaver_gavekort">
+            Gi et gavekort
+          </Link>
+        </div>
+        <ul className={styles.assurance} aria-label="Kjøpstrygghet">
+          <li>Gratis størrelsesbytte</li>
+          <li>Gratis frakt fra 999 kr</li>
+        </ul>
+      </div>
+    </section>
   );
 }

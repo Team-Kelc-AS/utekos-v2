@@ -27,6 +27,9 @@ export const merchantReturnPolicy: MerchantReturnPolicy = {
     startDate: christmasReturnPolicy.startDate,
     endDate: christmasReturnPolicy.endDate,
     merchantReturnDays: christmasReturnPolicy.days,
+    returnFees: christmasReturnPolicy.freeReturnShipping
+      ? 'https://schema.org/FreeReturn'
+      : 'https://schema.org/ReturnFeesCustomerResponsibility',
   },
 };
 
