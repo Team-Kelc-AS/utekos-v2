@@ -84,6 +84,37 @@ test('Stape gateway sends only the Vercel visitor IP and drops forged IP headers
   }
 })
 
+test('Stape gateway records one request metric with the IP family, never the IP', async () => {
+  const recorded: Array<[string, number, Record<string, string> | undefined]> = []
+  const record = (name: string, value: number, tags?: Record<string, string>) => {
+    recorded.push([name, value, tags])
+  }
+  const cases = [
+    { ip: '192.0.2.1', path: ['g', 'collect'], upstream: 204, tags: { client_ip: 'ipv4', route: 'collect', status: '204' } },
+    { ip: '2001:db8::7', path: ['fps', 'aWQ9R1RNLVRFU1Q'], upstream: 404, tags: { client_ip: 'ipv6', route: 'fps', status: '404' } },
+    { ip: undefined, path: ['data'], upstream: 'throw', tags: { client_ip: 'missing', route: 'other', status: '502' } },
+    { ip: '192.0.2.1', path: ['..'], upstream: 204, tags: { client_ip: 'ipv4', route: 'invalid', status: '400' } },
+  ] as const
+  for (const fixture of cases) {
+    recorded.length = 0
+    const response = await proxyServerGtmRequest(new Request(`https://utekos.no/__sgtm/${fixture.path.join('/')}`, {
+      headers: fixture.ip ? { 'X-Real-IP': fixture.ip } : {},
+    }), { params: Promise.resolve({ path: [...fixture.path] }) }, async () => {
+      if (fixture.upstream === 'throw') throw new Error('fixture upstream failure')
+      return new Response(null, { status: fixture.upstream })
+    }, record)
+    assert.equal(String(response.status), fixture.tags.status)
+    assert.deepEqual(recorded, [['sgtm.proxy.request.count', 1, fixture.tags]])
+    assert.ok(!JSON.stringify(recorded).includes(fixture.ip ?? 'no-ip'))
+  }
+  // A failing metric sink must not break the visitor request.
+  const response = await proxyServerGtmRequest(new Request('https://utekos.no/__sgtm/data'),
+    { params: Promise.resolve({ path: ['data'] }) },
+    async () => new Response(null, { status: 204 }),
+    () => { throw new Error('fixture metric failure') })
+  assert.equal(response.status, 204)
+})
+
 test('Stape gateway preserves the body, query, visitor headers and independent cookies', async () => {
   let calls = 0
   const response = await proxyServerGtmRequest(new Request('https://utekos.no/__sgtm/data?v=2', {
