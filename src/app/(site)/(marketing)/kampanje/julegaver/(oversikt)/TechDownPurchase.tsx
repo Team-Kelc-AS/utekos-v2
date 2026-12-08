@@ -36,8 +36,18 @@ const productPhoto = TECHDOWN_PRODUCT_GALLERY_IMAGES.find(image => image.id === 
  * Seksjon 2: produktet og kjøpet samlet på ett sted.
  * Rekkefølge og begrunnelse: docs/design/julegaver-landingsside-2026.md.
  */
+async function loadProduct() {
+  try {
+    return await getProduct(HANDLE);
+  } catch (error) {
+    // En treg eller utilgjengelig Storefront API skal ikke ta ned hele kampanjesiden.
+    console.error("Kunne ikke hente TechDown til julekampanjen", error);
+    return null;
+  }
+}
+
 export async function TechDownPurchase() {
-  const product = await getProduct(HANDLE);
+  const product = await loadProduct();
   const shopifyVariants = product ? publicVariants(product) : [];
 
   if (!product || !shopifyVariants.length) {
