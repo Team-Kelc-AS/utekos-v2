@@ -5,6 +5,7 @@ import {
   type MetaAudience
 } from './metaAudience'
 import {
+  BROWSER_EXTERNAL_ID_PATTERN,
   canonicalUserDataSchema,
   type ConsentSnapshot
 } from './canonicalEventEnvelope'
@@ -24,6 +25,7 @@ const META_AUDIENCE_ATTRIBUTE = 'utekos_meta_audience'
 const CONSENT_ATTRIBUTE = 'utekos_consent'
 const CAPTURED_AT_ATTRIBUTE = 'utekos_attribution_captured_at'
 const EXTERNAL_ID_ATTRIBUTE = 'utekos_external_id'
+const BROWSER_EXTERNAL_ID_ATTRIBUTE = 'utekos_browser_external_id'
 const CUSTOMER_USER_DATA_ATTRIBUTE = 'utekos_customer_user_data_v1'
 const PAGE_URL_ATTRIBUTE = 'utekos_page_url'
 const REFERRER_URL_ATTRIBUTE = 'utekos_referrer_url'
@@ -97,6 +99,9 @@ export const checkoutAttributionSnapshotSchema = z.strictObject({
   meta_audience: z.optional(metaAudienceSchema),
   click_id: z.optional(identifierMapSchema),
   external_id: z.optional(identifierValueSchema),
+  browser_external_id: z.optional(
+    z.string().check(z.regex(BROWSER_EXTERNAL_ID_PATTERN))
+  ),
   user_data: z.optional(canonicalUserDataSchema),
   page_url: z.optional(attributionUrlSchema),
   referrer_url: z.optional(attributionUrlSchema)
@@ -119,6 +124,7 @@ type CheckoutAttributionSource = {
     | z.infer<typeof canonicalExperimentAssignmentSchema>
     | undefined
   external_id?: string | undefined
+  browser_external_id?: string | undefined
   user_data?: z.infer<typeof canonicalUserDataSchema> | undefined
   page_url?: string | undefined
   referrer_url?: string | undefined
@@ -219,6 +225,11 @@ export function createCheckoutAttributionSnapshot(
     ...(hasMarketingConsent && source.external_id ?
       { external_id: source.external_id }
     : {}),
+    ...(hasMarketingConsent &&
+    source.browser_external_id &&
+    source.browser_external_id !== source.external_id ?
+      { browser_external_id: source.browser_external_id }
+    : {}),
     ...(hasMarketingConsent && source.user_data ?
       { user_data: source.user_data }
     : {}),
@@ -314,6 +325,12 @@ function buildCartAttributes(
     attributes.push({
       key: EXTERNAL_ID_ATTRIBUTE,
       value: snapshot.external_id
+    })
+  }
+  if (snapshot.browser_external_id) {
+    attributes.push({
+      key: BROWSER_EXTERNAL_ID_ATTRIBUTE,
+      value: snapshot.browser_external_id
     })
   }
 
@@ -453,6 +470,10 @@ export function parseOrderAttributionFromNoteAttributes(
     consent.marketing === 'granted' ?
       parseIdentifier(attributes.get(EXTERNAL_ID_ATTRIBUTE))
     : undefined
+  const browserExternalId =
+    consent.marketing === 'granted' ?
+      parseIdentifier(attributes.get(BROWSER_EXTERNAL_ID_ATTRIBUTE))
+    : undefined
   const metaAudience = consentedMetaAudience({
     consent,
     meta_audience: attributes.get(META_AUDIENCE_ATTRIBUTE)
@@ -486,6 +507,12 @@ export function parseOrderAttributionFromNoteAttributes(
     ...(metaAudience ? { meta_audience: metaAudience } : {}),
     ...(parsedCampaign ? { campaign: parsedCampaign } : {}),
     ...(externalId ? { external_id: externalId } : {}),
+    // An invalid optional browser ID is dropped, never allowed to fail the order.
+    ...(browserExternalId &&
+    browserExternalId !== externalId &&
+    BROWSER_EXTERNAL_ID_PATTERN.test(browserExternalId) ?
+      { browser_external_id: browserExternalId }
+    : {}),
     ...(Object.keys(userData).length > 0 ?
       { user_data: userData }
     : {}),

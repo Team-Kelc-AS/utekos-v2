@@ -7,6 +7,9 @@ import {
 } from './canonicalSignalContract'
 import { canonicalExperimentAssignmentSchema } from './experimentAssignment'
 
+export const BROWSER_EXTERNAL_ID_PATTERN =
+  /^anon_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
 const consentValueSchema = z.enum(['denied', 'granted'])
 
 export const consentSnapshotSchema = z.strictObject({
@@ -117,6 +120,12 @@ export const canonicalEventEnvelopeSchema = z.strictObject({
   user_data: z.optional(canonicalUserDataSchema),
   click_id: z.optional(canonicalClickIdsSchema),
   external_id: z.optional(z.string().check(z.minLength(1))),
+  // First-party browser cookie ID (anon_<uuid>) kept beside a stronger
+  // external_id (for example a Klarna prospect ID) after customer matching.
+  // Meta receives both as an external_id list; other providers ignore it.
+  browser_external_id: z.optional(
+    z.string().check(z.regex(BROWSER_EXTERNAL_ID_PATTERN))
+  ),
   browser_id: z.optional(identifierMapSchema),
   client_ip_address: z.optional(
     z.string().check(z.minLength(1))
