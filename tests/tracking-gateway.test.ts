@@ -58,12 +58,39 @@ test('action protocol checks cannot be skipped with prefetch or RSC headers', ()
   assert.equal(unstable_doesMiddlewareMatch({ config: proxyConfig, nextConfig: {}, url: '/', headers: { rsc: '1' } }), false)
 })
 
+test('Stape gateway sends only the Vercel visitor IP and drops forged IP headers', async () => {
+  const forged = {
+    'X-Forwarded-For': '198.51.100.9', 'CF-Connecting-Ip': '198.51.100.9',
+    'X-From-Cdn': 'cf-stape', 'True-Client-Ip': '198.51.100.9',
+  }
+  for (const [realIp, expected] of [
+    ['2001:db8::7', '2001:db8::7'],
+    [undefined, null],
+    ['not-an-ip', null],
+  ] as const) {
+    let calls = 0
+    await proxyServerGtmRequest(new Request('https://utekos.no/__sgtm/data', {
+      headers: realIp ? { ...forged, 'X-Real-IP': realIp } : forged,
+    }), { params: Promise.resolve({ path: ['data'] }) }, async (_url, init) => {
+      calls++
+      const headers = new Headers(init?.headers)
+      assert.equal(headers.get('x-forwarded-for'), expected)
+      assert.equal(headers.get('cf-connecting-ip'), expected)
+      assert.equal(headers.get('x-from-cdn'), expected ? 'cf-stape' : null)
+      assert.equal(headers.get('true-client-ip'), null)
+      return new Response(null, { status: 204 })
+    })
+    assert.equal(calls, 1)
+  }
+})
+
 test('Stape gateway preserves the body, query, visitor headers and independent cookies', async () => {
   let calls = 0
   const response = await proxyServerGtmRequest(new Request('https://utekos.no/__sgtm/data?v=2', {
     method: 'POST', body: 'fixture-payload', headers: {
       'Host': 'utekos.no', 'Cookie': 'user_id=fixture; _fbp=fixture-browser; utekos_cart=fixture-cart-secret; cartId=fixture-legacy-key; utekos_v2_fb_session=fixture-session; utekos_v2_fb_state=fixture-state',
-      'X-Forwarded-For': '192.0.2.1', 'User-Agent': 'fixture-agent',
+      'X-Forwarded-For': '198.51.100.9, 192.0.2.1', 'X-Real-IP': '192.0.2.1', 'User-Agent': 'fixture-agent',
+      'CF-Connecting-Ip': '198.51.100.9', 'X-From-Cdn': 'fixture-forged',
       'Authorization': 'Bearer fixture-secret', 'X-Vercel-Protection-Bypass': 'fixture-bypass',
       'X-Vercel-Oidc-Token': 'fixture-oidc', 'X-Utekos-Tracking-Context': 'fixture-context',
     },
@@ -77,6 +104,8 @@ test('Stape gateway preserves the body, query, visitor headers and independent c
     const headers = new Headers(init?.headers)
     assert.equal(headers.get('cookie'), 'user_id=fixture; _fbp=fixture-browser')
     assert.equal(headers.get('x-forwarded-for'), '192.0.2.1')
+    assert.equal(headers.get('cf-connecting-ip'), '192.0.2.1')
+    assert.equal(headers.get('x-from-cdn'), 'cf-stape')
     assert.equal(headers.get('user-agent'), 'fixture-agent')
     assert.equal(headers.get('x-forwarded-host'), 'utekos.no')
     for (const name of ['host', 'authorization', 'x-vercel-protection-bypass', 'x-vercel-oidc-token', 'x-utekos-tracking-context']) {
