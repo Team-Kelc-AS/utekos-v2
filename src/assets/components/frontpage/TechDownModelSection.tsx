@@ -50,7 +50,17 @@ function images(sizes: string, className: string, decorative: boolean) {
   ) as Record<TechDownModeId, ReactNode>;
 }
 
-export function TechDownModelSection() {
+type TechDownModelSectionProps = {
+  /** Anker til anmeldelsene på samme side. `null` viser vurderingen uten lenke. */
+  reviewsHref?: string | null;
+  /** Standard frakt- og returvilkår. Skjules der siden har egne kampanjevilkår. */
+  showTerms?: boolean;
+};
+
+export function TechDownModelSection({
+  reviewsHref = "#reviews-section",
+  showTerms = true,
+}: TechDownModelSectionProps = {}) {
   const rating = techDownReviewSummary.ratingValue.toLocaleString("nb-NO", {
     maximumFractionDigits: 1,
   });
@@ -90,24 +100,34 @@ export function TechDownModelSection() {
             Åpne den fulle 3D-visningen
             <ArrowRight size={18} aria-hidden />
           </a>
-          <a
-            href="#reviews-section"
-            className={styles.rating}
-            aria-label={`${rating} av 5 stjerner fra ${reviews} anmeldelser. Gå til anmeldelsene`}
-          >
-            <Star size={18} fill="currentColor" strokeWidth={0} aria-hidden />
-            <strong>{rating} av 5</strong>
-            <span>· {reviews} anmeldelser</span>
-          </a>
+          {reviewsHref ? (
+            <a
+              href={reviewsHref}
+              className={styles.rating}
+              aria-label={`${rating} av 5 stjerner fra ${reviews} anmeldelser. Gå til anmeldelsene`}
+            >
+              <Star size={18} fill="currentColor" strokeWidth={0} aria-hidden />
+              <strong>{rating} av 5</strong>
+              <span>· {reviews} anmeldelser</span>
+            </a>
+          ) : (
+            <p className={styles.rating}>
+              <Star size={18} fill="currentColor" strokeWidth={0} aria-hidden />
+              <strong>{rating} av 5</strong>
+              <span>· {reviews} anmeldelser</span>
+            </p>
+          )}
         </div>
 
-        <div className={styles.assurance}>
-          <ShippingReturnsSummary className={styles.terms} />
-          <Link href="/frakt-og-retur" className={styles.termsLink}>
-            Les alt om frakt og retur
-            <ArrowRight size={16} aria-hidden />
-          </Link>
-        </div>
+        {showTerms && (
+          <div className={styles.assurance}>
+            <ShippingReturnsSummary className={styles.terms} />
+            <Link href="/frakt-og-retur" className={styles.termsLink}>
+              Les alt om frakt og retur
+              <ArrowRight size={16} aria-hidden />
+            </Link>
+          </div>
+        )}
       </div>
     </section>
   );
