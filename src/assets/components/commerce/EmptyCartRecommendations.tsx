@@ -9,6 +9,7 @@ import { Empty, EmptyContent } from '@/components/ui/empty';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Skeleton } from '@/components/ui/skeleton';
 import { changeCart, closeCart } from '@/lib/cart/client';
+import { cartDisplayImage } from '@/lib/cart/display-image';
 import { emptyCartRecommendationsSchema, type EmptyCartRecommendation } from '@/lib/cart/empty-cart-recommendations';
 import { formatMoney } from '@/lib/products/money';
 import { reportClientCaughtError } from '@/lib/observability/client/reportClientCaughtError';
@@ -49,6 +50,10 @@ export default function EmptyCartRecommendations({ pending }: { pending: boolean
 
   return <Empty className={styles.emptyRecommendations}>
     <EmptyContent className={styles.emptyRecommendationsContent}>
+      <div className={styles.emptyIntro}>
+        <p className={styles.emptyLead}>Handlekurven din er tom.</p>
+        <h3 className={styles.emptyHeading}>Populære valg</h3>
+      </div>
       {state.status === 'loading' ? <div className={styles.emptyRecommendationLoading} role="status" aria-label="Laster produktforslag">
         {[0, 1, 2, 3].map(index => <Skeleton key={index} className="h-36 w-full" />)}
       </div> : state.status === 'error' ? <>
@@ -59,7 +64,7 @@ export default function EmptyCartRecommendations({ pending }: { pending: boolean
           <ItemMedia className={styles.emptyRecommendationMedia}>
             <AspectRatio ratio={3 / 4} className="w-full">
               <Link href={`/produkter/${product.handle}?variant=${encodeURIComponent(product.variantId)}`} onClick={closeCart} className={styles.emptyRecommendationImageLink}>
-                <Image src={product.image.url} alt={`${product.title}, ${product.size}`} fill sizes="(max-width: 448px) 25vw, 100px" className={styles.emptyRecommendationImage} />
+                <Image src={cartDisplayImage(product.variantId, product.image)?.url ?? product.image.url} alt={`${product.title}, ${product.size}`} fill sizes="(max-width: 448px) 25vw, 100px" className={styles.emptyRecommendationImage} />
               </Link>
             </AspectRatio>
           </ItemMedia>
@@ -70,7 +75,7 @@ export default function EmptyCartRecommendations({ pending }: { pending: boolean
             <ItemDescription className="font-medium text-foreground">{product.size}</ItemDescription>
             <p className={styles.emptyRecommendationPrice}>{formatMoney(product.price)}</p>
             <ItemActions className={styles.emptyRecommendationActions}>
-              <Button disabled={pending} aria-busy={adding === product.variantId} aria-label={`Legg ${product.title}, ${product.size} i kurv`} className="min-h-11" onClick={() => { void add(product); }}>
+              <Button disabled={pending} aria-busy={adding === product.variantId} aria-label={`Legg ${product.title}, ${product.size} i kurv`} className={styles.emptyRecommendationAdd} onClick={() => { void add(product); }}>
                 {adding === product.variantId ? 'Legger til …' : 'Legg i kurv'}
               </Button>
             </ItemActions>
