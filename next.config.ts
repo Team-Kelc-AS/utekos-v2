@@ -52,6 +52,11 @@ const nextConfig: NextConfig = {
         source: "/3d/:file(techdown-liten-[a-z]+-[0-9a-f]{12}\\.glb)",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
+      {
+        // Prøverommet i størrelsesguiden (utekos-techdown/scripts/grade_sizes.py): også med innholdshash.
+        source: "/3d/:file(techdown-proverom-[a-z]+-[a-z]+-[0-9a-f]{12}\\.glb)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
   async rewrites() {
