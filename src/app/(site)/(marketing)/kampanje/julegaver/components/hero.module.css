@@ -23,7 +23,8 @@
   content: "";
   position: absolute;
   inset: auto 0 0;
-  height: 38%;
+  /* Lav nok til at sløyfen og merkelappen på posen står i full farge. */
+  height: 26%;
   background: linear-gradient(to bottom, rgb(1 17 15 / 0), #01110f 92%);
   background: linear-gradient(to bottom in oklab, rgb(1 17 15 / 0), #01110f 92%);
   pointer-events: none;
