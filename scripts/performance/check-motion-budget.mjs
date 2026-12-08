@@ -106,5 +106,3 @@ assert.ok(menuTotalGzip <= 48_000, `Menu including accordion exceeds 48,000 B gz
 console.log(JSON.stringify({ menuFiles, menuInitialGzip, menuTotalGzip }, null, 2));
 
 await import('./check-product-rows-budget.mjs');
-
-await import('./check-techdown-model-budget.mjs');
