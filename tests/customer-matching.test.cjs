@@ -86,3 +86,35 @@ test('background priming does not request identity without marketing consent', (
   });
   api.primeCustomerMatching();
 });
+
+test('matching keeps the first-party browser cookie ID beside the customer ID', () => {
+  const browserId = 'anon_3f0b8e2a-1c4d-4e5f-9a6b-7c8d9e0f1a2b';
+  const window = { addEventListener() {}, __utekosCustomerMatchingSnapshot: matching };
+  const api = loadTypeScript('lib/analytics/customerMatching.ts', {
+    globals: { window },
+    mocks: { '@/lib/observability/client/reportClientCaughtError': { reportClientCaughtError() {} } },
+  });
+  const first = api.enrichWithCachedCustomerMatching({ ...event, external_id: browserId });
+  assert.equal(first.external_id, matching.externalId);
+  assert.equal(first.browser_external_id, browserId);
+  // A second pass (Pixel path) keeps the same pair instead of losing it.
+  const second = api.enrichWithCachedCustomerMatching(first);
+  assert.equal(second.external_id, matching.externalId);
+  assert.equal(second.browser_external_id, browserId);
+  // Without consent nothing is added.
+  const denied = api.enrichWithCachedCustomerMatching({ ...event, external_id: browserId, consent: { ...event.consent, marketing: 'denied' } });
+  assert.equal(denied.browser_external_id, undefined);
+  // A non-cookie ID is never copied into browser_external_id.
+  const other = api.enrichWithCachedCustomerMatching({ ...event, external_id: 'shopify_customer_1' });
+  assert.equal(other.browser_external_id, undefined);
+});
+
+test('the browser cookie ID survives Shopify attributes beside a matched customer ID', () => {
+  const browserId = 'anon_3f0b8e2a-1c4d-4e5f-9a6b-7c8d9e0f1a2b';
+  const api = loadTypeScript('lib/analytics/checkoutAttributionSnapshot.ts');
+  const snapshot = api.createCheckoutAttributionSnapshot({ ...event, external_id: matching.externalId, browser_external_id: browserId });
+  const attributes = api.checkoutAttributionSnapshotToShopifyAttributes(snapshot);
+  const restored = api.parseOrderAttributionFromNoteAttributes(attributes.map(({ key, value }) => ({ name: key, value })));
+  assert.equal(restored.external_id, matching.externalId);
+  assert.equal(restored.browser_external_id, browserId);
+});
