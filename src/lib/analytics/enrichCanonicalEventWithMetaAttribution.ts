@@ -20,6 +20,7 @@ type MetaAttributionEvent = {
   consent: ConsentSnapshot
   event_time?: string | undefined
   external_id?: string | undefined
+  browser_external_id?: string | undefined
   meta_audience?: unknown
   page_url?: string | undefined
   referrer_url?: string | undefined
@@ -304,6 +305,7 @@ function denyInFlightEvent<E extends MetaAttributionEvent>(event: E): E {
     browser_id: undefined,
     click_id: undefined,
     external_id: undefined,
+    browser_external_id: undefined,
     meta_audience: undefined
   }
 }

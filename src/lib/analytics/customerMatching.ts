@@ -1,7 +1,8 @@
 'use client';
 
 import * as z from '@/lib/validation/zodMini';
-import { canonicalUserDataSchema, type CanonicalEventEnvelope } from './canonicalEventEnvelope';
+import { BROWSER_EXTERNAL_ID_PATTERN, canonicalUserDataSchema, type CanonicalEventEnvelope } from './canonicalEventEnvelope';
+import { browserFirstPartyExternalIdStore } from './firstPartyExternalId';
 import { reportClientCaughtError } from '@/lib/observability/client/reportClientCaughtError';
 import { resolveTrackingAuthorization } from '@/lib/consent/resolveTrackingAuthorization';
 
@@ -85,12 +86,28 @@ export async function enrichCanonicalEventWithCustomerMatching<T extends Canonic
   }
 }
 
+function currentBrowserExternalId(event: CanonicalEventEnvelope) {
+  const fromEvent = [event.browser_external_id, event.external_id]
+    .find(value => value && BROWSER_EXTERNAL_ID_PATTERN.test(value));
+  if (fromEvent || typeof document === 'undefined') return fromEvent;
+  try {
+    return browserFirstPartyExternalIdStore.getOrCreate(event.consent);
+  } catch {
+    return undefined;
+  }
+}
+
 // Keep Pixel dispatch synchronous after Meta's cookie/URL collection boundary.
 export function enrichWithCachedCustomerMatching<T extends CanonicalEventEnvelope>(event: T): T {
   const matching = cachedMatching ?? window.__utekosCustomerMatchingSnapshot;
   if (!matching || event.consent.marketing !== 'granted') return event;
+  // Keep the first-party browser cookie ID beside the matched customer ID so
+  // server events can send Meta both, consistently with earlier events.
+  const browserExternalId = currentBrowserExternalId(event);
   return {
     ...event, external_id: matching.externalId, user_data: matching.userData,
+    ...(browserExternalId && browserExternalId !== matching.externalId
+      ? { browser_external_id: browserExternalId } : {}),
     ...(matching.location ? { location: matching.location } : {}),
     meta_parameter_builder: undefined,
   };
