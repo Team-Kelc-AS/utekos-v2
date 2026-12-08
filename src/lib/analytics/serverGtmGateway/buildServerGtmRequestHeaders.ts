@@ -37,7 +37,22 @@ const PRIVATE_STOREFRONT_COOKIES = new Set([
   'utekos_fb_login_identity'
 ])
 
-export function buildServerGtmRequestHeaders(request: Request) {
+export type ServerGtmClientIpFamily = 'ipv4' | 'ipv6' | 'missing'
+
+// Vercel sets x-real-ip itself; browser-supplied IP headers are never read.
+export function resolveServerGtmClientIp(request: Request) {
+  const address = ipAddress(request)?.trim()
+  const version = address ? isIP(address) : 0
+  if (!address || version === 0) {
+    return { address: null, family: 'missing' } as const
+  }
+  return { address, family: version === 6 ? 'ipv6' : 'ipv4' } as const
+}
+
+export function buildServerGtmRequestHeaders(
+  request: Request,
+  clientIp = resolveServerGtmClientIp(request).address
+) {
   const headers = new Headers(request.headers)
   const host = headers.get('host')
 
@@ -60,12 +75,11 @@ export function buildServerGtmRequestHeaders(request: Request) {
     else headers.delete('cookie')
   }
 
-  // Never trust browser-supplied IP headers. Vercel sets x-real-ip itself.
+  // Never trust browser-supplied IP headers.
   for (const name of STAPE_CLIENT_IP_HEADERS) {
     headers.delete(name)
   }
-  const clientIp = ipAddress(request)?.trim()
-  if (clientIp && isIP(clientIp)) {
+  if (clientIp) {
     headers.set('x-forwarded-for', clientIp)
     headers.set('cf-connecting-ip', clientIp)
     headers.set('x-from-cdn', 'cf-stape')
