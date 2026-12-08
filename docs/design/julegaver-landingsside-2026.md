@@ -54,10 +54,12 @@ innhold ved tekstforstørrelse; seksjonen vokser. H1 går ned til 1,75 rem på 3
 | 360 × 640 | 577 | 639 | 711 | Begge CTA-er synlige |
 | 375 × 667 | 568 | 630 | 702 | Begge CTA-er og kjøpstryggheten synlige |
 | 390 × 844 | 647 | 709 | 782 | 62 px av neste seksjon synlig (ingen falsk bunn) |
+| 393 × 852 | 651 | 713 | 786 | Som over |
+| 414 × 896 | 674 | 736 | 809 | Som over |
 | 430 × 932 | 693 | 755 | 827 | Som over |
-| 1440 × 900 | 667 | 667 | 890 | Hele bildet (554 × 692) i første skjermbilde |
+| 1440 × 900 | 632 | 632 | 890 | Hele bildet (554 × 692) i første skjermbilde |
 
-Ingen vannrett overflyt på noen bredde. 393 og 414 px ligger mellom målingene på 390 og 430 px.
+Ingen vannrett overflyt på noen bredde. Kjøpsseksjonen er kontrollert på 390 × 844 og 1440 × 900: feilmelding og fokus uten valgt størrelse, riktig variant-ID etter valg, og lagerstatus fra produktsiden.
 
 ## Del B – TechDown-kjøpsseksjonen
 
