@@ -1,9 +1,11 @@
-/* ASE files supply ordered RGB swatches. Space the stops evenly. */
+/* ASE files supply ordered RGB swatches. Space the stops evenly.
+ * Champagne følger FrostedChampagne-Refined, kobber SignatureCopper (desember 2026).
+ * Gradientene er rene CSS-gradienter, aldri bilder, så de tegnes skarpt i alle oppløsninger. */
 .christmas-campaign,
 body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) {
   --gran-gradient: linear-gradient(110deg, #000a09, #01110f, #011816, #02231f, #022e28, #02231f, #011816, #01110f, #000a09);
   --christmas-gradient: linear-gradient(105deg, #210202, #480606, #780d0d, #a81515, #a81515, #bc1616, #a81515, #780d0d, #480606, #210202);
-  --champagne-gradient: linear-gradient(110deg, #8c877d, #aba599, #cbc6b8, #e3dfd6, #f0eee9, #e3dfd6, #cbc6b8, #aba599, #8c877d);
+  --champagne-gradient: linear-gradient(110deg, #c3bcaf, #cfc9bd, #dbd6cb, #e6e2d9, #f0eee9, #e6e2d9, #dbd6cb, #cfc9bd, #c3bcaf);
   --copper-gradient: linear-gradient(175deg, #4a1c00, #732c00 2%, #963900 4%, #b94700 6%, #df661a 9%, #b94700 13%, #963900 22%, #732c00 68%, #4a1c00);
   --background: #01110f;
   --card: #02231f;
@@ -19,12 +21,23 @@ body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) {
   --ring: #e3dfd6;
 }
 
+/* Der nettleseren støtter det, interpoleres gradientene i OKLab: jevnere overganger uten
+ * grumsete mellomtoner. Eldre nettlesere beholder sRGB-versjonen over. */
+@supports (background-image: linear-gradient(90deg in oklab, #000, #fff)) {
+  .christmas-campaign,
+  body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) {
+    --gran-gradient: linear-gradient(110deg in oklab, #000a09, #01110f, #011816, #02231f, #022e28, #02231f, #011816, #01110f, #000a09);
+    --christmas-gradient: linear-gradient(105deg in oklab, #210202, #480606, #780d0d, #a81515, #a81515, #bc1616, #a81515, #780d0d, #480606, #210202);
+    --champagne-gradient: linear-gradient(110deg in oklab, #c3bcaf, #cfc9bd, #dbd6cb, #e6e2d9, #f0eee9, #e6e2d9, #dbd6cb, #cfc9bd, #c3bcaf);
+    --copper-gradient: linear-gradient(175deg in oklab, #4a1c00, #732c00 2%, #963900 4%, #b94700 6%, #df661a 9%, #b94700 13%, #963900 22%, #732c00 68%, #4a1c00);
+  }
+}
+
 .christmas-campaign {
   background: var(--background);
   color: var(--foreground);
 }
 
-.christmas-hero,
 body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) > footer {
   background: var(--gran-gradient);
   color: var(--foreground);
@@ -38,15 +51,6 @@ body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) > footer
 }
 body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) > header {
   color: var(--foreground);
-}
-
-.christmas-product-photo,
-.christmas-campaign .christmas-action {
-  background: var(--champagne-gradient);
-}
-
-.christmas-campaign .christmas-action:hover {
-  background: var(--foreground);
 }
 
 .christmas-campaign .fill-christmas-red {
@@ -72,36 +76,6 @@ body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) {
   & > footer button[type="submit"]:hover { background: var(--foreground); }
 }
 
-.christmas-campaign .christmas-purchase {
-  background: var(--copper-gradient);
-  color: #f0eee9;
-}
-.christmas-purchase:hover { text-decoration: underline; }
-
-.christmas-service-icon {
-  border: 2px solid transparent;
-  background: var(--gran-gradient) padding-box, var(--copper-gradient) border-box;
-  color: #df661a;
-}
-
-.christmas-service-icon > svg {
-  color: inherit;
-}
-
-.christmas-carousel-section {
-  background: #000a09 radial-gradient(ellipse at 38% 34%, #02231f 0%, #011816 24%, #01110f 47%, #000a09 78%);
-}
-
-.christmas-variant-details {
-  background: linear-gradient(145deg, #011816, #01110f 50%, #000a09);
-}
-
-/* Svale_64 has a baked-in white strip at the right edge of its 1440px frame. */
-.christmas-crop-svale {
-  transform: scale(1.015);
-  transform-origin: left center;
-}
-
 /* Keep each text role on the same scale throughout this route, including its navigation and footer. */
 body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) {
   --campaign-heading-size: clamp(1.65rem, 2.6vw, 2.7rem);
@@ -121,7 +95,7 @@ body:has(> .christmas-campaign:not([hidden], [style*="display: none"])) {
     letter-spacing: -.025em;
     line-height: 1.14;
   }
-  & :is(.christmas-campaign, header, footer) :is(h3, .christmas-service-title) {
+  & :is(.christmas-campaign, header, footer) h3 {
     font-size: 1.1875rem;
     font-weight: 650;
     letter-spacing: -.012em;

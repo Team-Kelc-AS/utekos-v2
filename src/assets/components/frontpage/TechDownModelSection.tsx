@@ -55,11 +55,14 @@ type TechDownModelSectionProps = {
   reviewsHref?: string | null;
   /** Standard frakt- og returvilkår. Skjules der siden har egne kampanjevilkår. */
   showTerms?: boolean;
+  /** Skjul den lagrede vurderingen der siden allerede viser omtaler hentet fra Judge.me. */
+  showRating?: boolean;
 };
 
 export function TechDownModelSection({
   reviewsHref = "#reviews-section",
   showTerms = true,
+  showRating = true,
 }: TechDownModelSectionProps = {}) {
   const rating = techDownReviewSummary.ratingValue.toLocaleString("nb-NO", {
     maximumFractionDigits: 1,
@@ -100,7 +103,7 @@ export function TechDownModelSection({
             Åpne den fulle 3D-visningen
             <ArrowRight size={18} aria-hidden />
           </a>
-          {reviewsHref ? (
+          {!showRating ? null : reviewsHref ? (
             <a
               href={reviewsHref}
               className={styles.rating}
