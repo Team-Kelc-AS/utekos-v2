@@ -37,13 +37,27 @@ Ingen av kildene viser at en bestemt farge, formulering eller dimensjon øker Ut
 | Eyebrow «Jul med Utekos» (13 px, versaler via CSS), H1 «Gi bort varme. / Gi bort gode øyeblikk.», ingress fra bestillingen. | B, C | S04 (emosjonelt meningsfulle budskap for eldre målgrupper); S05 (gaveøyeblikket + bruksverdi) |
 | Primær CTA «Se Utekos TechDown™» → `#bestselgere` (kobbergradient), sekundær «Gi et gavekort» → `#gavekort` (kontur). Begge 52 px høye, side om side fra 480 px. | B, D | S02 (én tydelig primærhandling); §09; WCAG 2.5.8 |
 | Kjøpstrygghet: «Gratis størrelsesbytte» og «Gratis frakt fra 999 kr». Begge står i `ShippingReturnsSummary` og på `/frakt-og-retur`. | D | S07; bestillingen §06 |
-| Fra 768 px: to kolonner, hele 4:5-bildet til venstre (maks `100svh - 7rem`), tekst til høyre. | C | Desktop er tilpasning, ikke utgangspunkt |
+| Fra 768 px: to kolonner, hele 4:5-bildet til venstre (maks `100svh - 13rem`, så hele bildet står i første skjermbilde på 1440 × 900), tekst til høyre. | C | Desktop er tilpasning, ikke utgangspunkt |
 
 **Viewport (§10).** Headeren er 72 px eller mer og kan ikke endres i oppgaven. Med full ingress og to
 knapper kan bildet ikke fylle 85–90 % av høyden under headeren og samtidig ha CTA-ene synlige på 375 × 667
 (Safari med verktøylinjer). Løsningen prioriterer i bestillingens rekkefølge: bildet beholder ca. 44 % av
 den lille viewport-høyden, overskrift, ingress og primær CTA kommer deretter. Ingen fast høyde klipper
-innhold ved tekstforstørrelse; seksjonen vokser.
+innhold ved tekstforstørrelse; seksjonen vokser. H1 går ned til 1,75 rem på 320 px, så «Gi bort gode
+øyeblikk.» holder seg på én linje.
+
+**Målt på Vercel-forhåndsvisningen 8. desember 2026** (underkant av elementet i px fra toppen av viewport):
+
+| Viewport | Primær CTA | Sekundær CTA | Seksjonen slutter | Merknad |
+| --- | --- | --- | --- | --- |
+| 320 × 568 | 541 | 603 | 699 | Primær CTA synlig; sekundær under folden |
+| 360 × 640 | 577 | 639 | 711 | Begge CTA-er synlige |
+| 375 × 667 | 568 | 630 | 702 | Begge CTA-er og kjøpstryggheten synlige |
+| 390 × 844 | 647 | 709 | 782 | 62 px av neste seksjon synlig (ingen falsk bunn) |
+| 430 × 932 | 693 | 755 | 827 | Som over |
+| 1440 × 900 | 667 | 667 | 890 | Hele bildet (554 × 692) i første skjermbilde |
+
+Ingen vannrett overflyt på noen bredde. 393 og 414 px ligger mellom målingene på 390 og 430 px.
 
 ## Del B – TechDown-kjøpsseksjonen
 

@@ -332,6 +332,16 @@
   min-height: 1.5em;
 }
 
+/* Tom før størrelsesvalg: ute av rutenettet, men fortsatt en levende region for skjermlesere. */
+.status:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .statusDot {
   flex: none;
   width: .5rem;

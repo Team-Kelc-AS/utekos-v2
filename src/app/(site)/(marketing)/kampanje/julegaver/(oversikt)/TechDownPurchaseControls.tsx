@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AddToCart } from "@/components/commerce/AddToCart";
 import commerceStyles from "@/components/commerce/commerce.module.css";
 import type { CanonicalCommerceValue } from "@/lib/analytics/canonicalCommerceItem";
@@ -122,11 +122,16 @@ export function TechDownPurchaseControls({
 
       {reviews}
 
-      {fixed.map(option => (
-        <p key={option.name} className={styles.fixedOption}>
-          {option.name}: <strong>{option.values[0]}</strong>
+      {fixed.length > 0 && (
+        <p className={styles.fixedOption}>
+          {fixed.map((option, index) => (
+            <Fragment key={option.name}>
+              {index > 0 && " · "}
+              {option.name}: <strong>{option.values[0]}</strong>
+            </Fragment>
+          ))}
         </p>
-      ))}
+      )}
 
       {choices.map((option, index) => {
         const size = isSizeOption(option.name);
