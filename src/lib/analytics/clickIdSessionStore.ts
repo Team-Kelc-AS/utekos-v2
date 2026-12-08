@@ -3,6 +3,7 @@ import { isValidMetaFbclid, readObservedMetaFbclid } from './metaFbclid'
 const CLICK_ID_SESSION_KEY = 'utekos_click_ids'
 const CLICK_ID_LOCAL_KEY = 'utekos_click_ids_v1'
 const CLICK_ID_LOCAL_TTL_MS = 90 * 24 * 60 * 60 * 1000
+const SNAPCHAT_TEST_CLICK_SESSION_KEY = 'utekos_snap_test_click'
 
 export const CLICK_ID_PARAMETERS = [
   'epik',
@@ -14,7 +15,12 @@ export const CLICK_ID_PARAMETERS = [
 ] as const
 
 export const SNAPCHAT_CLICK_ID_QUERY_PARAMETER = 'ScCid'
+// Snap Ads Manager previews land with ScTestModeId beside ScCid. Such a click
+// may follow the events of the visit, but is kept out of the 90-day record so
+// a preview does not attribute the browser's later visits.
+export const SNAPCHAT_TEST_MODE_QUERY_PARAMETER = 'ScTestModeId'
 let ephemeralSnapchatClickId: string | undefined
+let testModeSnapchatClickId: string | undefined
 
 type StorageLike = {
   getItem(key: string): string | null
@@ -53,6 +59,9 @@ function readClickIdsFromSearchParams(
     // ScCid is an opaque provider identifier. Preserve it byte-for-byte.
     identifiers.sc_click_id = snapchatClickId
     ephemeralSnapchatClickId = snapchatClickId
+    if (searchParams.has(SNAPCHAT_TEST_MODE_QUERY_PARAMETER)) {
+      testModeSnapchatClickId = snapchatClickId
+    }
   }
 
   return identifiers
@@ -217,6 +226,40 @@ function getDefaultLocalStorage(): StorageLike | undefined {
   }
 }
 
+// The tab keeps the preview click's marker across reloads, so a later write
+// in the same tab cannot move the session's preview click into the record.
+function rememberTestModeSnapchatClick(storage: StorageLike | undefined) {
+  try {
+    if (testModeSnapchatClickId !== undefined) {
+      storage?.setItem(SNAPCHAT_TEST_CLICK_SESSION_KEY, testModeSnapchatClickId)
+    } else {
+      testModeSnapchatClickId =
+        storage?.getItem(SNAPCHAT_TEST_CLICK_SESSION_KEY) || undefined
+    }
+  } catch {
+    // Privacy-mode storage: the in-memory marker still covers this page.
+  }
+}
+
+// A preview click never replaces or extends the durable Snap click: the
+// record keeps whatever real click it held before.
+function withoutTestModeSnapchatClick(
+  identifiers: Record<string, string>,
+  durable: Record<string, string>
+): Record<string, string> {
+  if (
+    testModeSnapchatClickId === undefined ||
+    identifiers.sc_click_id !== testModeSnapchatClickId
+  ) {
+    return identifiers
+  }
+  const rest = { ...identifiers }
+  delete rest.sc_click_id
+  return durable.sc_click_id ?
+      { ...rest, sc_click_id: durable.sc_click_id }
+    : rest
+}
+
 /**
  * URL click IDs win over freshly observed first-party cookie values,
  * which in turn win over session/local values for the same key.
@@ -239,6 +282,7 @@ export function resolveClickIds(
   const fromUrl = readClickIdsFromSearchParams(
     new URL(pageUrl).searchParams
   )
+  rememberTestModeSnapchatClick(sessionStorageLike)
   const observedMetaClick = readObservedMetaFbclid(pageUrl).value
   if (observedMetaClick) fromUrl.fbclid = observedMetaClick
   const fromObserved = sanitizeClickIds({
@@ -274,7 +318,11 @@ export function resolveClickIds(
         CLICK_ID_SESSION_KEY,
         merged
       )
-      persistDurableClickIds(localStorageLike, merged, nowMs)
+      persistDurableClickIds(
+        localStorageLike,
+        withoutTestModeSnapchatClick(merged, fromLocal),
+        nowMs
+      )
     } else if (
       Object.keys(fromSession).length === 0 &&
       Object.keys(fromLocal).length > 0
@@ -293,12 +341,14 @@ export function resolveClickIds(
 
 export function clearEphemeralSnapchatClickId() {
   ephemeralSnapchatClickId = undefined
+  testModeSnapchatClickId = undefined
 }
 
 export function clearStoredClickIds() {
   clearEphemeralSnapchatClickId()
   for (const [storage, key] of [
     [getDefaultSessionStorage(), CLICK_ID_SESSION_KEY],
+    [getDefaultSessionStorage(), SNAPCHAT_TEST_CLICK_SESSION_KEY],
     [getDefaultLocalStorage(), CLICK_ID_LOCAL_KEY]
   ] as const) {
     try {
@@ -318,6 +368,12 @@ export function clearStoredSnapchatClickId(
     | undefined = getDefaultLocalStorage()
 ) {
   clearEphemeralSnapchatClickId()
+
+  try {
+    sessionStorageLike?.removeItem?.(SNAPCHAT_TEST_CLICK_SESSION_KEY)
+  } catch {
+    // Ignore unavailable privacy storage.
+  }
 
   try {
     const raw = sessionStorageLike?.getItem(CLICK_ID_SESSION_KEY)
