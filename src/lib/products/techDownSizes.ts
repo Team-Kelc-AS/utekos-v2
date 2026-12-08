@@ -14,7 +14,7 @@ export const TECH_DOWN_SIZES = [
     measurements: {
       length: '152 cm',
       chest: '54 cm',
-      armCenter: '78 cm'
+      armCenter: '83 cm'
     }
   },
   {
@@ -30,7 +30,7 @@ export const TECH_DOWN_SIZES = [
     measurements: {
       length: '160 cm',
       chest: '56 cm',
-      armCenter: '82 cm'
+      armCenter: '89 cm'
     }
   },
   {
@@ -46,7 +46,7 @@ export const TECH_DOWN_SIZES = [
     measurements: {
       length: '162 cm',
       chest: '58 cm',
-      armCenter: '87 cm'
+      armCenter: '92 cm'
     }
   },
   {
@@ -61,8 +61,8 @@ export const TECH_DOWN_SIZES = [
     ],
     measurements: {
       length: '170 cm',
-      chest: '61 cm',
-      armCenter: '92 cm'
+      chest: '64 cm',
+      armCenter: '96 cm'
     }
   }
 ] as const
