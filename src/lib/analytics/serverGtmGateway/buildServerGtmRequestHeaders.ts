@@ -1,3 +1,16 @@
+import { isIP } from 'node:net'
+import { ipAddress } from '@vercel/functions/headers'
+
+// Stape reads the visitor IP from these headers when sGTM sits behind a
+// same-origin proxy. Without them it sees Vercel's egress IP, so GA4 receives
+// `_uip=::` and loses geo. https://stape.io/helpdesk/documentation/how-to-use-same-origin-through-vercel
+const STAPE_CLIENT_IP_HEADERS = [
+  'x-forwarded-for',
+  'cf-connecting-ip',
+  'x-from-cdn',
+  'true-client-ip'
+] as const
+
 const REQUEST_HEADERS_TO_REMOVE = [
   'authorization',
   'connection',
@@ -45,6 +58,17 @@ export function buildServerGtmRequestHeaders(request: Request) {
     }).map(part => part.trim()).join('; ')
     if (publicCookies) headers.set('cookie', publicCookies)
     else headers.delete('cookie')
+  }
+
+  // Never trust browser-supplied IP headers. Vercel sets x-real-ip itself.
+  for (const name of STAPE_CLIENT_IP_HEADERS) {
+    headers.delete(name)
+  }
+  const clientIp = ipAddress(request)?.trim()
+  if (clientIp && isIP(clientIp)) {
+    headers.set('x-forwarded-for', clientIp)
+    headers.set('cf-connecting-ip', clientIp)
+    headers.set('x-from-cdn', 'cf-stape')
   }
 
   headers.set('accept-encoding', 'identity')
