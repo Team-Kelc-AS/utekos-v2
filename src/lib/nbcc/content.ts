@@ -41,7 +41,7 @@ export const nbccSizeGuides = [
     intro: "Normal passform over skuldre, bryst og ermer, med plass til lette lag. Høyderådene er veiledende; se også på målene og ønsket romslighet.",
     rows: [
       { label: "Veiledende kroppshøyde", values: ["155–165 cm", "165–175 cm", "175–185 cm", "185 cm og høyere"] },
-      { label: "Lengde", values: ["152 cm", "162 cm", "166 cm", "170 cm"] },
+      { label: "Lengde", values: ["152 cm", "160 cm", "162 cm", "170 cm"] },
       { label: "Bryst (flatmål)", values: ["54 cm", "56 cm", "58 cm", "61 cm"] },
       { label: "Ermlengde fra senter", values: ["78 cm", "82 cm", "87 cm", "92 cm"] },
     ],

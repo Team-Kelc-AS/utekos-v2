@@ -203,7 +203,7 @@ export const techDownVariants: TechDownVariant[] = [
       {
         "@type": "QuantitativeValue",
         "name": "Lengde",
-        "value": 162,
+        "value": 160,
         "unitCode": "CMT"
       },
       {
@@ -263,7 +263,7 @@ export const techDownVariants: TechDownVariant[] = [
       {
         "@type": "QuantitativeValue",
         "name": "Lengde",
-        "value": 166,
+        "value": 162,
         "unitCode": "CMT"
       },
       {

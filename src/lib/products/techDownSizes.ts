@@ -28,7 +28,7 @@ export const TECH_DOWN_SIZES = [
       'Du ligger i øvre sjiktet (mot 175 cm) og ønsker en mer kroppsnær passform.'
     ],
     measurements: {
-      length: '162 cm',
+      length: '160 cm',
       chest: '56 cm',
       armCenter: '82 cm'
     }
@@ -44,7 +44,7 @@ export const TECH_DOWN_SIZES = [
       'Du ligger i øvre sjiktet (mot 185 cm) og ønsker en mer kroppsnær passform.'
     ],
     measurements: {
-      length: '166 cm',
+      length: '162 cm',
       chest: '58 cm',
       armCenter: '87 cm'
     }
