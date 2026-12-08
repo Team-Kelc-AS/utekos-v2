@@ -116,8 +116,8 @@
     },
     "src/lib/analytics/clickIdSessionStore.ts": {
       "baseSha256": "05b379e85e6abbf15ac16b8c987333e7e0aaad4487f6384920c3b37c1054243a",
-      "sha256": "ae43c6d2db6df12799451091ba03bed94dd9223496e46068a29c21d278d94b4d",
-      "reason": "Reviewed 2026-10-29: clear stored marketing click IDs when marketing consent is withdrawn; browser tests verify cookie and storage cleanup. Reject URL and stored Meta fbclid longer than the SDK's 500-character limit, and repair invalid prior session/local values without changing other provider IDs or the durable timestamp.",
+      "sha256": "94b2b9ef345682d386c166de9248fc762ee8193be4d77739ba6f6e507c01c445",
+      "reason": "Reviewed 2026-10-29: clear stored marketing click IDs when marketing consent is withdrawn; browser tests verify cookie and storage cleanup. Reject URL and stored Meta fbclid longer than the SDK's 500-character limit, and repair invalid prior session/local values without changing other provider IDs or the durable timestamp. Reviewed 2026-12-08: a Snap ScCid that lands with ScTestModeId (Ads Manager preview) still follows that visit's events but is kept out of the 90-day record and never replaces a real stored Snap click; a session marker keeps the rule across reloads in the same tab. tests/snapchat-test-mode-click.test.ts covers both paths.",
       "implementationRepository": "utekos-v2",
       "implementationPath": "src/lib/analytics/clickIdSessionStore.ts"
     },
