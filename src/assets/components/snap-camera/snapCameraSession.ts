@@ -11,13 +11,13 @@ export type CameraFacing = 'user' | 'environment'
 
 export type SnapCameraConfig = {
   apiToken: string
-  lensGroupId: string
+  lensGroupId?: string
   lensId?: string
 }
 
 export type SnapCameraHandle = {
   lensName?: string
-  switchCamera: (facing: CameraFacing) => Promise<void>
+  switchCamera: (facing: CameraFacing, deviceIds?: string[]) => Promise<void>
   dispose: () => Promise<void>
 }
 
@@ -37,11 +37,12 @@ function abortError() {
   return new DOMException('Kameraet ble stoppet.', 'AbortError')
 }
 
-async function openCamera(facing: CameraFacing) {
+async function openCamera(facing: CameraFacing, deviceIds: string[]) {
   return navigator.mediaDevices.getUserMedia({
     audio: false,
     video: {
       facingMode: facing,
+      ...(deviceIds.length > 0 && { deviceId: { exact: deviceIds } }),
       width: { ideal: 1280 },
       height: { ideal: 1280 }
     }
@@ -53,10 +54,12 @@ function stopTracks(stream: MediaStream | null) {
 }
 
 async function pickLens(cameraKit: CameraKit, config: SnapCameraConfig): Promise<Lens> {
+  if (!config.lensGroupId) throw new DOMException('TechDown mangler en Lens-gruppe.', 'LensUnavailable')
   if (config.lensId) {
     return cameraKit.lensRepository.loadLens(config.lensId, config.lensGroupId)
   }
-  const { lenses } = await cameraKit.lensRepository.loadLensGroups([config.lensGroupId])
+  const { lenses, errors } = await cameraKit.lensRepository.loadLensGroups([config.lensGroupId])
+  if (errors.length) throw errors[0]
   const lens = lenses.find(item => /techdown/i.test(item.name))
   if (!lens) throw new DOMException('TechDown er ikke tilgjengelig i gruppen ennå.', 'LensUnavailable')
   return lens
@@ -77,11 +80,14 @@ export async function startSnapCamera(
   let disposed = false
   let subscription: { unsubscribe(): void } | undefined
 
-  const stopCurrentTracks = () => stopTracks(stream)
+  const stopCurrentTracks = () => {
+    stopTracks(stream)
+    stream = null
+  }
   signal.addEventListener('abort', stopCurrentTracks, { once: true })
 
-  async function attachCamera(activeSession: CameraKitSession, next: CameraFacing) {
-    const opened = await openCamera(next)
+  async function attachCamera(activeSession: CameraKitSession, next: CameraFacing, deviceIds: string[] = []) {
+    const opened = await openCamera(next, deviceIds)
     if (disposed || signal.aborted) {
       stopTracks(opened)
       throw abortError()
@@ -99,8 +105,7 @@ export async function startSnapCamera(
     disposed = true
     signal.removeEventListener('abort', stopCurrentTracks)
     subscription?.unsubscribe()
-    stopTracks(stream)
-    stream = null
+    stopCurrentTracks()
     await session?.pause().catch(() => undefined)
     await cameraKit?.destroy().catch(() => undefined)
   }
@@ -140,13 +145,16 @@ export async function startSnapCamera(
     return {
       lensName: lens?.name,
       dispose,
-      async switchCamera(next) {
+      async switchCamera(next, deviceIds = []) {
         if (disposed) return
+        const currentDeviceId = stream?.getVideoTracks()[0]?.getSettings().deviceId
+        const alternatives = currentDeviceId ? deviceIds.filter(id => id !== currentDeviceId) : []
         await activeSession.pause()
-        stopTracks(stream)
-        await attachCamera(activeSession, next)
+        stopCurrentTracks()
+        if (disposed || signal.aborted) return
+        await attachCamera(activeSession, next, alternatives)
         if (disposed) {
-          stopTracks(stream)
+          stopCurrentTracks()
           return
         }
         await activeSession.play()

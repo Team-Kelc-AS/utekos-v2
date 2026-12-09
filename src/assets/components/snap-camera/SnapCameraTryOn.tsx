@@ -22,8 +22,7 @@ function readConfig(): SnapCameraConfig | null {
   const apiToken = process.env.NEXT_PUBLIC_SNAP_CAMERA_KIT_API_TOKEN?.trim()
   const lensGroupId = process.env.NEXT_PUBLIC_SNAP_CAMERA_KIT_LENS_GROUP_ID?.trim()
   const lensId = process.env.NEXT_PUBLIC_SNAP_CAMERA_KIT_LENS_ID?.trim()
-  if (!apiToken || !lensGroupId) return null
-  return lensId ? { apiToken, lensGroupId, lensId } : { apiToken, lensGroupId }
+  return apiToken ? { apiToken, lensGroupId, lensId } : null
 }
 
 function statusFromError(error: unknown): Status | null {
@@ -54,6 +53,7 @@ export function SnapCameraTryOn({ studio }: { studio?: StudioConnection } = {}) 
   const abortRef = useRef<AbortController | null>(null)
   const [status, setStatus] = useState<Status>('idle')
   const [facing, setFacing] = useState<CameraFacing>('environment')
+  const [cameraIds, setCameraIds] = useState<string[]>([])
   const [switching, setSwitching] = useState(false)
 
   useEffect(
@@ -65,7 +65,28 @@ export function SnapCameraTryOn({ studio }: { studio?: StudioConnection } = {}) 
     []
   )
 
-  if (!config) return null
+  useEffect(() => {
+    if (status !== 'running') return
+    const media = navigator.mediaDevices
+    if (!media?.enumerateDevices) return
+    let current = true
+    const update = () => {
+      void media.enumerateDevices().then(devices => {
+        if (current) setCameraIds(devices.filter(d => d.kind === 'videoinput' && d.deviceId).map(d => d.deviceId))
+      }, () => {
+        if (current) setCameraIds([])
+      })
+    }
+    update()
+    media.addEventListener('devicechange', update)
+    return () => {
+      current = false
+      media.removeEventListener('devicechange', update)
+    }
+  }, [status])
+
+  if (!config) return studio ? <p role="status">Camera Kit mangler et API-token i preview.</p> : null
+  if (!studio && !config.lensGroupId) return null
 
   const stop = async () => {
     abortRef.current?.abort()
@@ -85,6 +106,7 @@ export function SnapCameraTryOn({ studio }: { studio?: StudioConnection } = {}) 
     }
     const controller = new AbortController()
     abortRef.current = controller
+    setCameraIds([])
     setStatus('loading')
     try {
       const { startSnapCamera } = await import('./snapCameraSession')
@@ -118,7 +140,7 @@ export function SnapCameraTryOn({ studio }: { studio?: StudioConnection } = {}) 
     const next: CameraFacing = facing === 'user' ? 'environment' : 'user'
     setSwitching(true)
     try {
-      await handle.switchCamera(next)
+      await handle.switchCamera(next, cameraIds)
       if (handleRef.current === handle) setFacing(next)
     } catch (error) {
       if (controller?.signal.aborted || handleRef.current !== handle) return
@@ -157,9 +179,9 @@ export function SnapCameraTryOn({ studio }: { studio?: StudioConnection } = {}) 
                 <button type="button" className={button} onClick={() => void stop()}>
                   Stopp kamera
                 </button>
-                <button type="button" className={button} onClick={() => void flip()} disabled={switching}>
-                  {facing === 'user' ? 'Bruk bakkamera' : 'Bruk frontkamera'}
-                </button>
+                {cameraIds.length > 1 && <button type="button" className={button} onClick={() => void flip()} disabled={switching}>
+                  Bytt kamera
+                </button>}
               </>
             : status === 'loading' ?
               <button type="button" className={button} onClick={() => void stop()}>
