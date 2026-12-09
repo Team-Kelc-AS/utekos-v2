@@ -29,7 +29,7 @@ function page(
   status = 200
 ): Response {
   return new Response(
-    `<!doctype html><html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} – Utekos</title><style>html{font-size:100%;color-scheme:dark}body{margin:0;padding:2rem 1rem;background:#262934;color:#f0eee9;font:1rem/1.55 Arial,sans-serif}body > div{max-width:32rem;margin:3rem auto}h1{font-size:1.75rem;line-height:1.25}button{font:inherit;color:#262934;background:#f0eee9;border:0;border-radius:.5rem;padding:.8rem 1.2rem;cursor:pointer}button:focus-visible{outline:3px solid #f0eee9;outline-offset:4px}a{color:inherit}</style></head><body><div><h1>${title}</h1>${content}</div></body></html>`,
+    `<!doctype html><html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} – Utekos</title><style>html{font-size:100%;color-scheme:dark}body{margin:0;padding:2rem 1rem;background:#262934;color:#f0eee9;font:1rem/1.55 Arial,sans-serif}main{max-width:32rem;margin:3rem auto}h1{font-size:1.75rem;line-height:1.25}button{font:inherit;color:#262934;background:#f0eee9;border:0;border-radius:.5rem;padding:.8rem 1.2rem;cursor:pointer}button:focus-visible{outline:3px solid #f0eee9;outline-offset:4px}a{color:inherit}</style></head><body><main><h1>${title}</h1>${content}</main></body></html>`,
     {
       status,
       headers: {

@@ -2,6 +2,12 @@
 
 Utekos v2 er en omskriving av `../utekos-headless` for en ryddigere, raskere og mer vedlikeholdbar nettbutikk. Migrer nødvendig innhold og funksjonalitet, og vurder gammel kode kritisk. Prioriter server først, minimal klientlogikk, Utekos-identitet, SEO, brukervennlighet og konvertering. Unngå unødvendige URL-endringer som kan svekke eksisterende SEO.
 
+## Hovedlandemerke
+
+Hvert selvstendig HTML-dokument skal ha nøyaktig ett `<main>`. På ordinære App Router-sider ligger `<main id="main-content">` utelukkende i rutens rootlayout. Sider, underlayouter, MDX og delte komponenter skal ikke legge til `<main>` eller `role="main"`.
+
+Dokumenter som rendres uten rootlayout, inkludert `global-not-found.tsx` og Route Handlers som returnerer komplette HTML-dokumenter, skal ha sitt eget `<main>`.
+
 ## Kritisk: annonser, sporing og deploy
 
 - `utekos.no` bygges fra `Team-Kelc-AS/utekos-v2` i Vercel-prosjektet `utekos-headless` (gammelt prosjektnavn). `backend.utekos.no` bygges fra `Team-Kelc-AS/utekos-tracking-backend` i `utekos-backend`. Shopify-appen har eget repo, `Team-Kelc-AS/utekos-shopify-platform-app`, og krever egen appversjon. Bekreft `origin`, `.vercel/project.json`, eksakt commit og kontoen `utekos-brand`; bruk ikke avviklet `UtekosKristoffer`.
