@@ -2,7 +2,6 @@ import "server-only";
 
 import { CaretDownIcon } from "@/components/utekos-icons/CaretDownIcon";
 import { CartHost } from "@/components/commerce/CartHost";
-import { CartSlot } from "@/components/commerce/CartSlot";
 import { CloseIcon } from "@/components/utekos-icons/CloseIcon";
 import { GroupIcon } from "@/components/utekos-icons/GroupIcon";
 import { GuideIcon } from "@/components/utekos-icons/GuideIcon";
@@ -14,7 +13,6 @@ import { LineHorizontal3Icon } from "@/components/utekos-icons/LineHorizontal3Ic
 import Link from "next/link";
 import { ProductCategories } from "./ProductCategories";
 import { SearchIcon } from "@/components/utekos-icons/SearchIcon";
-import { Suspense } from "react";
 import { googleSansFlex } from "@/lib/fonts";
 import { headerNavigation } from "./navigation";
 import { KlarnaMenuPreferences } from "@/components/klarna/KlarnaPreferencesAccess";
@@ -100,9 +98,7 @@ export default function Header() {
           }
         />
         <div className={styles.actions}>
-          <Suspense fallback={<CartHost />}>
-            <CartSlot />
-          </Suspense>
+          <CartHost />
           <HeaderMenu
             trigger={
               <>
