@@ -25,6 +25,17 @@
 .dialog {
   width: min(30rem, calc(100% - 2rem));
 }
+/* The share action stays in view while the card and options scroll. The card's
+   overflow: hidden would become the sticky container; clip keeps the rounded
+   corners without creating a scroll container. */
+.dialog :global([data-slot="card"]) {
+  overflow: clip;
+}
+.dialog :global([data-slot="card-footer"]) {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
 .product {
   display: grid;
   gap: 0.125rem;
@@ -165,4 +176,61 @@
   margin: 1rem 0 0;
   color: #ffb4ab;
   font-size: 0.875rem;
+}
+
+/* The finished card, shown at its true 4:5 ratio while it renders. */
+.preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  max-height: min(40dvh, 30rem);
+  justify-self: center;
+  width: auto;
+  border: 1px solid #033b37;
+  border-radius: 0.75rem;
+  background: #001a18;
+}
+.previewImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}
+.previewImage[data-loaded="true"] {
+  opacity: 1;
+}
+.previewLoading {
+  position: absolute;
+  color: #96a5a3;
+  font-size: 0.875rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .previewImage {
+    transition: none;
+  }
+}
+.textButton {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #96a5a3;
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.textButton:hover {
+  color: #f0eee9;
+}
+.textButton:focus-visible {
+  outline: 2px solid #f0eee9;
+  outline-offset: 2px;
 }

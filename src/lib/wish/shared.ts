@@ -1,4 +1,4 @@
-// Shared by the wish dialog (client) and the wish link route (server).
+// Shared by the wish dialog (client), the wish routes and the card renderer.
 // The sender writes the text; Utekos adds no marketing copy to it
 // (Forbrukertilsynet, veileder om mfl. § 15, pkt. 2.6.6 «Tips en venn»).
 
@@ -8,13 +8,22 @@ export const WISH_MESSAGE_MAX = 140;
 // old links do not keep showing prices from another year.
 export const WISH_TTL_SECONDS = 90 * 24 * 60 * 60;
 
-// First-party campaign labels read by the existing UTM touch cookie and order
-// attributes. No click IDs or personal data are ever added to a wish link.
-export const WISH_UTM = {
-  utm_source: 'onskelenke',
-  utm_medium: 'deling',
-  utm_campaign: 'jul-2026',
+/**
+ * How a wish link left the sender. It becomes utm_medium, so GA4 traffic
+ * sources and the existing first/last UTM order attributes show which way of
+ * sharing leads to gift purchases, without a new event contract.
+ */
+export const WISH_CHANNELS = {
+  share: 'deling',
+  copy: 'kopi',
+  email: 'epost',
+  image: 'kort-bilde',
+  pdf: 'kort-pdf',
 } as const;
+export type WishChannel = keyof typeof WISH_CHANNELS;
+
+export const WISH_SOURCE = 'onskelenke';
+export const WISH_CAMPAIGN = 'jul-2026';
 
 export type WishTone = { id: string; label: string; text: string };
 
@@ -37,11 +46,38 @@ export function cleanWishText(value: unknown, max: number): string {
     .trim();
 }
 
-export function wishPath(token: string) {
-  const params = new URLSearchParams(WISH_UTM);
+/** Identifies one wish across its share, its gift page visits and the order. */
+export function wishContent(wishId: string) {
+  return `wish_${wishId}`;
+}
+
+/**
+ * First-party campaign labels only: never click IDs or personal data. They
+ * follow the visitor through the existing UTM touch cookie into Shopify and
+ * Klarna order attributes.
+ */
+export function wishPath(token: string, wishId: string, channel: WishChannel) {
+  const params = new URLSearchParams({
+    utm_source: WISH_SOURCE,
+    utm_medium: WISH_CHANNELS[channel],
+    utm_campaign: WISH_CAMPAIGN,
+    utm_content: wishContent(wishId),
+  });
   return `/onske/${token}?${params}` as const;
 }
 
 export function wishShareTitle(name: string) {
   return name ? `Et juleønske fra ${name}` : 'Et juleønske';
+}
+
+export function wishCardFileName(productTitle: string) {
+  const slug = productTitle
+    .replace(/[™®©]/g, '')
+    .replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[åÅ]/g, 'a')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase();
+  return `juleonske-${slug || 'utekos'}`;
 }

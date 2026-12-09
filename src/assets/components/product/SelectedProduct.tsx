@@ -218,7 +218,7 @@ export async function SelectedProduct({
             {/* Shopify Checkout issues gift cards; the Klarna Express order bridge is for physical goods. */}
             {!isGiftCard && variant.availableForSale && (isComfyrobe || variant.currentlyNotInStock === false) && <KlarnaProductExpressCheckout key={variant.id} handle={product.handle} variantId={variant.id} />}
           </div>
-          {variant.availableForSale && wishLinksEnabled() && (
+          {!isGiftCard && variant.availableForSale && wishLinksEnabled() && (
             <WishButton
               key={variant.id}
               handle={product.handle}

@@ -3,9 +3,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getProduct } from "@/lib/shopify/getProduct";
 import { publicVariants } from "@/lib/products/variants";
+import { isGiftCardProduct } from "@/lib/products/giftCard";
 import { privateHeaders, sameOrigin } from "@/lib/cart/request";
 import { sealWish, wishLinksEnabled } from "@/lib/wish/token";
-import { wishPath } from "@/lib/wish/shared";
+import { WISH_CHANNELS, wishPath, type WishChannel } from "@/lib/wish/shared";
 
 const MAX_BODY_BYTES = 2048;
 
@@ -41,18 +42,33 @@ export async function POST(request: NextRequest) {
   const variant = product
     ? publicVariants(product).find((item) => item.id === parsed.data.variantId)
     : undefined;
-  if (!product || !variant) return failure("Fant ikke produktet.", 404);
+  // Gift cards have their own delivery terms; the gift page promises physical-goods terms.
+  if (!product || !variant || isGiftCardProduct(product)) return failure("Fant ikke produktet.", 404);
   if (!variant.availableForSale) return failure("Denne varianten er ikke tilgjengelig nå.", 409);
 
-  const token = sealWish({
+  const { token, wishId } = sealWish({
     handle: product.handle,
     variantGid: variant.id,
     name: parsed.data.name,
     message: parsed.data.message,
   });
   // The request origin keeps preview links on preview and production links on utekos.no.
+  // One link per way of sharing, so each carries its own utm_medium.
+  const urls = Object.fromEntries(
+    (Object.keys(WISH_CHANNELS) as WishChannel[]).map((channel) => [
+      channel,
+      `${request.nextUrl.origin}${wishPath(token, wishId, channel)}`,
+    ]),
+  ) as Record<WishChannel, string>;
   return NextResponse.json(
-    { url: `${request.nextUrl.origin}${wishPath(token)}` },
+    {
+      wishId,
+      urls,
+      card: {
+        image: `${request.nextUrl.origin}/onske/${token}/bilde`,
+        pdf: `${request.nextUrl.origin}/onske/${token}/pdf`,
+      },
+    },
     { headers: privateHeaders },
   );
 }

@@ -2,18 +2,17 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { connection } from "next/server";
 import { notFound } from "next/dist/client/components/not-found";
-import { getProduct } from "@/lib/shopify/getProduct";
-import { productTitle } from "@/lib/catalog/productTitle";
 import { productGallery } from "@/lib/products/gallery";
 import { productAvailability } from "@/lib/products/availability";
 import { formatMoney } from "@/lib/products/money";
-import { optionParam, publicVariants, variantHref } from "@/lib/products/variants";
+import { optionParam, variantHref } from "@/lib/products/variants";
 import { slugifyVariantOption } from "@/lib/products/slugifyVariantOption";
 import { productSocialImages } from "@/lib/seo/productSocialImages";
 import { absoluteUrl } from "@/lib/seo/site";
-import { openWish } from "@/lib/wish/token";
+import { loadWish } from "@/lib/wish/load";
+import { productCommerce } from "@/lib/shopify/commerce";
+import { selectionKey } from "@/lib/tracking/selection-key";
 import { wishShareTitle } from "@/lib/wish/shared";
 import { googleSansFlex } from "@/lib/fonts";
 import { AddToCart } from "@/components/commerce/AddToCart";
@@ -29,33 +28,13 @@ export const instant = false;
 
 type Props = { params: Promise<{ token: string }> };
 
-async function loadWish(token: string) {
-  // Expiry is checked against the request time, never a prerendered clock.
-  await connection();
-  const wish = openWish(token);
-  if (!wish) return null;
-  const product = await getProduct(wish.handle);
-  const variant = product
-    ? publicVariants(product).find((item) => item.id === wish.variantId)
-    : undefined;
-  return product && variant ? { wish, product, variant } : null;
-}
-
-function variantLabel(variant: { selectedOptions: { name: string; value: string }[] }) {
-  return variant.selectedOptions
-    .filter((option) => option.value !== "Default Title")
-    .map((option) => option.value)
-    .join(" / ");
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { token } = await params;
   const data = await loadWish(token);
   if (!data) notFound();
-  const { wish, product, variant } = data;
-  const name = productTitle(product);
+  const { wish, product, variant, title: name, variantLabel } = data;
   const title = wishShareTitle(wish.name);
-  const description = `${name}${variantLabel(variant) ? `, ${variantLabel(variant)}` : ""}. Riktig variant er valgt.`;
+  const description = `${name}${variantLabel ? `, ${variantLabel}` : ""}. Riktig variant er valgt.`;
   // Approved color image first, then the variant's own gallery image.
   const color = variant.selectedOptions.find((option) => optionParam(option.name) === "farge")?.value;
   const social = color ? productSocialImages[product.handle]?.[slugifyVariantOption(color)] : undefined;
@@ -107,9 +86,8 @@ async function WishContent({ params }: Props) {
   const { token } = await params;
   const data = await loadWish(token);
   if (!data) notFound();
-  const { wish, product, variant } = data;
-  const title = productTitle(product);
-  const label = variantLabel(variant);
+  const { wish, product, variant, title, variantLabel: label } = data;
+  const route = `/onske/${token}`;
   const image = productGallery(product, variant).desktop[0];
   const availability = productAvailability(variant);
   const compare =
@@ -121,7 +99,16 @@ async function WishContent({ params }: Props) {
   const heading = wish.name ? `${wish.name} ønsker seg denne til jul` : "Et juleønske til deg";
 
   return (
-    <article className={styles.wish} aria-labelledby="wish-title">
+    <article
+      className={styles.wish}
+      aria-labelledby="wish-title"
+      // Same contract as the product page: the observer sends view_item once
+      // per wish visit; the URL's utm_content carries the wish ID to GA4.
+      data-tracking-route={route}
+      data-tracking-product={route}
+      data-tracking-selection={selectionKey({})}
+      data-tracking-commerce={JSON.stringify(productCommerce(product, variant))}
+    >
       <header className={styles.intro}>
         <p className={styles.eyebrow}>
           <GiftIcon size={18} />

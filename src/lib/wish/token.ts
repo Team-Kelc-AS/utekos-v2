@@ -17,15 +17,25 @@ const payloadSchema = z.strictObject({
   n: z.string().max(WISH_NAME_MAX).optional(),
   m: z.string().max(WISH_MESSAGE_MAX).optional(),
   e: z.number().int().positive(),
+  // Set only on a derived link (the card's QR code) so it keeps the wish's ID.
+  i: z.string().regex(/^[A-Za-z0-9_-]{11}$/).optional(),
 });
 
 export type Wish = {
+  /** Public, non-secret identifier of this wish (from the link's random IV). */
+  id: string;
   handle: string;
   variantId: string;
   name: string;
   message: string;
   expiresAt: number;
 };
+
+// 8 random bytes → 11 URL-safe characters; unique per wish and safe to put in
+// analytics and order attributes because it reveals nothing about the wish.
+function wishIdFromIv(iv: Buffer) {
+  return iv.subarray(0, 8).toString('base64url');
+}
 
 function key(): Buffer | null {
   const secret = process.env.WISH_LINK_SECRET?.trim();
@@ -43,7 +53,9 @@ export function sealWish(input: {
   name?: string;
   message?: string;
   now?: number;
-}): string {
+  /** Reuse an existing wish's ID and expiry for a derived, shorter link. */
+  derivedFrom?: { id: string; expiresAt: number };
+}): { token: string; wishId: string } {
   const secret = key();
   if (!secret) throw new Error('WISH_LINK_SECRET is not configured');
   const name = cleanWishText(input.name, WISH_NAME_MAX);
@@ -53,14 +65,18 @@ export function sealWish(input: {
     v: input.variantGid.split('/').at(-1),
     ...(name && { n: name }),
     ...(message && { m: message }),
-    e: Math.floor((input.now ?? Date.now()) / 1000) + WISH_TTL_SECONDS,
+    e: input.derivedFrom?.expiresAt ?? Math.floor((input.now ?? Date.now()) / 1000) + WISH_TTL_SECONDS,
+    ...(input.derivedFrom && { i: input.derivedFrom.id }),
   });
   const version = Buffer.from([VERSION]);
   const iv = randomBytes(IV_BYTES);
   const cipher = createCipheriv('aes-256-gcm', secret, iv);
   cipher.setAAD(version);
   const sealed = Buffer.concat([cipher.update(JSON.stringify(payload), 'utf8'), cipher.final()]);
-  return Buffer.concat([version, iv, sealed, cipher.getAuthTag()]).toString('base64url');
+  return {
+    token: Buffer.concat([version, iv, sealed, cipher.getAuthTag()]).toString('base64url'),
+    wishId: payload.i ?? wishIdFromIv(iv),
+  };
 }
 
 /** Returns null for anything that is not an intact, unexpired Utekos wish. */
@@ -82,6 +98,7 @@ export function openWish(token: string, now = Date.now()): Wish | null {
     const payload = payloadSchema.safeParse(JSON.parse(plain));
     if (!payload.success || payload.data.e * 1000 <= now) return null;
     return {
+      id: payload.data.i ?? wishIdFromIv(iv),
       handle: payload.data.h,
       variantId: `gid://shopify/ProductVariant/${payload.data.v}`,
       name: payload.data.n ?? '',
