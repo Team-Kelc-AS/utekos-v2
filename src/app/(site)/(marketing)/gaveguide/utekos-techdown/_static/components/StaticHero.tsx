@@ -1,16 +1,18 @@
 import 'server-only'
 
-import Link from 'next/link'
-import foundation from '../../_styles/landing.module.css'
 import { getImageProps } from 'next/image'
+
 import heroImage from '@public/images/frontpage/techdown-jul-hero-4x5.webp'
+
+import foundation from '../../_styles/landing.module.css'
 import styles from '../../_styles/hero.module.css'
 
 export default function Hero() {
   const { props: imageProps } = getImageProps({
     src: heroImage,
     alt: 'Utekos TechDown™ i et snødekt grantre, omgitt av kompresjonsposer pakket inn som julegaver.',
-    sizes: '(min-width: 1376px) 39rem, (min-width: 1024px) calc(50vw - 4rem), 100vw',
+    sizes:
+      '(min-width: 1376px) 39rem, (min-width: 1024px) calc(50vw - 4rem), 100vw',
     loading: 'eager',
     fetchPriority: 'high',
     className: styles.image,
@@ -20,10 +22,11 @@ export default function Hero() {
     <section
       className={styles.hero}
       aria-labelledby="christmas-hero-heading"
+      data-journey-section="hero"
     >
       <div className={styles.media}>
         {/* eslint-disable-next-line @next/next/no-img-element -- Optimized props from next/image. */}
-        <img {...imageProps} />
+        <img {...imageProps} alt={imageProps.alt} />
       </div>
 
       <div className={styles.content}>
@@ -42,25 +45,26 @@ export default function Hero() {
 
         <p className={foundation.lead}>
           En gave som gir glede lenge etter julaften.
-          Opplev Utekos TechDown™ – tre funksjoner i ett plagg.
+          Oppdag Utekos TechDown™ – tre funksjoner
+          i ett plagg.
         </p>
 
         <div className={styles.actions}>
-          <Link
-            href="/produkter/utekos-techdown"
-            prefetch={false}
+          <a
+            href="#bestselgere"
             className={foundation.primaryAction}
+            data-tracking-hero-cta="julegaver_techdown"
           >
             Se Utekos TechDown™
-          </Link>
+          </a>
 
-          <Link
-            href="/kampanje/julegaver#gavekort"
-            prefetch={false}
+          <a
+            href="#gavekort"
             className={foundation.secondaryAction}
+            data-tracking-hero-cta="julegaver_gavekort"
           >
             Gi et gavekort
-          </Link>
+          </a>
         </div>
       </div>
     </section>

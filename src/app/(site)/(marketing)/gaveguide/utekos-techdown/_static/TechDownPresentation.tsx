@@ -5,29 +5,40 @@ import Link from 'next/link'
 
 import productImage from '@public/UtekosTechDown_1440x1800_4.webp'
 
+import { formatMoney } from '@/lib/products/money'
+
+import { campaign } from '../_data/campaign'
+import TechDownPurchase from '../_interactive/TechDownPurchase'
+
 import foundation from '../_styles/landing.module.css'
 import styles from '../_styles/techdown.module.css'
 
 const benefits = [
   {
     title: 'Tre måter å bruke den på',
-    description: 'Full lengde, oppjustert eller som parkas.',
+    description:
+      'Full lengde, oppjustert eller som parkas.',
   },
   {
     title: 'Utviklet for fuktige forhold',
-    description: 'CloudWeave™-isolasjon som tåler fukt og tørker raskt.',
+    description:
+      'CloudWeave™-isolasjon som tåler fukt og tørker raskt.',
   },
   {
     title: 'Romslig unisex-passform',
-    description: 'God plass til ekstra lag med klær.',
+    description:
+      'God plass til ekstra lag med klær.',
   },
 ] as const
 
 export default function TechDownPresentation() {
+  const product = campaign.techDown
+
   const { props: imageProps } = getImageProps({
     src: productImage,
     alt: 'Kvinne utendørs iført mørkeblå Utekos TechDown™ med hetten trukket opp og hendene i muffen.',
-    sizes: '(min-width: 1376px) 39rem, (min-width: 1024px) calc(50vw - 4rem), (min-width: 640px) calc(100vw - 4rem), calc(100vw - 2rem)',
+    sizes:
+      '(min-width: 1376px) 39rem, (min-width: 1024px) calc(50vw - 4rem), (min-width: 640px) calc(100vw - 4rem), calc(100vw - 2rem)',
     loading: 'lazy',
     className: styles.image,
   })
@@ -36,67 +47,121 @@ export default function TechDownPresentation() {
     <section
       id="bestselgere"
       aria-labelledby="techdown-heading"
+      data-journey-section="purchase"
       className={`${foundation.section} ${foundation.lightSurface}`}
     >
-      <div className={`${foundation.container} ${styles.grid}`}>
+      <div
+        className={`${foundation.container} ${styles.grid}`}
+      >
         <header className={styles.intro}>
           <p className={styles.eyebrow}>
-            En gave som varer
+            En gave med omtanke
           </p>
 
           <h2
             id="techdown-heading"
             className={foundation.heading}
           >
-            Utekos TechDown™
+            {product.name}
           </h2>
 
           <p className={foundation.lead}>
-            Et allsidig komfortplagg for hytta,
-            bobilen og terrassen.
+            Gi noen du er glad i mer tid til
+            de gode øyeblikkene ute.
           </p>
+
+          <div className={styles.priceBlock}>
+            <p className={styles.price}>
+              {formatMoney(product.price)}
+            </p>
+
+            <p className={foundation.muted}>
+              Gratis ordinær frakt i Norge
+            </p>
+          </div>
         </header>
 
         <div className={styles.media}>
           {/* eslint-disable-next-line @next/next/no-img-element -- Optimized props from next/image. */}
-          <img {...imageProps} />
+          <img {...imageProps} alt={imageProps.alt} />
         </div>
 
         <div className={styles.details}>
+          <p>
+            Et allsidig 3-i-1-komfortplagg for
+            hytta, bobilen og terrassen.
+          </p>
+
           <ul
             className={styles.benefits}
             aria-label="Produktfordeler"
           >
-            {benefits.map(({ title, description }) => (
-              <li key={title} className={styles.benefit}>
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+            {benefits.map(
+              ({ title, description }) => (
+                <li
+                  key={title}
+                  className={styles.benefit}
                 >
-                  <path d="m5 12 4 4L19 6" />
-                </svg>
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m5 12 4 4L19 6" />
+                  </svg>
 
-                <div>
-                  <strong>{title}</strong>
-                  <p>{description}</p>
-                </div>
-              </li>
-            ))}
+                  <div>
+                    <strong>{title}</strong>
+                    <p>{description}</p>
+                  </div>
+                </li>
+              )
+            )}
           </ul>
 
+          <div className={styles.decision}>
+            <p>
+              Farge: <strong>{product.color}</strong>
+            </p>
+
+            <TechDownPurchase
+              handle={product.handle}
+              productPath={product.path}
+              variants={product.variants}
+            />
+
+            <div className={styles.purchaseConfidence}>
+              <strong>
+                Ekstra trygghet ved julekjøp
+              </strong>
+
+              <p>
+                Se våre utvidede returvilkår
+                for julen.
+              </p>
+
+              <Link
+                href="/frakt-og-retur#utvidet-returfrist-julen-2026"
+                prefetch={false}
+                className={styles.textLink}
+              >
+                Les julevilkårene
+              </Link>
+            </div>
+          </div>
+
           <Link
-            href="/produkter/utekos-techdown"
+            href={product.path}
             prefetch={false}
-            className={foundation.secondaryAction}
+            className={styles.textLink}
           >
-            Se størrelser og pris
+            Utforsk alle produktdetaljene
           </Link>
         </div>
       </div>
