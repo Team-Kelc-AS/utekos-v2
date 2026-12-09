@@ -16,12 +16,18 @@ export type SnapCameraConfig = {
 }
 
 export type SnapCameraHandle = {
-  lensName: string
+  lensName?: string
   switchCamera: (facing: CameraFacing) => Promise<void>
   dispose: () => Promise<void>
 }
 
+export type StudioConnection = {
+  token: string
+  onStatus: (message: string) => void
+}
+
 type StartOptions = {
+  studio?: StudioConnection
   facing: CameraFacing
   signal: AbortSignal
   onLensError: () => void
@@ -51,20 +57,25 @@ async function pickLens(cameraKit: CameraKit, config: SnapCameraConfig): Promise
     return cameraKit.lensRepository.loadLens(config.lensId, config.lensGroupId)
   }
   const { lenses } = await cameraKit.lensRepository.loadLensGroups([config.lensGroupId])
-  const lens = lenses[0]
-  if (!lens) throw new Error('Fant ingen Lens i Lens-gruppen.')
+  const lens = lenses.find(item => /techdown/i.test(item.name))
+  if (!lens) throw new DOMException('TechDown er ikke tilgjengelig i gruppen ennå.', 'LensUnavailable')
   return lens
 }
 
 async function attachCamera(session: CameraKitSession, facing: CameraFacing) {
   const stream = await openCamera(facing)
-  const source = createMediaStreamSource(stream, {
-    cameraType: facing,
-    disableSourceAudio: true,
-    transform: facing === 'user' ? Transform2D.MirrorX : Transform2D.Identity
-  })
-  await session.setSource(source)
-  return stream
+  try {
+    const source = createMediaStreamSource(stream, {
+      cameraType: facing,
+      disableSourceAudio: true,
+      transform: facing === 'user' ? Transform2D.MirrorX : Transform2D.Identity
+    })
+    await session.setSource(source)
+    return stream
+  } catch (error) {
+    stopTracks(stream)
+    throw error
+  }
 }
 
 /**
@@ -74,16 +85,18 @@ async function attachCamera(session: CameraKitSession, facing: CameraFacing) {
 export async function startSnapCamera(
   canvas: HTMLCanvasElement,
   config: SnapCameraConfig,
-  { facing, signal, onLensError }: StartOptions
+  { facing, signal, onLensError, studio }: StartOptions
 ): Promise<SnapCameraHandle> {
   let cameraKit: CameraKit | null = null
   let session: CameraKitSession | null = null
   let stream: MediaStream | null = null
   let disposed = false
+  let subscription: { unsubscribe(): void } | undefined
 
   const dispose = async () => {
     if (disposed) return
     disposed = true
+    subscription?.unsubscribe()
     stopTracks(stream)
     stream = null
     await session?.pause().catch(() => undefined)
@@ -91,7 +104,8 @@ export async function startSnapCamera(
   }
 
   try {
-    cameraKit = await bootstrapCameraKit({ apiToken: config.apiToken })
+    const push = studio ? new (await import('@snap/push2web')).Push2Web() : undefined
+    cameraKit = await bootstrapCameraKit({ apiToken: config.apiToken }, push ? container => container.provides(push.extension) : undefined)
     if (signal.aborted) throw abortError()
 
     session = await cameraKit.createSession({ liveRenderTarget: canvas })
@@ -99,19 +113,30 @@ export async function startSnapCamera(
       if (detail.error.name === 'LensExecutionError') onLensError()
     })
 
-    const lens = await pickLens(cameraKit, config)
+    const lens = studio ? undefined : await pickLens(cameraKit, config)
     if (signal.aborted) throw abortError()
 
     stream = await attachCamera(session, facing)
     if (signal.aborted) throw abortError()
 
-    await session.applyLens(lens)
+    if (lens) await session.applyLens(lens)
     if (signal.aborted) throw abortError()
     await session.play()
 
+    if (signal.aborted) throw abortError()
+    if (studio && push) {
+      push.events.addEventListener('lensReceived', ({ detail }) => {
+        if (!disposed) studio.onStatus('Mottatt fra Lens Studio: ' + detail.name)
+      })
+      push.events.addEventListener('error', () => { if (!disposed) onLensError() })
+      push.events.addEventListener('subscriptionChanged', ({ detail }) => {
+        if (!disposed) studio.onStatus(detail === 'Subscribed' ? 'Tilkoblet. Velg Send to Camera Kit i Lens Studio.' : 'Lens Studio er frakoblet.')
+      })
+      subscription = push.subscribe(studio.token, session, cameraKit.lensRepository)
+    }
     const activeSession = session
     return {
-      lensName: lens.name,
+      lensName: lens?.name,
       dispose,
       async switchCamera(next) {
         if (disposed) return

@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import type { CameraFacing, SnapCameraConfig, SnapCameraHandle } from './snapCameraSession'
+import type { CameraFacing, SnapCameraConfig, SnapCameraHandle, StudioConnection } from './snapCameraSession'
 
-type Status = 'idle' | 'loading' | 'running' | 'denied' | 'no-camera' | 'unsupported' | 'terms' | 'error'
+type Status = 'idle' | 'loading' | 'running' | 'denied' | 'no-camera' | 'unsupported' | 'terms' | 'unavailable' | 'error'
 
 const button =
   'inline-flex min-h-11 items-center justify-center rounded-full border border-white/25 px-4 py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#75dbd3] disabled:opacity-40'
@@ -14,6 +14,7 @@ const messages: Record<Exclude<Status, 'idle' | 'loading' | 'running'>, string> 
   'no-camera': 'Fant ikke noe kamera på denne enheten.',
   unsupported: 'Kameraeffekten støttes ikke i denne nettleseren eller på denne enheten.',
   terms: 'Effekten starter bare når Snaps vilkår er godtatt. Du kan prøve igjen når du vil.',
+  unavailable: 'TechDown-effekten er ikke tilgjengelig ennå. Du kan prøve plagget i 3D ovenfor.',
   error: 'Kameraeffekten kunne ikke startes akkurat nå. Prøv igjen senere.'
 }
 
@@ -28,8 +29,8 @@ function readConfig(): SnapCameraConfig | null {
 function statusFromError(error: unknown): Status | null {
   const name = error instanceof Error || error instanceof DOMException ? error.name : ''
   switch (name) {
-    case 'AbortError':
-      return null
+    case 'LensUnavailable':
+      return 'unavailable'
     case 'NotAllowedError':
     case 'SecurityError':
       return 'denied'
@@ -46,13 +47,13 @@ function statusFromError(error: unknown): Status | null {
   }
 }
 
-export function SnapCameraTryOn() {
+export function SnapCameraTryOn({ studio }: { studio?: StudioConnection } = {}) {
   const [config] = useState(readConfig)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const handleRef = useRef<SnapCameraHandle | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const [status, setStatus] = useState<Status>('idle')
-  const [facing, setFacing] = useState<CameraFacing>('user')
+  const [facing, setFacing] = useState<CameraFacing>('environment')
   const [switching, setSwitching] = useState(false)
 
   useEffect(
@@ -90,7 +91,12 @@ export function SnapCameraTryOn() {
       const handle = await startSnapCamera(canvas, config, {
         facing,
         signal: controller.signal,
-        onLensError: () => setStatus('error')
+        studio,
+        onLensError: () => {
+          if (controller.signal.aborted) return
+          void stop()
+          setStatus('error')
+        }
       })
       if (controller.signal.aborted) {
         await handle.dispose()
@@ -128,19 +134,19 @@ export function SnapCameraTryOn() {
   return (
     <section
       aria-labelledby="snap-kamera-heading"
-      className="my-10 overflow-hidden rounded-2xl border border-white/20 bg-[#082421] text-[#f0eee9]"
+      className="my-10 overflow-hidden rounded-2xl border border-white/20 bg-[linear-gradient(135deg,#193e3a,#071e20)] text-[#f0eee9]"
     >
       <div className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div className="p-5 sm:p-8">
-          <h3 id="snap-kamera-heading" className="mt-0 text-2xl font-extrabold">
-            Se TechDown™ i kameraet
-          </h3>
+          <h2 id="snap-kamera-heading" className="mt-0 text-2xl font-extrabold">
+            TechDown Camera
+          </h2>
           <p>
-            Åpne kameraet og se Utekos TechDown™ med kameraeffekten vår, laget med Snap Camera Kit.
+            Se TechDown™ i omgivelsene dine med Snap Camera Kit. På mobil fungerer det best med bakkameraet rettet mot gulvet.
           </p>
           <ul className="my-4 grid gap-1 pl-5 text-sm">
             <li>Kameraet starter først når du trykker på knappen.</li>
-            <li>Før effekten vises, ber Snap deg godta sine vilkår.</li>
+            <li>Snap kan be deg om å godta vilkårene før effekten vises.</li>
             <li>Utekos tar ikke opp eller lagrer bilder fra kameraet.</li>
           </ul>
           <div className="flex flex-wrap gap-2">
@@ -169,7 +175,7 @@ export function SnapCameraTryOn() {
               : '')}
           </p>
         </div>
-        <div className="relative aspect-[3/4] max-h-[36rem] w-full bg-[#001211] md:aspect-auto md:min-h-[28rem]">
+        <div className="relative aspect-[3/4] max-h-[36rem] w-full bg-[radial-gradient(ellipse_at_center,#21534f,#071b1d)] md:aspect-auto md:min-h-[28rem]">
           <canvas
             ref={canvasRef}
             aria-label="Kamerabilde med TechDown-effekt"

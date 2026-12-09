@@ -29,6 +29,7 @@ const sections: readonly FooterSection[] = [
     links: [
       { label: "Kontakt oss", href: "/kontaktskjema" },
       { label: "Vask og vedlikehold", href: "/handlehjelp/vask-og-vedlikehold" },
+      { label: "TechDown™ prøverom", href: "/handlehjelp/proverom" },
       { label: "Størrelsesguide", href: "/handlehjelp/storrelsesguide" },
       { label: "Uteguiden", href: "/uteguiden" },
       { label: "Mine preferanser og samtykker", href: "/handlehjelp/preferanser" },

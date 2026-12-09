@@ -56,6 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl(supportPages.shippingReturns.path), lastModified: supportPages.shippingReturns.dateModified },
     { url: absoluteUrl(supportPages.maintenance.path), lastModified: supportPages.maintenance.article.dateModified },
     { url: absoluteUrl(supportPages.sizeGuide.path) },
+    { url: absoluteUrl(supportPages.fittingRoom.path) },
     editorialEntry(supportPages.about.path),
     { url: absoluteUrl("/personvern") },
     { url: absoluteUrl("/vilkar-betingelser") },

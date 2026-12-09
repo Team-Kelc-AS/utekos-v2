@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
   FITTING_MODES,
@@ -108,13 +109,13 @@ export function TechDownFittingRoom() {
     <section
       id="proverom"
       aria-labelledby="proverom-heading"
-      className="my-10 scroll-mt-28 overflow-hidden rounded-2xl border border-white/20 bg-[#082421] text-[#f0eee9]"
+      className="my-10 scroll-mt-28 overflow-hidden rounded-2xl border border-white/20 bg-[linear-gradient(145deg,#173e3b,#071f20)] text-[#f0eee9]"
     >
       <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div className="p-5 sm:p-8">
-          <h3 id="proverom-heading" className="mt-0 text-2xl font-extrabold">
-            Prøverom: se hvor TechDown™ ender på deg
-          </h3>
+          <h2 id="proverom-heading" className="mt-0 text-2xl font-extrabold">
+            Hvor langt rekker plagget?
+          </h2>
           <p>
             Skriv inn høyden din. Du ser hvor nederkanten havner i hver størrelse, målt fra hettesømmen midt bak
             med plaggmålene våre.
@@ -250,7 +251,7 @@ export function TechDownFittingRoom() {
           </p>
         </div>
 
-        <div className="flex min-h-[32rem] flex-col bg-[#001211]">
+        <div className="flex min-h-[32rem] flex-col bg-[radial-gradient(ellipse_at_center,#245b59_0%,#0a2d30_55%,#041a1c_100%)]">
           <div className="relative flex-1">
             <canvas
               ref={canvasRef}
@@ -270,7 +271,8 @@ export function TechDownFittingRoom() {
                 </span>
               ))}
             {!ready && (
-              <div className="absolute inset-0 grid place-content-center gap-3 p-6 text-center">
+              <div className="absolute inset-0 flex flex-col items-center justify-end gap-3 p-6 text-center">
+                <Image src={mode === "parkas" ? "/images/frontpage/techdown-3d-poster-parkas.webp" : "/images/frontpage/techdown-3d-poster.webp"} alt="" width={1200} height={1600} sizes="(max-width: 900px) 90vw, 480px" className="min-h-0 w-full flex-1 object-contain" />
                 {status === "failed" ? (
                   <p className="m-0">3D-visningen kunne ikke vises på denne enheten. Tabellen gjelder fortsatt.</p>
                 ) : (
