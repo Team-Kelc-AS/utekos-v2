@@ -62,22 +62,6 @@ async function pickLens(cameraKit: CameraKit, config: SnapCameraConfig): Promise
   return lens
 }
 
-async function attachCamera(session: CameraKitSession, facing: CameraFacing) {
-  const stream = await openCamera(facing)
-  try {
-    const source = createMediaStreamSource(stream, {
-      cameraType: facing,
-      disableSourceAudio: true,
-      transform: facing === 'user' ? Transform2D.MirrorX : Transform2D.Identity
-    })
-    await session.setSource(source)
-    return stream
-  } catch (error) {
-    stopTracks(stream)
-    throw error
-  }
-}
-
 /**
  * Starts Snap Camera Kit on the canvas. Snap shows its own terms prompt before the
  * first Lens is applied; declining rejects with a LegalError.
@@ -93,9 +77,27 @@ export async function startSnapCamera(
   let disposed = false
   let subscription: { unsubscribe(): void } | undefined
 
+  const stopCurrentTracks = () => stopTracks(stream)
+  signal.addEventListener('abort', stopCurrentTracks, { once: true })
+
+  async function attachCamera(activeSession: CameraKitSession, next: CameraFacing) {
+    const opened = await openCamera(next)
+    if (disposed || signal.aborted) {
+      stopTracks(opened)
+      throw abortError()
+    }
+    stream = opened
+    await activeSession.setSource(createMediaStreamSource(opened, {
+      cameraType: next,
+      disableSourceAudio: true,
+      transform: next === 'user' ? Transform2D.MirrorX : Transform2D.Identity
+    }))
+  }
+
   const dispose = async () => {
     if (disposed) return
     disposed = true
+    signal.removeEventListener('abort', stopCurrentTracks)
     subscription?.unsubscribe()
     stopTracks(stream)
     stream = null
@@ -116,7 +118,7 @@ export async function startSnapCamera(
     const lens = studio ? undefined : await pickLens(cameraKit, config)
     if (signal.aborted) throw abortError()
 
-    stream = await attachCamera(session, facing)
+    await attachCamera(session, facing)
     if (signal.aborted) throw abortError()
 
     if (lens) await session.applyLens(lens)
@@ -142,7 +144,7 @@ export async function startSnapCamera(
         if (disposed) return
         await activeSession.pause()
         stopTracks(stream)
-        stream = await attachCamera(activeSession, next)
+        await attachCamera(activeSession, next)
         if (disposed) {
           stopTracks(stream)
           return

@@ -114,12 +114,14 @@ export function SnapCameraTryOn({ studio }: { studio?: StudioConnection } = {}) 
   const flip = async () => {
     const handle = handleRef.current
     if (!handle || switching) return
+    const controller = abortRef.current
     const next: CameraFacing = facing === 'user' ? 'environment' : 'user'
     setSwitching(true)
     try {
       await handle.switchCamera(next)
-      setFacing(next)
+      if (handleRef.current === handle) setFacing(next)
     } catch (error) {
+      if (controller?.signal.aborted || handleRef.current !== handle) return
       await stop()
       const failed = statusFromError(error)
       if (failed) setStatus(failed)
