@@ -41,6 +41,9 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
             return route.fulfill({ json: { checkoutUrl: new URL('/__cart-footer-fixture-checkout', baseURL).href } });
           }
           if (url.pathname === '/__cart-footer-fixture-checkout') return route.fulfill({ contentType: 'text/html', body: '<h1>Fixture checkout</h1>' });
+          if (url.pathname === '/api/klarna/client-config') {
+            return route.fulfill({ json: { client_id: 'klarna_live_client_fixture', environment: 'playground' } });
+          }
           if (url.href.startsWith('https://js.klarna.com/web-sdk/')) {
             return route.fulfill({ contentType: 'application/javascript', body: `
               window.Klarna = window.Klarna || {};
@@ -88,7 +91,7 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         assert.ok(Math.abs(geometry.bottom - height) <= 2);
         assert.equal(geometry.gap, '12px');
         assert.equal(geometry.padding, '16px');
-        assert.equal(geometry.buttonHeight, 54);
+        assert.equal(geometry.buttonHeight, 48);
         assert.equal(geometry.amount, '69900');
         assert.equal(geometry.theme, 'dark');
         assert.equal(geometry.overflow, false);

@@ -1,0 +1,22 @@
+.landing {
+  --campaign-gutter: 1rem;
+  --campaign-section-gap: 2.5rem;
+
+  --campaign-background: var(--background);
+  --campaign-foreground: var(--foreground);
+
+  background-color: var(--campaign-background);
+  color: var(--campaign-foreground);
+}
+
+@media (min-width: 640px) {
+  .landing {
+    --campaign-gutter: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .landing {
+    --campaign-gutter: 3rem;
+  }
+}
