@@ -3,12 +3,15 @@ import 'server-only'
 import { getImageProps } from 'next/image'
 import Link from 'next/link'
 
-import productImage from '@public/UtekosTechDown_1440x1800_4.webp'
-
+import { KlarnaLogo } from '@/components/payments/KlarnaLogo'
+import { VippsLogo } from '@/components/payments/VippsLogo'
 import { formatMoney } from '@/lib/products/money'
+
+import productImage from '@public/UtekosTechDown_1440x1800_4.webp'
 
 import { campaign } from '../_data/campaign'
 import TechDownPurchase from '../_interactive/TechDownPurchase'
+import CampaignReviews from './components/CampaignReviews'
 
 import foundation from '../_styles/landing.module.css'
 import styles from '../_styles/techdown.module.css'
@@ -33,6 +36,7 @@ const benefits = [
 
 export default function TechDownPresentation() {
   const product = campaign.techDown
+  const trust = campaign.trust
 
   const { props: imageProps } = getImageProps({
     src: productImage,
@@ -70,14 +74,28 @@ export default function TechDownPresentation() {
             de gode øyeblikkene ute.
           </p>
 
+          <CampaignReviews />
+
           <div className={styles.priceBlock}>
             <p className={styles.price}>
               {formatMoney(product.price)}
             </p>
 
-            <p className={foundation.muted}>
-              Gratis ordinær frakt i Norge
+            <p className={styles.stock}>
+              <span aria-hidden="true" />
+              {trust.stockLabel}
             </p>
+
+            <p>{trust.shippingLabel}</p>
+
+            <div className={styles.delivery}>
+              <strong>{trust.deliveryLabel}</strong>
+
+              <p className={foundation.muted}>
+                Basert på tidligere bestillinger.
+                Leveringstiden varierer.
+              </p>
+            </div>
           </div>
         </header>
 
@@ -96,33 +114,31 @@ export default function TechDownPresentation() {
             className={styles.benefits}
             aria-label="Produktfordeler"
           >
-            {benefits.map(
-              ({ title, description }) => (
-                <li
-                  key={title}
-                  className={styles.benefit}
+            {benefits.map(({ title, description }) => (
+              <li
+                key={title}
+                className={styles.benefit}
+              >
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
                 >
-                  <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m5 12 4 4L19 6" />
-                  </svg>
+                  <path d="m5 12 4 4L19 6" />
+                </svg>
 
-                  <div>
-                    <strong>{title}</strong>
-                    <p>{description}</p>
-                  </div>
-                </li>
-              )
-            )}
+                <div>
+                  <strong>{title}</strong>
+                  <p>{description}</p>
+                </div>
+              </li>
+            ))}
           </ul>
 
           <div className={styles.decision}>
@@ -134,25 +150,67 @@ export default function TechDownPresentation() {
               handle={product.handle}
               productPath={product.path}
               variants={product.variants}
+              reassurance={
+                <div className={styles.purchaseConfidence}>
+                  <strong>Gi gaven med trygghet</strong>
+
+                  <p>Gratis størrelsesbytte</p>
+
+                  <p>
+                    Utvidet bytterett for julegaver
+                    {' '}til {trust.exchangeDeadline}.
+                  </p>
+
+                  <Link
+                    href="/frakt-og-retur#storrelsesbytte"
+                    prefetch={false}
+                    className={styles.textLink}
+                  >
+                    Se vilkårene for størrelsesbytte
+                  </Link>
+                </div>
+              }
             />
 
-            <div className={styles.purchaseConfidence}>
-              <strong>
-                Ekstra trygghet ved julekjøp
-              </strong>
+            <div className={styles.payment}>
+              <p>Betalingsalternativer i kassen</p>
+
+              <ul
+                className={styles.paymentMethods}
+                aria-label="Betalingsmetoder"
+              >
+                <li>
+                  <KlarnaLogo
+                    role="img"
+                    aria-label="Klarna"
+                  />
+                </li>
+
+                <li>
+                  <VippsLogo
+                    role="img"
+                    aria-label="Vipps"
+                  />
+                </li>
+
+                <li>Mastercard</li>
+                <li>Google Pay</li>
+                <li>Apple Pay</li>
+                <li>Visa</li>
+              </ul>
+
+              <p className={styles.paymentNote}>
+                Tilgjengelige betalingsmetoder vises
+                i kassen.
+              </p>
+            </div>
+
+            <div className={styles.returnEvidence}>
+              <strong>{trust.returnLabel}.</strong>
 
               <p>
-                Se våre utvidede returvilkår
-                for julen.
+                Basert på Utekos’ historiske bestillinger.
               </p>
-
-              <Link
-                href="/frakt-og-retur#utvidet-returfrist-julen-2026"
-                prefetch={false}
-                className={styles.textLink}
-              >
-                Les julevilkårene
-              </Link>
             </div>
           </div>
 

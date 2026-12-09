@@ -1,14 +1,36 @@
 "use client"
 
+import { useId, useState } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { changeCart, useCartState } from '@/lib/cart/client'
+
+import {
+  changeCart,
+  useCartState,
+} from '@/lib/cart/client'
 
 import foundation from '../_styles/landing.module.css'
 import styles from '../_styles/techdown.module.css'
 
+const KlarnaExpress = dynamic(
+  () => import(
+    '@/components/klarna/KlarnaProductExpressCheckout'
+  ).then(module => module.KlarnaProductExpressCheckout),
+  {
+    ssr: false,
+    loading: () => (
+      <p role="status">
+        Laster Klarna …
+      </p>
+    ),
+  }
+)
+
 type Props = {
   handle: string
   productPath: string
+  reassurance: React.ReactNode
+
   variants: readonly {
     id: string
     size: string
@@ -20,8 +42,16 @@ export default function TechDownPurchase({
   handle,
   productPath,
   variants,
+  reassurance,
 }: Props) {
+  const hintId = useId()
   const { pending } = useCartState()
+
+  const [selectedId, setSelectedId] = useState('')
+
+  const selected = variants.find(
+    variant => variant.id === selectedId
+  )
 
   function addToCart(
     event: React.FormEvent<HTMLFormElement>
@@ -31,118 +61,129 @@ export default function TechDownPurchase({
     if (pending) return
 
     const data = new FormData(event.currentTarget)
-    const variantId = data.get('variant')
 
-    const selected = variants.find(
-      variant => variant.id === variantId
+    const variant = variants.find(
+      item => item.id === data.get('variant')
     )
 
-    if (!selected) return
+    if (!variant) return
 
     void changeCart({
       action: 'add',
       handle,
-      variantId: selected.id,
+      variantId: variant.id,
       quantity: 1,
     })
   }
 
   return (
-    <form
-      className={styles.purchase}
-      action={productPath}
-      method="get"
-      onSubmit={addToCart}
-      aria-busy={pending}
-    >
-      <fieldset
-        className={styles.fieldset}
-        disabled={pending}
-        aria-describedby="campaign-size-hint"
+    <div className={styles.purchase}>
+      <form
+        className={styles.purchase}
+        action={productPath}
+        method="get"
+        onSubmit={addToCart}
+        aria-busy={pending}
       >
-        <legend className={styles.legend}>
-          Velg størrelse til mottakeren
-        </legend>
-
-        <p
-          id="campaign-size-hint"
-          className={foundation.muted}
+        <fieldset
+          className={styles.fieldset}
+          disabled={pending}
+          aria-describedby={hintId}
         >
-          Ta utgangspunkt i personens høyde.
-        </p>
+          <legend className={styles.legend}>
+            Velg størrelse til mottakeren
+          </legend>
 
-        <div className={styles.sizeGrid}>
-          {variants.map(variant => (
-            <label
-              key={variant.id}
-              className={styles.sizeOption}
-            >
-              <input
-                type="radio"
-                name="variant"
-                value={variant.id}
-                required
-              />
-
-              <span className={styles.sizeText}>
-                <strong>{variant.size}</strong>
-                {variant.heightGuide && <span>{variant.heightGuide}</span>}
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <details className={styles.sizeGuide}>
-        <summary>
-          Hjelp til å velge størrelse
-        </summary>
-
-        <div className={styles.sizeGuideContent}>
-          <p>
-            Velg primært etter mottakerens høyde,
-            og ta hensyn til hvor mye plass personen
-            ønsker til klær under plagget.
+          <p
+            id={hintId}
+            className={foundation.muted}
+          >
+            Ta utgangspunkt i personens høyde.
           </p>
 
-          <Link
-            href="/handlehjelp/storrelsesguide#techdown"
-            prefetch={false}
-            className={styles.textLink}
-          >
-            Se komplett størrelsesguide
-          </Link>
-        </div>
-      </details>
+          <div className={styles.sizeGrid}>
+            {variants.map(variant => (
+              <label
+                key={variant.id}
+                className={styles.sizeOption}
+              >
+                <input
+                  type="radio"
+                  name="variant"
+                  value={variant.id}
+                  checked={selectedId === variant.id}
+                  onChange={() => setSelectedId(variant.id)}
+                  required
+                />
 
-      <p className={styles.reassurance}>
-        <strong>Gratis størrelsesbytte.</strong>
-        {' '}Samme modell og farge.{' '}
-        <Link
-          href="/frakt-og-retur#storrelsesbytte"
-          prefetch={false}
-          className={styles.textLink}
+                <span className={styles.sizeText}>
+                  <strong>{variant.size}</strong>
+
+                  {variant.heightGuide && (
+                    <span>{variant.heightGuide}</span>
+                  )}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <details className={styles.sizeGuide}>
+          <summary>
+            Hjelp til å velge størrelse
+          </summary>
+
+          <div className={styles.sizeGuideContent}>
+            <p>
+              Velg primært etter mottakerens høyde,
+              og ta hensyn til hvor mye plass personen
+              ønsker til klær under plagget.
+            </p>
+
+            <Link
+              href="/handlehjelp/storrelsesguide#techdown"
+              prefetch={false}
+              className={styles.textLink}
+            >
+              Se komplett størrelsesguide
+            </Link>
+          </div>
+        </details>
+
+        {reassurance}
+
+        <button
+          type="submit"
+          disabled={pending}
+          className={`${foundation.primaryAction} ${styles.purchaseButton}`}
         >
-          Se vilkårene
-        </Link>
-      </p>
+          {pending
+            ? 'Handlekurven oppdateres …'
+            : 'Legg i handlekurv'}
+        </button>
 
-      <button
-        type="submit"
-        disabled={pending}
-        className={foundation.primaryAction}
-      >
-        {pending
-          ? 'Handlekurven oppdateres …'
-          : 'Legg i handlekurv'}
-      </button>
+        <noscript>
+          <p>
+            Du fortsetter til produktsiden med
+            valgt størrelse.
+          </p>
+        </noscript>
+      </form>
 
-      <noscript>
-        <p>
-          Du fortsetter til produktsiden med
-          valgt størrelse for å gjennomføre kjøpet.
-        </p>
-      </noscript>
-    </form>
+      <div className={styles.expressSlot}>
+        {selected ? (
+          <KlarnaExpress
+            key={selected.id}
+            handle={handle}
+            variantId={selected.id}
+            disabled={pending}
+          />
+        ) : (
+          <p className={styles.expressHint}>
+            Velg størrelse for Klarna Express Checkout
+          </p>
+        )}
+      </div>
+    </div>
   )
 }
