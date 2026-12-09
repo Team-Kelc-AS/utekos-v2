@@ -1,0 +1,187 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import type { CameraFacing, SnapCameraConfig, SnapCameraHandle } from './snapCameraSession'
+
+type Status = 'idle' | 'loading' | 'running' | 'denied' | 'no-camera' | 'unsupported' | 'terms' | 'error'
+
+const button =
+  'inline-flex min-h-11 items-center justify-center rounded-full border border-white/25 px-4 py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#75dbd3] disabled:opacity-40'
+const primaryButton = `${button} border-[#e35205] bg-[#e35205] text-white`
+
+const messages: Record<Exclude<Status, 'idle' | 'loading' | 'running'>, string> = {
+  denied: 'Nettleseren fikk ikke bruke kameraet. Gi tilgang i nettleserinnstillingene og prøv igjen.',
+  'no-camera': 'Fant ikke noe kamera på denne enheten.',
+  unsupported: 'Kameraeffekten støttes ikke i denne nettleseren eller på denne enheten.',
+  terms: 'Effekten starter bare når Snaps vilkår er godtatt. Du kan prøve igjen når du vil.',
+  error: 'Kameraeffekten kunne ikke startes akkurat nå. Prøv igjen senere.'
+}
+
+function readConfig(): SnapCameraConfig | null {
+  const apiToken = process.env.NEXT_PUBLIC_SNAP_CAMERA_KIT_API_TOKEN?.trim()
+  const lensGroupId = process.env.NEXT_PUBLIC_SNAP_CAMERA_KIT_LENS_GROUP_ID?.trim()
+  const lensId = process.env.NEXT_PUBLIC_SNAP_CAMERA_KIT_LENS_ID?.trim()
+  if (!apiToken || !lensGroupId) return null
+  return lensId ? { apiToken, lensGroupId, lensId } : { apiToken, lensGroupId }
+}
+
+function statusFromError(error: unknown): Status | null {
+  const name = error instanceof Error || error instanceof DOMException ? error.name : ''
+  switch (name) {
+    case 'AbortError':
+      return null
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return 'denied'
+    case 'NotFoundError':
+    case 'OverconstrainedError':
+      return 'no-camera'
+    case 'PlatformNotSupportedError':
+    case 'WebGLError':
+      return 'unsupported'
+    case 'LegalError':
+      return 'terms'
+    default:
+      return 'error'
+  }
+}
+
+export function SnapCameraTryOn() {
+  const [config] = useState(readConfig)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const handleRef = useRef<SnapCameraHandle | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+  const [status, setStatus] = useState<Status>('idle')
+  const [facing, setFacing] = useState<CameraFacing>('user')
+  const [switching, setSwitching] = useState(false)
+
+  useEffect(
+    () => () => {
+      abortRef.current?.abort()
+      void handleRef.current?.dispose()
+      handleRef.current = null
+    },
+    []
+  )
+
+  if (!config) return null
+
+  const stop = async () => {
+    abortRef.current?.abort()
+    abortRef.current = null
+    const handle = handleRef.current
+    handleRef.current = null
+    setStatus('idle')
+    await handle?.dispose()
+  }
+
+  const start = async () => {
+    const canvas = canvasRef.current
+    if (!canvas || status === 'loading') return
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setStatus('unsupported')
+      return
+    }
+    const controller = new AbortController()
+    abortRef.current = controller
+    setStatus('loading')
+    try {
+      const { startSnapCamera } = await import('./snapCameraSession')
+      const handle = await startSnapCamera(canvas, config, {
+        facing,
+        signal: controller.signal,
+        onLensError: () => setStatus('error')
+      })
+      if (controller.signal.aborted) {
+        await handle.dispose()
+        return
+      }
+      handleRef.current = handle
+      setStatus('running')
+    } catch (error) {
+      if (controller.signal.aborted) return
+      const next = statusFromError(error)
+      if (next) setStatus(next)
+    }
+  }
+
+  const flip = async () => {
+    const handle = handleRef.current
+    if (!handle || switching) return
+    const next: CameraFacing = facing === 'user' ? 'environment' : 'user'
+    setSwitching(true)
+    try {
+      await handle.switchCamera(next)
+      setFacing(next)
+    } catch (error) {
+      await stop()
+      const failed = statusFromError(error)
+      if (failed) setStatus(failed)
+    } finally {
+      setSwitching(false)
+    }
+  }
+
+  const running = status === 'running'
+  const message = status in messages ? messages[status as keyof typeof messages] : null
+
+  return (
+    <section
+      aria-labelledby="snap-kamera-heading"
+      className="my-10 overflow-hidden rounded-2xl border border-white/20 bg-[#082421] text-[#f0eee9]"
+    >
+      <div className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <div className="p-5 sm:p-8">
+          <h3 id="snap-kamera-heading" className="mt-0 text-2xl font-extrabold">
+            Se TechDown™ i kameraet
+          </h3>
+          <p>
+            Åpne kameraet og se Utekos TechDown™ med kameraeffekten vår, laget med Snap Camera Kit.
+          </p>
+          <ul className="my-4 grid gap-1 pl-5 text-sm">
+            <li>Kameraet starter først når du trykker på knappen.</li>
+            <li>Før effekten vises, ber Snap deg godta sine vilkår.</li>
+            <li>Utekos tar ikke opp eller lagrer bilder fra kameraet.</li>
+          </ul>
+          <div className="flex flex-wrap gap-2">
+            {running ?
+              <>
+                <button type="button" className={button} onClick={() => void stop()}>
+                  Stopp kamera
+                </button>
+                <button type="button" className={button} onClick={() => void flip()} disabled={switching}>
+                  {facing === 'user' ? 'Bruk bakkamera' : 'Bruk frontkamera'}
+                </button>
+              </>
+            : status === 'loading' ?
+              <button type="button" className={button} onClick={() => void stop()}>
+                Avbryt
+              </button>
+            : <button type="button" className={primaryButton} onClick={() => void start()}>
+                Start kamera
+              </button>
+            }
+          </div>
+          <p className="mb-0 min-h-6 text-sm" role="status" aria-live="polite">
+            {message ??
+              (running ? 'Kameraet er på.'
+              : status === 'loading' ? 'Starter kameraet. Godta kameratilgang hvis nettleseren spør.'
+              : '')}
+          </p>
+        </div>
+        <div className="relative aspect-[3/4] max-h-[36rem] w-full bg-[#001211] md:aspect-auto md:min-h-[28rem]">
+          <canvas
+            ref={canvasRef}
+            aria-label="Kamerabilde med TechDown-effekt"
+            className={`absolute inset-0 size-full object-contain ${running ? '' : 'invisible'}`}
+          />
+          {!running && (
+            <div className="absolute inset-0 grid place-content-center p-6 text-center text-sm text-[#f0eee9]/80">
+              {status === 'loading' ? 'Laster kameraeffekten …' : 'Kamerabildet vises her.'}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}

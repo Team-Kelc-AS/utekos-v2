@@ -1,0 +1,132 @@
+import {
+  bootstrapCameraKit,
+  createMediaStreamSource,
+  Transform2D,
+  type CameraKit,
+  type CameraKitSession,
+  type Lens
+} from '@snap/camera-kit'
+
+export type CameraFacing = 'user' | 'environment'
+
+export type SnapCameraConfig = {
+  apiToken: string
+  lensGroupId: string
+  lensId?: string
+}
+
+export type SnapCameraHandle = {
+  lensName: string
+  switchCamera: (facing: CameraFacing) => Promise<void>
+  dispose: () => Promise<void>
+}
+
+type StartOptions = {
+  facing: CameraFacing
+  signal: AbortSignal
+  onLensError: () => void
+}
+
+function abortError() {
+  return new DOMException('Kameraet ble stoppet.', 'AbortError')
+}
+
+async function openCamera(facing: CameraFacing) {
+  return navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: {
+      facingMode: facing,
+      width: { ideal: 1280 },
+      height: { ideal: 1280 }
+    }
+  })
+}
+
+function stopTracks(stream: MediaStream | null) {
+  stream?.getTracks().forEach(track => track.stop())
+}
+
+async function pickLens(cameraKit: CameraKit, config: SnapCameraConfig): Promise<Lens> {
+  if (config.lensId) {
+    return cameraKit.lensRepository.loadLens(config.lensId, config.lensGroupId)
+  }
+  const { lenses } = await cameraKit.lensRepository.loadLensGroups([config.lensGroupId])
+  const lens = lenses[0]
+  if (!lens) throw new Error('Fant ingen Lens i Lens-gruppen.')
+  return lens
+}
+
+async function attachCamera(session: CameraKitSession, facing: CameraFacing) {
+  const stream = await openCamera(facing)
+  const source = createMediaStreamSource(stream, {
+    cameraType: facing,
+    disableSourceAudio: true,
+    transform: facing === 'user' ? Transform2D.MirrorX : Transform2D.Identity
+  })
+  await session.setSource(source)
+  return stream
+}
+
+/**
+ * Starts Snap Camera Kit on the canvas. Snap shows its own terms prompt before the
+ * first Lens is applied; declining rejects with a LegalError.
+ */
+export async function startSnapCamera(
+  canvas: HTMLCanvasElement,
+  config: SnapCameraConfig,
+  { facing, signal, onLensError }: StartOptions
+): Promise<SnapCameraHandle> {
+  let cameraKit: CameraKit | null = null
+  let session: CameraKitSession | null = null
+  let stream: MediaStream | null = null
+  let disposed = false
+
+  const dispose = async () => {
+    if (disposed) return
+    disposed = true
+    stopTracks(stream)
+    stream = null
+    await session?.pause().catch(() => undefined)
+    await cameraKit?.destroy().catch(() => undefined)
+  }
+
+  try {
+    cameraKit = await bootstrapCameraKit({ apiToken: config.apiToken })
+    if (signal.aborted) throw abortError()
+
+    session = await cameraKit.createSession({ liveRenderTarget: canvas })
+    session.events.addEventListener('error', ({ detail }) => {
+      if (detail.error.name === 'LensExecutionError') onLensError()
+    })
+
+    const lens = await pickLens(cameraKit, config)
+    if (signal.aborted) throw abortError()
+
+    stream = await attachCamera(session, facing)
+    if (signal.aborted) throw abortError()
+
+    await session.applyLens(lens)
+    if (signal.aborted) throw abortError()
+    await session.play()
+
+    const activeSession = session
+    return {
+      lensName: lens.name,
+      dispose,
+      async switchCamera(next) {
+        if (disposed) return
+        await activeSession.pause()
+        stopTracks(stream)
+        stream = await attachCamera(activeSession, next)
+        if (disposed) {
+          stopTracks(stream)
+          return
+        }
+        await activeSession.play()
+      }
+    }
+  } catch (error) {
+    await dispose()
+    throw error
+  }
+}
