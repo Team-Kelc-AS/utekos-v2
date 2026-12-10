@@ -137,7 +137,7 @@ Dette er aldri en påstand om mottak eller annonseattribusjon.
 | `page_view` | `page_view` (disabled; uten registeradapter) | `PageView` | `page_view` | — | `PAGE_VIEW` |
 | `view_item_list` | `view_item_list` | `ViewItemList` | `view_item_list` (blocked_no_worker; uten registeradapter) | — | — |
 | `select_item` | `select_item` | `SelectItem` | `select_item` (blocked_no_worker; uten registeradapter) | — | — |
-| `view_item` | `view_item` | `ViewContent` | `view_item` (blocked_no_worker; uten registeradapter) | `page_visit` | `VIEW_CONTENT` |
+| `view_item` | `view_item` | `ViewContent` | `view_item` | `page_visit` | `VIEW_CONTENT` |
 | `add_to_wishlist` | `add_to_wishlist` | `AddToWishlist` | `add_to_wishlist` (blocked_no_worker; uten registeradapter) | `add_to_wishlist` | — |
 | `add_to_cart` | `add_to_cart` | `AddToCart` | `add_to_cart` | `add_to_cart` | `ADD_CART` |
 | `remove_from_cart` | `remove_from_cart` | `RemoveFromCart` | `remove_from_cart` (blocked_no_worker; uten registeradapter) | — | — |
