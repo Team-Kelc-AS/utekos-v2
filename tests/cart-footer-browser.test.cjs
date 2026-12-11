@@ -87,8 +87,8 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         });
         assert.ok(Math.abs(geometry.bottom - height) <= 2);
         assert.equal(geometry.gap, '12px');
-        assert.equal(geometry.padding, '16px');
-        assert.equal(geometry.buttonHeight, 54);
+        assert.equal(geometry.padding, '16px 24px 24px');
+        assert.equal(geometry.buttonHeight, 52);
         assert.equal(geometry.amount, '69900');
         assert.equal(geometry.theme, 'dark');
         assert.equal(geometry.overflow, false);
@@ -108,6 +108,16 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         finishMutation();
         await page.waitForFunction(() => document.querySelector('klarna-placement[data-purchase-amount="139800"]'));
         assert.ok(await page.evaluate(() => window.cartPlacementRefreshes >= 2));
+
+        // Shopify's own line discount is shown as a price before, a percent and a saving row.
+        cart = { ...cart, subtotal: money(1258.2), total: money(1258.2), lines: [{ ...cart.lines[0], total: money(1258.2), listTotal: money(1398), discounts: [{ label: 'Fixture-rabatt', amount: money(139.8) }] }] };
+        await refresh();
+        await footer.getByText('Du sparer').waitFor();
+        assert.match(await footer.innerText(), /−139,80\s*kr/);
+        const lineText = await page.getByRole('list', { name: 'Varer i handlekurven' }).innerText();
+        assert.match(lineText, /−10\s*%/);
+        assert.match(lineText, /1\s398\skr/);
+        assert.match(lineText, /Fixture-rabatt/);
 
         cart = { ...cart, lines: cart.lines.map(line => ({ ...line, available: false })) };
         await refresh();

@@ -1,6 +1,8 @@
 "use client";
 
 import { checkout } from "@/lib/cart/client";
+import { cartSummary } from "@/lib/cart/pricing";
+import { shippingStatus } from "@/lib/cart/suggestions";
 import type { Cart } from "@/lib/cart/types";
 import { formatMoney } from "@/lib/products/money";
 import { KlarnaCartCreditPromotion } from "@/assets/components/klarna/KlarnaCartCreditPromotion";
@@ -11,7 +13,11 @@ export default function CartFooter({ cart, pending }: { cart: Cart; pending: boo
   if (!cart.lines.length) return null;
 
   const hasUnavailableLines = cart.lines.some((line) => !line.available);
-  const subtotal = formatMoney(cart.subtotal, 2);
+  const summary = cartSummary(cart);
+  const shipping = shippingStatus(cart);
+  const saved = summary && Number(summary.saved.amount) > 0 ? summary : null;
+  // Display only: the amount after every discount Shopify has applied in the cart.
+  const subtotal = formatMoney(summary?.payable ?? cart.subtotal, 2);
   const disabledReason = hasUnavailableLines
     ? "Fjern utsolgte varer fra handlekurven før du går til kassen."
     : undefined;
@@ -23,10 +29,27 @@ export default function CartFooter({ cart, pending }: { cart: Cart; pending: boo
           En eller flere varer i handlekurven er ikke lenger tilgjengelige. Fjern dem før du går til kassen.
         </p>
       )}
-      <div className={styles.cartTotal}>
-        <span>Delsum</span>
-        <span>{subtotal}</span>
-      </div>
+      <dl className={styles.receipt}>
+        {saved && (
+          <div className={styles.receiptRow} data-saving="">
+            <dt>
+              Du sparer
+              {saved.labels.length > 0 && <span className={styles.receiptNote}>{saved.labels.join(" · ")}</span>}
+            </dt>
+            <dd>−{formatMoney(saved.saved)}</dd>
+          </div>
+        )}
+        {shipping && (
+          <div className={styles.receiptRow}>
+            <dt>Frakt</dt>
+            <dd>{shipping.free ? "Gratis" : "Beregnes i kassen"}</dd>
+          </div>
+        )}
+        <div className={styles.cartTotal}>
+          <dt>Delsum</dt>
+          <dd>{subtotal}</dd>
+        </div>
+      </dl>
       <KlarnaCartCreditPromotion total={cart.total} />
       <div className={styles.checkoutActions}>
         <button

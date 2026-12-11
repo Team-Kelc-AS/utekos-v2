@@ -1,0 +1,169 @@
+/*
+ * Utekos gradient foundation.
+ *
+ * Rules for every gradient on the site:
+ * 1. Draw gradients with CSS, never as a JPEG/WebP/PNG plate. Image
+ *    compression turns a smooth ramp into visible bands and blocks.
+ * 2. Ramps are eased in OKLab (scripts/design/gradient-stops.mjs) so they have
+ *    no hard start or end (Mach bands). The sRGB stops below are the fallback;
+ *    browsers that support `in oklab` get the same ramp interpolated in OKLab.
+ * 3. Large dark surfaces add --u-dither: a tiny SVG noise tile blended with
+ *    `overlay`. It breaks up the 8-bit steps that Safari leaves visible on wide
+ *    navy gradients (Chrome dithers gradients itself). Small elements such as
+ *    buttons and pills do not need it.
+ *
+ * Usage in a CSS module:
+ *   background-color: var(--u-quiet-900);
+ *   background-image: var(--u-dither), var(--u-grad-quiet);
+ *   background-blend-mode: overlay, normal;
+ * or add the `u-surface-quiet` class.
+ */
+
+:root {
+  /* Owner palettes: Copper (mirrored ramp), Champagne, QuietLuxury. */
+  --u-copper-900: #4a1c00;
+  --u-copper-800: #732c00;
+  --u-copper-700: #963900;
+  --u-copper-600: #b94700;
+  --u-copper-500: #df661a;
+  --u-champagne-500: #c3bcaf;
+  --u-champagne-400: #cfc9bd;
+  --u-champagne-300: #dbd6cb;
+  --u-champagne-200: #e6e2d9;
+  --u-champagne-100: #f0eee9;
+  --u-quiet-900: #13141d;
+  --u-quiet-800: #181a25;
+  --u-quiet-700: #1d1f2d;
+  --u-quiet-600: #222436;
+  --u-quiet-500: #27293d;
+
+  /* Grey fractal noise at 16 % alpha. Measured in Chromium on #1d1f2d to
+     #13141d: per-pixel spread about 0.5 of a level, no flat run over 10 px. */
+  --u-dither: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 .16'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* Eased sRGB fallbacks. */
+  --u-grad-quiet: linear-gradient(
+    180deg,
+    #222436 0%,
+    #212335 16.7%,
+    #1f2030 33.3%,
+    #1a1c29 50%,
+    #161722 66.7%,
+    #14151e 83.3%,
+    #13141d 100%
+  );
+  --u-grad-quiet-raised: linear-gradient(
+    180deg,
+    #1d1f2d 0%,
+    #1c1e2c 25%,
+    #1a1c29 50%,
+    #191b26 75%,
+    #181a25 100%
+  );
+  --u-grad-copper: linear-gradient(
+    180deg,
+    #b94700 0%,
+    #b54500 25%,
+    #a74000 50%,
+    #9a3b00 75%,
+    #963900 100%
+  );
+  --u-grad-copper-meter: linear-gradient(
+    90deg,
+    #732c00 0%,
+    #792f01 16.7%,
+    #8a3804 33.3%,
+    #a7480b 50%,
+    #c65813 66.7%,
+    #d96318 83.3%,
+    #df661a 100%
+  );
+  --u-grad-champagne: linear-gradient(
+    180deg,
+    #f0eee9 0%,
+    #edebe5 25%,
+    #e5e2da 50%,
+    #ded9cf 75%,
+    #dbd6cb 100%
+  );
+  /* Soft copper light in a corner of a dark surface. Use under --u-dither. */
+  --u-glow-copper: radial-gradient(
+    120% 55% at 100% 0%,
+    rgb(185 71 0 / 0.16) 0%,
+    rgb(185 71 0 / 0.1) 28%,
+    rgb(185 71 0 / 0.04) 55%,
+    rgb(185 71 0 / 0) 80%
+  );
+  /* Hairline that fades out at both ends instead of stopping hard. */
+  --u-hairline: linear-gradient(
+    90deg,
+    rgb(240 238 233 / 0) 0%,
+    rgb(240 238 233 / 0.14) 18%,
+    rgb(240 238 233 / 0.14) 82%,
+    rgb(240 238 233 / 0) 100%
+  );
+}
+
+@supports (background-image: linear-gradient(in oklab, red, blue)) {
+  :root {
+    --u-grad-quiet: linear-gradient(
+      180deg in oklab,
+      #222436 0%,
+      #212335 16.7%,
+      #1f2030 33.3%,
+      #1a1c29 50%,
+      #161722 66.7%,
+      #14151e 83.3%,
+      #13141d 100%
+    );
+    --u-grad-quiet-raised: linear-gradient(
+      180deg in oklab,
+      #1d1f2d 0%,
+      #1c1e2c 25%,
+      #1a1c29 50%,
+      #191b26 75%,
+      #181a25 100%
+    );
+    --u-grad-copper: linear-gradient(
+      180deg in oklab,
+      #b94700 0%,
+      #b54500 25%,
+      #a74000 50%,
+      #9a3b00 75%,
+      #963900 100%
+    );
+    --u-grad-copper-meter: linear-gradient(
+      90deg in oklab,
+      #732c00 0%,
+      #792f01 16.7%,
+      #8a3804 33.3%,
+      #a7480b 50%,
+      #c65813 66.7%,
+      #d96318 83.3%,
+      #df661a 100%
+    );
+    --u-grad-champagne: linear-gradient(
+      180deg in oklab,
+      #f0eee9 0%,
+      #edebe5 25%,
+      #e5e2da 50%,
+      #ded9cf 75%,
+      #dbd6cb 100%
+    );
+    --u-glow-copper: radial-gradient(
+      120% 55% at 100% 0% in oklab,
+      rgb(185 71 0 / 0.16) 0%,
+      rgb(185 71 0 / 0.1) 28%,
+      rgb(185 71 0 / 0.04) 55%,
+      rgb(185 71 0 / 0) 80%
+    );
+  }
+}
+
+@layer components {
+  .u-surface-quiet {
+    background-color: var(--u-quiet-900);
+    background-image: var(--u-dither), var(--u-grad-quiet);
+    background-blend-mode: overlay, normal;
+  }
+}
