@@ -4,7 +4,7 @@ import { ProductFallback, ProductSkeleton } from "@/components/product/ProductSk
 import { getProduct } from "@/lib/shopify/getProduct";
 import { getProductHandles } from "@/lib/shopify/getProductHandles";
 import { notFound } from "next/dist/client/components/not-found";
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { assertProductHandles } from "@/lib/catalog/categories";
 import { buildProductMetadata } from "@/lib/seo/productMetadata";
@@ -43,25 +43,16 @@ export async function generateStaticParams() {
   return handles.map((handle) => ({ handle }));
 }
 
-async function readProductSelection({ params, searchParams }: Props) {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: Props): Promise<Metadata> {
   const { handle } = await params;
   const product = await getProduct(handle);
   if (!product) notFound();
   const query = await searchParams;
-  const variant = resolveVariant(product, query);
-  if (!variant) notFound();
-  return { product, query, variant };
-}
+  if (!resolveVariant(product, query)) notFound();
 
-// The viewport must resolve before Next.js streams the document. A notFound()
-// inside the page or its metadata can otherwise arrive after the 200 headers.
-export async function generateViewport(props: Props): Promise<Viewport> {
-  await readProductSelection(props);
-  return {};
-}
-
-export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { product, query } = await readProductSelection(props);
   return buildProductMetadata(product, query);
 }
 
@@ -74,7 +65,15 @@ export default function ProductPage({ params, searchParams }: Props) {
 }
 
 async function ProductContent({ params, searchParams }: Props) {
-  const { product, variant } = await readProductSelection({ params, searchParams });
+  const { handle } = await params;
+  const product = await getProduct(handle);
+
+  if (!product) {
+    notFound();
+  }
+
+  const variant = resolveVariant(product, await searchParams);
+  if (!variant) notFound();
   const color = variant.selectedOptions.find(
     (option) => optionParam(option.name) === "farge",
   )?.value;
