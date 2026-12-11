@@ -2,11 +2,12 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { ExpressPreparationError, finishExpressCheckout, markExpressCheckoutUncertain, prepareExpressCheckout, useCartState } from '@/lib/cart/client';
-import type { CartResult } from '@/lib/cart/types';
+import type { Cart, CartResult } from '@/lib/cart/types';
 import type { KlarnaExpressOrderPayload } from '@/lib/klarna/contracts';
+import { matchesAuthorization, type ExpressQuote } from '@/lib/klarna/quote';
 import { completeKlarnaExpressCheckout, KlarnaCompletionError } from './completeKlarnaExpressCheckout';
 import { loadKlarnaExpressCheckoutSdk, loadKlarnaPublicConfig } from './loadKlarna';
-import type { KlarnaAuthorize } from './types';
+import type { KlarnaAuthorizationResult, KlarnaAuthorize } from './types';
 import styles from './KlarnaExpressCheckoutButton.module.css';
 
 type Prepared = CartResult & (
@@ -14,68 +15,102 @@ type Prepared = CartResult & (
   | { checkoutMethod?: 'klarna'; orderPayload: KlarnaExpressOrderPayload; shopifyCartId: string }
 );
 type Selection = { handle: string; variantId: string; scope?: never } | { scope: 'cart'; handle?: never; variantId?: never };
-type Props = Selection & { disabled?: boolean };
+type Props = Selection & {
+  disabled?: boolean;
+  quote?: ExpressQuote;
+  onPurchaseStart?: () => void;
+  onPrepared?: (cart: Cart) => void;
+};
 
-async function prepare(selection: Selection): Promise<Prepared> {
+async function prepare(selection: Selection, onPrepared?: (cart: Cart) => void): Promise<Prepared> {
   const response = await fetch('/api/klarna/prepare', {
     method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Utekos-Checkout-Fallback': 'shopify' },
     body: JSON.stringify(selection),
   });
   const result = await response.json();
-  if (!response.ok) throw new ExpressPreparationError(
-    result.error || 'Klarna-kassen kunne ikke forberedes.',
-    result.cart && Array.isArray(result.warnings) ? { cart: result.cart, warnings: result.warnings, mutation: result.mutation } : undefined,
-  );
+  if (!response.ok) {
+    const adjusted = result.cart && Array.isArray(result.warnings)
+      ? { cart: result.cart, warnings: result.warnings, mutation: result.mutation } : undefined;
+    if (adjusted?.mutation) onPrepared?.(adjusted.cart);
+    throw new ExpressPreparationError(result.error || 'Klarna-kassen kunne ikke forberedes.', adjusted);
+  }
+  onPrepared?.(result.cart);
   return result;
 }
 
 // Migrated from headless's KlarnaProductExpressCheckout and
 // KlarnaExpressCheckoutButton. Product mode adds the selected variant; cart mode
 // uses the existing lines. Both use the same payment lock and backend bridge.
-export function KlarnaProductExpressCheckout({ handle, variantId, scope, disabled = false }: Props) {
+export function KlarnaProductExpressCheckout({ handle, variantId, scope, disabled = false, quote, onPrepared, onPurchaseStart }: Props) {
   const suffix = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const containerId = `klarna-express-checkout-${suffix}`;
   const hostRef = useRef<HTMLDivElement>(null);
   const initialized = useRef(false);
   const { pending } = useCartState();
-  const current = useRef({ handle, variantId, scope, disabled, pending });
+  const current = useRef({ handle, variantId, scope, disabled, pending, quote, onPrepared, onPurchaseStart });
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
 
-  useEffect(() => { current.current = { handle, variantId, scope, disabled, pending }; }, [handle, variantId, scope, disabled, pending]);
+  useEffect(() => {
+    current.current = { handle, variantId, scope, disabled, pending, quote, onPrepared, onPurchaseStart };
+  }, [handle, variantId, scope, disabled, pending, quote, onPrepared, onPurchaseStart]);
+  const standardCheckout = quote?.checkoutMethod === 'shopify';
+  const fallbackRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     let disposed = false;
     let inFlight = false;
+    let dismiss: (() => void) | undefined;
 
-    async function authorizePurchase(authorize: KlarnaAuthorize) {
+    async function authorizePurchase(authorize?: KlarnaAuthorize) {
       if (inFlight || current.current.disabled || current.current.pending) return;
       inFlight = true;
       setProcessing(true);
       let ownsCartLock = false;
       setError(null);
       try {
-        const prepared = await prepareExpressCheckout(() => {
-          const selection = current.current;
-          return prepare(selection.scope === 'cart'
-            ? { scope: 'cart' }
-            : { handle: selection.handle!, variantId: selection.variantId! });
-        }, result => result.checkoutMethod ?? 'klarna');
+        const selection = current.current;
+        const offer = selection.quote;
+        let authorization: Promise<KlarnaAuthorizationResult> | undefined;
+        function openQuotedCheckout() {
+          selection.onPurchaseStart?.();
+          if (offer?.checkoutMethod !== 'klarna' || !authorize) return;
+          // Enter the SDK in the original browser click, before Shopify or tracking I/O.
+          let receive!: (result: KlarnaAuthorizationResult) => void;
+          authorization = new Promise(resolve => { receive = resolve; });
+          dismiss = () => receive({ approved: false });
+          authorize({ auto_finalize: true, collect_shipping_address: true }, offer.orderPayload, receive);
+        }
+        const target: Selection = selection.scope === 'cart'
+          ? { scope: 'cart' } : { handle: selection.handle!, variantId: selection.variantId! };
+        const prepared = await prepareExpressCheckout(
+          () => prepare(target, selection.onPrepared),
+          result => offer?.checkoutMethod === 'shopify' ? 'shopify' : result.checkoutMethod ?? 'klarna',
+          openQuotedCheckout,
+        );
         ownsCartLock = true;
-        if (prepared.checkoutMethod === 'shopify') {
+        if (disposed) { finishExpressCheckout(); return; }
+        if (authorization && offer?.checkoutMethod === 'klarna' &&
+            (prepared.checkoutMethod === 'shopify' || !matchesAuthorization(offer.orderPayload, prepared.orderPayload))) {
+          throw new Error('Handlekurven ble endret. Kontroller beløpet og start betalingen på nytt.');
+        }
+        if (offer?.checkoutMethod === 'shopify' || prepared.checkoutMethod === 'shopify') {
           window.location.assign(prepared.checkoutUrl);
           return;
         }
         let handled = false;
-        authorize({ auto_finalize: true, collect_shipping_address: true }, prepared.orderPayload, result => {
+        const handleResult = (result: KlarnaAuthorizationResult) => {
           if (handled) return;
           handled = true;
+          dismiss = undefined;
           // A dismissed flow must release the shared cart lock, and only an
           // approved authorization token may reach the order backend.
-          if (result.approved !== true || result.finalize_required === true ||
+          if (disposed || result.approved !== true || result.finalize_required === true ||
               typeof result.authorization_token !== 'string' || !result.authorization_token.trim()) {
             finishExpressCheckout();
             inFlight = false;
@@ -93,13 +128,27 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, disable
             }
             setError(error instanceof Error ? error.message : 'Klarna-kjøpet kunne ikke fullføres.');
           });
-        });
+        };
+        if (authorization) handleResult(await authorization);
+        else if (authorize) {
+          dismiss = () => handleResult({ approved: false });
+          authorize({ auto_finalize: true, collect_shipping_address: true }, prepared.orderPayload, handleResult);
+        }
+        else throw new Error('Handlekurven ble endret. Start betalingen på nytt.');
       } catch (error) {
+        dismiss = undefined;
         if (ownsCartLock) finishExpressCheckout();
         inFlight = false;
         setProcessing(false);
         setError(error instanceof Error ? error.message : 'Klarna-kassen kunne ikke forberedes.');
       }
+    }
+
+    if (standardCheckout) {
+      const fallback = fallbackRef.current;
+      const proceed = () => { void authorizePurchase(); };
+      fallback?.addEventListener('click', proceed);
+      return () => { disposed = true; fallback?.removeEventListener('click', proceed); };
     }
 
     async function initialize() {
@@ -113,11 +162,17 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, disable
           on_click: authorize => { void authorizePurchase(authorize); },
         }, result => {
           if (disposed) return;
-          if (result.show_form === false) setError('Klarna er ikke tilgjengelig akkurat nå.');
+          if (result.show_form === false) {
+            setLoadFailed(true);
+            setError('Klarna er ikke tilgjengelig akkurat nå.');
+          }
           else setReady(true);
         });
       } catch {
-        if (!disposed) setError('Klarna kunne ikke lastes. Prøv igjen senere.');
+        if (!disposed) {
+          setLoadFailed(true);
+          setError('Klarna kunne ikke lastes.');
+        }
       }
     }
 
@@ -127,16 +182,28 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, disable
       void initialize();
     }, { rootMargin: '240px 0px', threshold: 0 });
     observer.observe(host);
-    return () => { disposed = true; observer.disconnect(); };
-  }, [containerId]);
+    const container = host.firstElementChild;
+    return () => {
+      disposed = true;
+      dismiss?.();
+      observer.disconnect();
+      initialized.current = false;
+      container?.replaceChildren();
+    };
+  }, [containerId, standardCheckout, retry]);
 
   return (
     <div className="w-full min-w-0 font-sans">
-      <div ref={hostRef} inert={disabled || pending} aria-busy={processing || (!ready && !error)}>
-        <div id={containerId} className={styles.host} />
+      <div ref={hostRef} inert={disabled || pending} aria-busy={processing || (!standardCheckout && !ready && !error)}>
+        {standardCheckout
+          ? <button type="button" ref={fallbackRef} disabled={disabled || pending} className={styles.standard}>Fortsett til kassen</button>
+          : <div key={retry} id={containerId} className={styles.host} />}
       </div>
       {processing && !error && <p role="status" className="mt-2 text-sm leading-snug">Åpner betaling …</p>}
       {error && <p role="alert" className="mt-2 text-sm leading-snug">{error}</p>}
+      {loadFailed && !standardCheckout && <button type="button" onClick={() => {
+        setError(null); setLoadFailed(false); setReady(false); setRetry(value => value + 1);
+      }}>Prøv igjen</button>}
     </div>
   );
 }

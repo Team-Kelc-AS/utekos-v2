@@ -359,6 +359,11 @@
   display: grid;
 }
 
+.express {
+  --klarna-button-height: 3.5rem;
+  min-height: var(--klarna-button-height);
+}
+
 .buy > button {
   min-height: 3.5rem;
   border: 0;

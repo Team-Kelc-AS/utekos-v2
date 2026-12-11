@@ -136,17 +136,20 @@ export class ExpressPreparationError extends Error {
 export async function prepareExpressCheckout<T extends CartResult>(
   prepare: () => Promise<T>,
   checkoutMethod: (result: T) => CheckoutTrackingMethod = () => "klarna",
+  onLocked?: () => void,
 ): Promise<T & { checkoutUrl: string }> {
   if (state.pending)
     throw new Error("Vent til handlekurven er ferdig oppdatert.");
   publish({ pending: true, error: null, warnings: [] });
   try {
+    // Klarna needs the original click's user activation. Acquire the shared
+    // lock before opening it, while the browser is still in that click.
+    onLocked?.();
     await loading;
     const result = await prepare();
     publish({ cart: result.cart, warnings: result.warnings });
     reportCartMutation(result);
-    // Persist the same begin_checkout ID and attribution before Klarna receives
-    // its authorization payload. A failed write never submits a payment.
+    // Persist the begin_checkout ID and attribution before sending an order.
     const checkout = await persistCheckoutPreparation(result.cart, checkoutMethod(result));
     return { ...result, checkoutUrl: checkout.checkoutUrl };
   } catch (error) {

@@ -45,6 +45,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/kampanje/julegaver",
+        headers: [{ key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" }],
+      },
+      {
         // 3D-modellene har innholdshash i filnavnet (utekos-techdown/scripts/first_view.mjs) og endres
         // aldri; public/ får ellers «max-age=0», som ville hentet 1,6 MB på nytt ved hvert besøk.
         // Regelen gjelder bare disse filene: andre filer under /3d/ (f.eks. /3d/techdown/viser.html)

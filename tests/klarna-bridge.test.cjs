@@ -33,7 +33,7 @@ function server({ pages = [cart()], fetch, env = {} } = {}) {
 }
 const contracts = loadTypeScript('lib/klarna/contracts.ts');
 async function validInput(api) {
-  return contracts.createOrderSchema.parse({ authorizationToken: 'fixture-authorization', orderPayload: await api.cartOrderPayload(fullId, backend), shopifyCartId: publicId, collectedShippingAddress: { country: 'NO' } });
+  return contracts.createOrderSchema.parse({ authorizationToken: 'fixture-authorization', orderPayload: await api.cartOrderPayload(fullId, backend), shopifyCartId: publicId, collectedShippingAddress: { country: 'NO', street_address: 'Testveien 1', postal_code: '5000', city: 'Bergen' } });
 }
 
 test('only canonical cart IDs with a single secret key yield a public reference', () => {
@@ -157,8 +157,8 @@ test('unsafe redirects and uncertain transport outcomes are not retried', async 
 test('public button configuration works locally without backend access or private credentials', () => {
   const api = server({ env: { NEXT_PUBLIC_KLARNA_CLIENT_ID: 'klarna_live_client_fixture', KLARNA_API_KEY: 'must-not-leak', KLARNA_HEADLESS_ORIGIN: 'invalid-backend' } });
   assert.equal(JSON.stringify(api.readPublicConfig()), '{"client_id":"klarna_live_client_fixture","environment":"production"}');
-  assert.equal(server({ env: { NEXT_PUBLIC_KLARNA_CLIENT_ID: 'klarna_live_client_fixture', NEXT_PUBLIC_KLARNA_ENVIRONMENT: ' playground ' } }).readPublicConfig().environment, 'playground');
-  for (const env of [{}, { NEXT_PUBLIC_KLARNA_CLIENT_ID: 'bad' }, { NEXT_PUBLIC_KLARNA_CLIENT_ID: 'klarna_live_client_fixture', NEXT_PUBLIC_KLARNA_ENVIRONMENT: 'invalid' }]) {
+  assert.equal(server({ env: { NEXT_PUBLIC_KLARNA_CLIENT_ID: 'klarna_test_client_fixture', NEXT_PUBLIC_KLARNA_ENVIRONMENT: ' playground ' } }).readPublicConfig().environment, 'playground');
+  for (const env of [{}, { NEXT_PUBLIC_KLARNA_CLIENT_ID: 'bad' }, { NEXT_PUBLIC_KLARNA_CLIENT_ID: 'klarna_live_client_fixture', NEXT_PUBLIC_KLARNA_ENVIRONMENT: 'playground' }, { NEXT_PUBLIC_KLARNA_CLIENT_ID: 'klarna_test_client_fixture' }, { NEXT_PUBLIC_KLARNA_CLIENT_ID: 'klarna_live_client_fixture', NEXT_PUBLIC_KLARNA_ENVIRONMENT: 'invalid' }]) {
     assert.throws(() => server({ env }).readPublicConfig(), error => error.status === 503);
   }
 });
