@@ -1,9 +1,26 @@
 import { isUnattributableWindowError } from './isUnattributableWindowError'
 import { reportClientCaughtError } from './reportClientCaughtError'
 
+const REFERENCE_ERROR_REPEAT_MS = 300
+
 export function registerClientErrorListeners(): () => void {
+  let lastReferenceError: { signature: string; reportedAt: number } | undefined
+
   const onError = (event: ErrorEvent) => {
     if (isUnattributableWindowError(event)) return
+
+    const error = event.error
+    if (error instanceof ReferenceError && event.filename) {
+      // Some in-app browsers report the same exception several times in one burst.
+      const signature = JSON.stringify([
+        event.filename, event.lineno, event.colno, error.message, error.stack
+      ])
+      const now = performance.now()
+      if (lastReferenceError?.signature === signature &&
+        now - lastReferenceError.reportedAt < REFERENCE_ERROR_REPEAT_MS) return
+      lastReferenceError = { signature, reportedAt: now }
+    }
+
     reportClientCaughtError(event.error ?? event.message, 'window', event)
   }
   const onRejection = (event: PromiseRejectionEvent) =>

@@ -250,6 +250,40 @@ test('syntax categories survive both sanitizers without copying tokens or respon
 });
 
 for (const engine of ['chromium', 'webkit']) {
+  test(`${engine}: repeat ReferenceErrors from one document retain the first occurrence`, async () => {
+    const code = buildSync({ entryPoints: [path.resolve(__dirname, '../src/lib/observability/client/registerClientErrorListeners.ts')], bundle: true, platform: 'browser', format: 'iife', globalName: 'errorLogging', define: { 'process.env.NODE_ENV': '"production"' }, write: false }).outputFiles[0].text;
+    const browser = await require('playwright')[engine].launch({ headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.addScriptTag({ content: code });
+      const reports = await page.evaluate(async () => {
+        const payloads = [];
+        window.fetch = async (_url, options) => { payloads.push(JSON.parse(options.body)); return new Response(null); };
+        const stop = errorLogging.registerClientErrorListeners();
+        const filename = 'https://utekos.no/produkter/utekos-techdown';
+        const emit = (name) => {
+          const error = new ReferenceError(`${name} is not defined`);
+          error.stack = `ReferenceError: ${error.message}\n    at ${filename}:1:25`;
+          window.dispatchEvent(new ErrorEvent('error', { error, filename, lineno: 1, colno: 25 }));
+        };
+        emit('first');
+        emit('first');
+        emit('first');
+        emit('first');
+        const burstCount = payloads.length;
+        await new Promise(resolve => setTimeout(resolve, 325));
+        emit('first');
+        emit('second');
+        stop();
+        return { burstCount, payloads };
+      });
+      assert.equal(reports.burstCount, 1);
+      assert.equal(reports.payloads.length, 3);
+      assert.ok(reports.payloads.every(({ data }) => data.message === 'ReferenceError' && data.column === 25));
+      assert.doesNotMatch(JSON.stringify(reports.payloads), /is not defined/);
+    } finally { await browser.close(); }
+  });
+
   test(`${engine}: real script parse failures distinguish Vercel SDKs without exposing script URLs`, async () => {
     const code = buildSync({ entryPoints: [path.resolve(__dirname, '../src/lib/observability/client/registerClientErrorListeners.ts')], bundle: true, platform: 'browser', format: 'iife', globalName: 'errorLogging', define: { 'process.env.NODE_ENV': '"production"' }, write: false }).outputFiles[0].text;
     const browser = await require('playwright')[engine].launch({ headless: true });
