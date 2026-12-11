@@ -13,6 +13,12 @@ const TRACKING_FAILURES = [
 export function sanitizeClientErrorMessage(
   message: string
 ): string {
+  // Preserve the known missing callback without logging arbitrary variable names.
+  const autofillCallbackError = 'ReferenceError #missing-autofill-callback'
+  if (message === autofillCallbackError ||
+    /^(?:(?:window|promise|caught): )?(?:ReferenceError: )?(?:Can't find variable: _AutofillCallbackHandler|_AutofillCallbackHandler is not defined)$/.test(message)) {
+    return autofillCallbackError
+  }
   // Keep only React's public numeric code, never decoder arguments or DOM text.
   // Accept our own output too: this runs in the browser and again on the server.
   const reactCode = message.match(/\b(?:Minified React error|ReactError) #([1-9]\d{0,3})(?!\d)/)?.[1]

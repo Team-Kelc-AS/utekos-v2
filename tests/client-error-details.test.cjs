@@ -249,6 +249,38 @@ test('syntax categories survive both sanitizers without copying tokens or respon
   assert.equal(messages.sanitizeClientErrorFilename('https://utekos.no/1234567890abcdef/script.js'), '/:script/site-proxy');
 });
 
+test('WebKit distinguishes missing autofill callback from other ReferenceErrors at 1:25', async () => {
+  const code = buildSync({ entryPoints: [path.resolve(__dirname, '../src/lib/observability/client/registerClientErrorListeners.ts')], bundle: true, platform: 'browser', format: 'iife', globalName: 'errorLogging', define: { 'process.env.NODE_ENV': '"production"' }, write: false }).outputFiles[0].text;
+  const browser = await require('playwright').webkit.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    const url = 'https://utekos.no/produkter/utekos-techdown';
+    await page.route(url, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>TechDown</title>' }));
+    await page.goto(url);
+    await page.addScriptTag({ content: code });
+    const reports = await page.evaluate(() => {
+      const payloads = [];
+      window.fetch = async (_url, options) => { payloads.push(JSON.parse(options.body)); return new Response(null); };
+      errorLogging.registerClientErrorListeners();
+      for (const scriptText of ['_AutofillCallbackHandler()', 'SomeOtherUndefinedSymbol()']) {
+        const script = document.createElement('script');
+        script.text = scriptText;
+        document.head.appendChild(script);
+      }
+      return payloads;
+    });
+    assert.equal(reports.length, 2);
+    const logged = reports.map(report => appContract.appLogInputSchema.parse(
+      backend.toAppLogInput(backend.clientLogPayloadSchema.parse(report))
+    ));
+    assert.deepEqual(logged.map(({ data }) => [data.message, data.filename, data.line, data.column]), [
+      ['ReferenceError #missing-autofill-callback', '/produkter/utekos-techdown', 1, 25],
+      ['ReferenceError', '/produkter/utekos-techdown', 1, 25]
+    ]);
+    assert.doesNotMatch(JSON.stringify(logged), /_AutofillCallbackHandler|SomeOtherUndefinedSymbol/);
+  } finally { await browser.close(); }
+});
+
 for (const engine of ['chromium', 'webkit']) {
   test(`${engine}: repeat ReferenceErrors from one document retain the first occurrence`, async () => {
     const code = buildSync({ entryPoints: [path.resolve(__dirname, '../src/lib/observability/client/registerClientErrorListeners.ts')], bundle: true, platform: 'browser', format: 'iife', globalName: 'errorLogging', define: { 'process.env.NODE_ENV': '"production"' }, write: false }).outputFiles[0].text;
