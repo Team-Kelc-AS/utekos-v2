@@ -59,6 +59,8 @@ innhold ved tekstforstørrelse; seksjonen vokser. H1 går ned til 1,75 rem på 3
 | 430 × 932 | 693 | 755 | 827 | Som over |
 | 1440 × 900 | 632 | 632 | 890 | Hele bildet (554 × 692) i første skjermbilde |
 
+Tallene for mobil gjelder den lavere bilderammen fra 8. desember. Fra 11. desember viser mobil under 640 px hele 4:5-bildet (eiers endring), og da står primær CTA lenger ned; dette er ikke målt på nytt på forhåndsvisningen.
+
 Ingen vannrett overflyt på noen bredde. Kjøpsseksjonen er kontrollert på 390 × 844 og 1440 × 900: feilmelding og fokus uten valgt størrelse, riktig variant-ID etter valg, og lagerstatus fra produktsiden.
 
 ## Del B – TechDown-kjøpsseksjonen
