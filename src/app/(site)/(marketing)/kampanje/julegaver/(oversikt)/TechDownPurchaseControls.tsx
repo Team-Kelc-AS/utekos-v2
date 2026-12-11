@@ -122,11 +122,12 @@ export function TechDownPurchaseControls({
       data-tracking-commerce={JSON.stringify(presentation.commerce)}
     >
       {/* div, ikke p: kampanjens globale typografi låser alle p-elementer til 1rem. */}
-      <div className={styles.price} aria-live="polite" aria-atomic="true">
-        {selected ? formatMoney(selected.price) : initialPrice}
+      <div className={styles.priceRow}>
+        <div className={styles.price} aria-live="polite" aria-atomic="true">
+          {selected ? formatMoney(selected.price) : initialPrice}
+        </div>
+        {reviews}
       </div>
-
-      {reviews}
 
       {fixed.length > 0 && (
         <p className={styles.fixedOption}>
