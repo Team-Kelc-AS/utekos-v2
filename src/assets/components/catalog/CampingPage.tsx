@@ -23,7 +23,7 @@ export async function CampingPage({ searchParams }: CategoryPageProps) {
   // Resolve image dimensions before the first paint, so the grid reserves its native heights.
   const models = await Promise.all(products.map(product => getProduct(product.handle)));
   const cards = campingVariantCards(models.filter(product => product !== null));
-  return <main className={styles.page} data-tracking-route={listingPath(categoryKey)}>
+  return <div className={styles.page} data-tracking-route={listingPath(categoryKey)}>
     <div className={styles.container}>
       <Breadcrumbs items={[{ label: 'Forsiden', href: '/' }, { label: 'Produkter', href: '/produkter' }, { label: category.label }]} />
       <header className={styles.hero}>
@@ -60,6 +60,6 @@ export async function CampingPage({ searchParams }: CategoryPageProps) {
         <CategoryNavigation current={categoryKey} />
       </div>
     </div>
-  </main>;
+  </div>;
 }
 

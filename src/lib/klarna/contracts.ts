@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isKlarnaPublicConfig } from './publicConfig';
 
 const minorAmount = z.number().int().min(0).max(200_000_000);
 const lineSchema = z.strictObject({
@@ -12,7 +13,7 @@ const lineSchema = z.strictObject({
 }).refine(line => line.total_amount === line.quantity * line.unit_price);
 
 // Match the existing headless Express contract; no Klarna credentials enter v2.
-export const orderPayloadSchema = z.strictObject({
+const orderFields = z.strictObject({
   purchase_country: z.literal('NO'),
   purchase_currency: z.literal('NOK'),
   locale: z.literal('nb-NO'),
@@ -20,19 +21,24 @@ export const orderPayloadSchema = z.strictObject({
   order_lines: z.array(lineSchema).min(1).max(1000),
   merchant_reference1: z.string().min(1).max(255),
   merchant_urls: z.strictObject({ confirmation: z.url(), notification: z.url() }),
-}).refine(order => order.order_lines.reduce((sum, line) => sum + line.total_amount, 0) === order.order_amount);
+});
+function hasMatchingTotal(order: Pick<z.infer<typeof orderFields>, 'order_lines' | 'order_amount'>) {
+  return order.order_lines.reduce((sum, line) => sum + line.total_amount, 0) === order.order_amount;
+}
+export const orderPayloadSchema = orderFields.refine(hasMatchingTotal);
+export const authorizationPayloadSchema = orderFields.partial({ merchant_reference1: true }).refine(hasMatchingTotal);
 
 export const collectedShippingAddressSchema = z.object({
   given_name: z.string().max(99).optional(),
   family_name: z.string().max(99).optional(),
   email: z.string().max(99).optional(),
   phone: z.string().max(99).optional(),
-  street_address: z.string().max(100).optional(),
+  street_address: z.string().min(1).max(100).regex(/\S/),
   street_address2: z.string().max(100).optional(),
-  postal_code: z.string().max(10).optional(),
-  city: z.string().max(99).optional(),
+  postal_code: z.string().min(1).max(10).regex(/\S/),
+  city: z.string().min(1).max(99).regex(/\S/),
   region: z.string().max(99).optional(),
-  country: z.string().length(2).optional(),
+  country: z.string().regex(/^NO$/i),
 });
 
 export const prepareSchema = z.union([
@@ -49,9 +55,9 @@ export const createOrderSchema = z.strictObject({
   shopifyCartId: z.string().min(1).max(255),
 });
 export const publicConfigSchema = z.object({
-  client_id: z.string().regex(/^klarna_live_client_\S+$/),
+  client_id: z.string().trim(),
   environment: z.enum(['production', 'playground']),
-});
+}).refine(isKlarnaPublicConfig);
 export const completedOrderSchema = z.object({
   klarna_order_id: z.string().min(1),
   redirect_url: z.url(),

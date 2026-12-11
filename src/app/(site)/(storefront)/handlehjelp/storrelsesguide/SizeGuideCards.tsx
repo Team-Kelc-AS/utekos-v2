@@ -14,7 +14,10 @@ import { SkreddersyVarmenBadge } from "@/components/ui/SkreddersyVarmenBadge";
 import { cn } from "cn";
 
 import Image from "next/image";
+import Link from "next/link";
+import type { Route } from "next";
 import type { ReactNode } from "react";
+import { unstable_rethrow } from "next/dist/client/components/unstable-rethrow";
 import { getProduct } from "@/lib/shopify/getProduct";
 import { comfyBuyNowVariants, type ComfyBuyNowSize } from "@/lib/cart/comfyBuyNow";
 import { ComfyrobeBuyNowButton } from "@/components/commerce/ComfyrobeBuyNowButton";
@@ -77,6 +80,7 @@ export function SizeOptionCard({
   tableId,
   image,
   checkout,
+  link,
   children,
 }: {
   id: string;
@@ -86,10 +90,11 @@ export function SizeOptionCard({
   tableId?: string;
   image?: { src: string; width: number; height: number; alt: string };
   checkout?: { size: ComfyBuyNowSize; label: string; available: boolean };
+  link?: { href: Route<`/produkter/${string}`>; label: string };
   children: ReactNode;
 }) {
   const isComfyCard = Boolean(image);
-  const actionLabel = checkout?.available ? checkout.label : checkout ? "Utsolgt" : "Se tabellen";
+  const actionLabel = checkout?.available ? checkout.label : checkout ? "Utsolgt" : link ? link.label : "Se tabellen";
   const actionSpacing = isComfyCard ? "min-h-12 px-5 py-3.5" : "min-h-14 p-5";
   return (
     <Card className={`${isComfyCard ? comfyCardShell : cardShell} ${cardSurface}`} aria-labelledby={id}>
@@ -149,6 +154,13 @@ export function SizeOptionCard({
           >
             {actionLabel}
           </ComfyrobeBuyNowButton>
+        ) : link ? (
+          <Link
+            href={link.href}
+            className={`block rounded-[inherit] text-center text-xl font-extrabold text-foreground no-underline hover:bg-foreground/5 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground ${actionSpacing}`}
+          >
+            {actionLabel}
+          </Link>
         ) : (
           <a
             href={`#${tableId}`}
@@ -170,22 +182,38 @@ export async function ComfyrobeSizeCard({
   size: ComfyBuyNowSize;
   children: ReactNode;
 }) {
-  const product = await getProduct("comfyrobe");
+  const isXs = size === "xs";
+  const title = `Comfyrobe™ ${size.toUpperCase()}`;
+  const cardProps = {
+    id: `velg-${size}-hvis-`,
+    title,
+    image: {
+      src: `/images/products/comfyrobe/comfy-${size}.webp`,
+      width: 395,
+      height: isXs ? 317 : 310,
+      alt: `Størrelsesmerke for ${title}`,
+    },
+  };
+
+  let product: Awaited<ReturnType<typeof getProduct>>;
+  try {
+    product = await getProduct("comfyrobe");
+  } catch (error) {
+    unstable_rethrow(error);
+    // Stock is optional here: keep the guide up and send buyers to the product page.
+    console.error("Comfyrobe-lager utilgjengelig i størrelsesguiden", error);
+    return (
+      <SizeOptionCard {...cardProps} link={{ href: "/produkter/comfyrobe", label: "Se Comfyrobe™" }}>
+        {children}
+      </SizeOptionCard>
+    );
+  }
   const variant = product?.variants.nodes.find((item) => item.id === comfyBuyNowVariants[size]);
   if (!variant) throw new Error(`Comfyrobe ${size.toUpperCase()} er ikke tilgjengelig i produktkatalogen.`);
 
-  const isXs = size === "xs";
-  const title = `Comfyrobe™ ${size.toUpperCase()}`;
   return (
     <SizeOptionCard
-      id={`velg-${size}-hvis-`}
-      title={title}
-      image={{
-        src: `/images/products/comfyrobe/comfy-${size}.webp`,
-        width: 395,
-        height: isXs ? 317 : 310,
-        alt: `Størrelsesmerke for ${title}`,
-      }}
+      {...cardProps}
       checkout={{ size, label: `Kjøp ${size.toUpperCase()}`, available: variant.availableForSale }}
     >
       {children}

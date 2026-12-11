@@ -14,7 +14,7 @@ export default function AboutLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <SupportJsonLd page="about" />
-      <main className={`${googleSansFlex.variable} ${styles.page}`}>
+      <div className={`${googleSansFlex.variable} ${styles.page}`}>
         <div className={styles.breadcrumbBar}>
           <div className={`${styles.container} ${styles.breadcrumbs}`}>
             <Breadcrumbs
@@ -23,7 +23,7 @@ export default function AboutLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
         {children}
-      </main>
+      </div>
     </>
   );
 }

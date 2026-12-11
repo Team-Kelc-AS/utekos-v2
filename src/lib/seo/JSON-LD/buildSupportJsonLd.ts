@@ -58,7 +58,7 @@ export function buildSupportJsonLd(key: SupportPageKey): Graph {
       { '@id': MERCHANT_SHIPPING_SERVICE_ID },
     ];
   } else {
-    webpage.about = productFamilies;
+    webpage.about = key === 'fittingRoom' ? productFamilies[0] : productFamilies;
     if ('article' in page) {
       const article: Article = {
         '@type': 'Article', '@id': `${url}#article`, url,

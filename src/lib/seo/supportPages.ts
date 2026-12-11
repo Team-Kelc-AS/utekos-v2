@@ -1,6 +1,6 @@
 import type { Route } from 'next';
 
-export type SupportPageKey = 'about' | 'contact' | 'sizeGuide' | 'maintenance' | 'shippingReturns';
+export type SupportPageKey = 'about' | 'contact' | 'sizeGuide' | 'fittingRoom' | 'maintenance' | 'shippingReturns';
 
 type SupportPage = {
   path: Route;
@@ -28,6 +28,13 @@ export const supportPages = {
     description: 'Kontakt Utekos kundeservice for hjelp med bestilling, retur, reklamasjon eller valg av varmeplagg. Bruk kontaktskjemaet, send e-post eller ring oss.',
     pageType: 'ContactPage', socialType: 'website',
     breadcrumbs: [{ label: 'Forsiden', href: '/' }, { label: 'Kontakt oss' }],
+  },
+  fittingRoom: {
+    path: '/handlehjelp/proverom',
+    title: 'TechDown™ prøverom | Utekos',
+    description: 'Se hvor langt TechDown rekker ved din høyde, sammenlign fire størrelser og utforsk plagget i 3D.',
+    pageType: 'WebPage', socialType: 'website',
+    breadcrumbs: [{ label: 'Forsiden', href: '/' }, { label: 'Størrelsesguide', href: '/handlehjelp/storrelsesguide' }, { label: 'Prøverom' }],
   },
   sizeGuide: {
     path: '/handlehjelp/storrelsesguide',

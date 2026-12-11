@@ -31,9 +31,9 @@ Ingen av kildene viser at en bestemt farge, formulering eller dimensjon øker Ut
 
 | Beslutning | Klasse | Grunnlag |
 | --- | --- | --- |
-| Kampanjebildet er TechDown-posen med oransje sløyfe (eiers valg 8. desember 2026), art-dirigert: det brede bildet på mobil, der rammen er bredere enn høy og bare bakgrunnen i sidene beskjæres, og 4:5-bildet fra 768 px. Riktig bilde forhåndslastes per bredde. All tekst og alle knapper er HTML under bildet, aldri i bildefilen. | C, D | Bestillingen §05; S13 (tekst i bilder er ikke tilgjengelig tekst) |
-| På mobil beskjæres bildet i visningen til `clamp(14rem, 44svh, 30rem)` med `object-position: 50% 22%` (plagget i treet ligger mellom ca. 10 og 70 % av høyden). Filen er uendret. | B, D | S08 (viktige handlinger tidlig, unngå falsk bunn); bestillingen §10 |
-| Mykt fall fra bildet til tekstflaten (CSS-gradient i OKLab), teksten trekkes 1,75 rem opp. | C | Integrert fortsettelse av bildet, §07 |
+| Kampanjebildet er TechDown-posen med oransje sløyfe i 4:5 (`public/images/gaveguide/techdown-gave-hero-mobile.webp`, eiers valg 8. og 11. desember 2026), samme fil på alle bredder. All tekst og alle knapper er HTML under bildet, aldri i bildefilen. | C, D | Bestillingen §05; S13 (tekst i bilder er ikke tilgjengelig tekst) |
+| Under 640 px vises hele 4:5-bildet over teksten uten fall (eiers endring 11. desember 2026). Mellom 640 og 767 px beskjæres det i visningen til `clamp(14rem, 44svh, 30rem)` med `object-position: 50% 40%`. Filen er uendret. | B, D | S08 (viktige handlinger tidlig, unngå falsk bunn); bestillingen §10 |
+| Mellom 640 og 767 px: mykt fall fra bildet til tekstflaten (CSS-gradient i OKLab), teksten trekkes 1,75 rem opp. | C | Integrert fortsettelse av bildet, §07 |
 | Eyebrow «Jul med Utekos» (13 px, versaler via CSS), H1 «Gi bort varme. / Gi bort gode øyeblikk.», ingress fra bestillingen. | B, C | S04 (emosjonelt meningsfulle budskap for eldre målgrupper); S05 (gaveøyeblikket + bruksverdi) |
 | Primær CTA «Se Utekos TechDown™» → `#bestselgere` (kobbergradient), sekundær «Gi et gavekort» → `#gavekort` (kontur). Begge 52 px høye, side om side fra 480 px. | B, D | S02 (én tydelig primærhandling); §09; WCAG 2.5.8 |
 | Kjøpstrygghet: «Gratis størrelsesbytte» og «Gratis frakt fra 999 kr». Begge står i `ShippingReturnsSummary` og på `/frakt-og-retur`. | D | S07; bestillingen §06 |

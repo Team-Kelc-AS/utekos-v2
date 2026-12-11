@@ -58,7 +58,7 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         const metrics = await entry.locator('button').evaluate(el => {
           const style = getComputedStyle(el), r = el.getBoundingClientRect();
           const guide = document.querySelector('[data-tracking-size-guide]').getBoundingClientRect();
-          return { height: r.height, top: r.top, guideBottom: guide.bottom, pt: style.paddingTop, pb: style.paddingBottom, image: style.backgroundImage, pageImage: getComputedStyle(document.querySelector('main[data-product-theme]')).backgroundImage };
+          return { height: r.height, top: r.top, guideBottom: guide.bottom, pt: style.paddingTop, pb: style.paddingBottom, image: style.backgroundImage, pageImage: getComputedStyle(document.querySelector('div[data-product-theme]')).backgroundImage };
         });
         assert.ok(metrics.height <= 72); assert.ok(metrics.top >= metrics.guideBottom); assert.equal(metrics.pt, metrics.pb); assert.equal(metrics.image, metrics.pageImage);
         assert.equal(await page.getByText('Gjør Utekos litt mer relevant for deg. Alle valgene er frivillige.', { exact: true }).count(), 0);
@@ -131,8 +131,8 @@ test('variant gradients, menu hover, borders and modal geometry follow the selec
     try {
       await page.goto(new URL(path, baseURL).href, { waitUntil: 'domcontentloaded' });
       await page.locator('[data-klarna-product-preferences]').waitFor();
-      assert.equal(await page.locator('main[data-product-theme]').getAttribute('data-product-theme'), theme);
-      const expected = await page.locator('main[data-product-theme]').evaluate(el => getComputedStyle(el).backgroundImage); images.add(expected);
+      assert.equal(await page.locator('div[data-product-theme]').getAttribute('data-product-theme'), theme);
+      const expected = await page.locator('div[data-product-theme]').evaluate(el => getComputedStyle(el).backgroundImage); images.add(expected);
       const menuButton = page.getByRole('button', { name: 'Åpne meny', exact: true }); await menuButton.hover();
       assert.equal(await menuButton.evaluate(el => getComputedStyle(el).backgroundImage), expected);
       const dialog = await openMenuPreferences(page);

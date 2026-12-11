@@ -6,6 +6,16 @@ const { loadTypeScript } = require('./load-typescript.cjs');
 const react = { useSyncExternalStore: (_subscribe, snapshot) => snapshot() };
 const cart = { totalQuantity: 1, lines: [], subtotal: { amount: '1499', currencyCode: 'NOK' }, total: { amount: '1499', currencyCode: 'NOK' } };
 const cartResult = { cart, warnings: [] };
+
+test('an approval without a shipping address never sends an order', async () => {
+  let calls = 0;
+  const api = loadTypeScript('assets/components/klarna/completeKlarnaExpressCheckout.ts', {
+    mocks: { react }, fetch: async () => { calls++; },
+  });
+  await assert.rejects(api.completeKlarnaExpressCheckout({ approved: true, authorization_token: 'fixture' },
+    { orderPayload: {}, shopifyCartId: 'test-cart' }), error => error.notSubmitted === true);
+  assert.equal(calls, 0);
+});
 function loadCart(fetch) { return loadTypeScript('lib/cart/client.ts', { mocks: { react, './tracking': { reportCartMutation() {}, reportCartView() {}, persistCheckoutPreparation: async () => ({ checkoutUrl: 'https://checkout.example.test' }) } }, fetch }); }
 
 test('discount fallback persists Shopify checkout once and returns its confirmed URL under the payment lock', async () => {
@@ -102,7 +112,7 @@ for (const scenario of [
       },
     });
     await assert.rejects(api.completeKlarnaExpressCheckout(
-      { approved: true, authorization_token: 'mock-authorization', collected_shipping_address: { country: 'NO' } },
+      { approved: true, authorization_token: 'mock-authorization', collected_shipping_address: { country: 'NO', street_address: 'Testveien 1', postal_code: '5000', city: 'Bergen' } },
       { orderPayload: {}, shopifyCartId: 'public-cart' },
     ), error => {
       assert.equal(error.notSubmitted, scenario.safe);

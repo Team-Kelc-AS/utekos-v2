@@ -12,6 +12,7 @@ import { isTrackingOrigin } from '@/lib/tracking/environment';
 // Resolve authentication before submitting a payment. A failure here has a
 // known not-submitted outcome; a lost response after send does not.
 export async function prepareKlarnaOrderForwarder(request: NextRequest | undefined, fullCartId: string) {
+  if (process.env.NEXT_PUBLIC_KLARNA_ENVIRONMENT?.trim() === 'playground') throw new Error('Playground cannot use the production order bridge');
   if (!request || process.env.VERCEL_ENV !== 'production' || !isTrackingOrigin(request.nextUrl.origin) || request.headers.get('origin') !== request.nextUrl.origin) throw new Error('Klarna bridge environment unavailable');
   const token = await getVercelOidcToken({ audience: BRIDGE_URL });
   const geo = geolocation(request);

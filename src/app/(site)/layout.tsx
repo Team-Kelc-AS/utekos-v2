@@ -26,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <StapeScripts />
         <Suspense fallback={null}><Tracking /><Telemetry /></Suspense>
         <Header />
-        {children}
+        <main id="main-content" className="flex flex-1 flex-col">{children}</main>
         <Footer />
         <GoogleMerchantWidget />
       </body>

@@ -13,14 +13,14 @@ const messages: Record<string, string> = {
 type AuthErrorProps = { searchParams: Promise<{ reason?: string | string[]; returnTo?: string | string[] }> };
 
 export default function GoogleAuthError(props: AuthErrorProps) {
-  return <main className="flex min-h-[65svh] items-center justify-center bg-[#001a18] px-5 py-16 text-[#f0eee9]">
+  return <div className="flex min-h-[65svh] items-center justify-center bg-[#001a18] px-5 py-16 text-[#f0eee9]">
     <section className="w-full max-w-md rounded-3xl border border-[#f0eee92b] bg-[#012622] p-7 sm:p-9">
       <h1 className="text-3xl font-extrabold">Google-innlogging</h1>
       <Suspense fallback={<p role="status" className="mt-5 text-lg">Laster innlogging …</p>}>
         <AuthErrorDetails {...props} />
       </Suspense>
     </section>
-  </main>;
+  </div>;
 }
 
 async function AuthErrorDetails({ searchParams }: AuthErrorProps) {

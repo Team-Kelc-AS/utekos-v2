@@ -142,7 +142,7 @@ export async function TechDownPurchase() {
             initialPrice={price}
             reviews={
               <Suspense fallback={<div className={styles.reviewPlaceholder} aria-hidden="true" />}>
-                <TechDownReviewTeaser productId={product.id} productPath={PRODUCT_PATH} />
+                <TechDownReviewTeaser productId={product.id} />
               </Suspense>
             }
             sizeGuide={

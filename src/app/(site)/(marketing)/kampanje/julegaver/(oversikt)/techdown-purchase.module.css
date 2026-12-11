@@ -103,6 +103,13 @@
   border-block-start: 1px solid rgb(240 238 233 / .12);
 }
 
+.priceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
 .price {
   font-size: 1.75rem;
   font-weight: 700;
@@ -112,22 +119,17 @@
 }
 
 /* Omtaler fra Judge.me */
-.reviews {
-  display: grid;
-  gap: .875rem;
-}
-
 .reviewPlaceholder {
   min-height: 2.75rem;
 }
 
 .reviewSummary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .375rem .75rem;
-  min-height: 2.75rem;
+  display: grid;
+  justify-items: end;
+  gap: .25rem;
+  min-inline-size: 0;
   color: inherit;
+  text-align: end;
   text-decoration: none;
 }
 
@@ -159,23 +161,44 @@
   height: auto;
 }
 
-.quote {
+.reviewInner {
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+.reviewIntro {
+  margin-block-end: 1.5rem;
+}
+
+.reviewGrid {
+  display: grid;
+  gap: 1rem;
   margin: 0;
-  padding-inline-start: 1rem;
-  border-inline-start: 2px solid #cbc6b8;
+  padding: 0;
+  list-style: none;
 }
 
-.quote blockquote {
-  margin: 0;
+.reviewCardImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: .75rem;
 }
 
-.quote blockquote p {
-  color: #e3dfd6;
+.reviewFooter {
+  margin-block-start: 1.5rem;
 }
 
-.quote figcaption {
-  margin-block-start: .375rem;
-  color: var(--muted-foreground, #cbc6b8);
+.reviewAllLink {
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+@media (min-width: 1024px) {
+  .reviewGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .fixedOption {
@@ -357,6 +380,11 @@
 /* Kjøpsknappen: kobbergradient fra SignatureCopper i CSS. Teksten står over den mørke delen. */
 .buy {
   display: grid;
+}
+
+.express {
+  --klarna-button-height: 3.5rem;
+  min-height: var(--klarna-button-height);
 }
 
 .buy > button {

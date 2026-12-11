@@ -22,7 +22,7 @@
   font-weight: 500;
 }
 
-main[data-homepage] > section.section {
+div[data-homepage] > section.section {
   background-color: var(--trust-base);
   background-image: linear-gradient(105deg, var(--trust-deep), var(--trust-card) 52%, var(--trust-base));
 }

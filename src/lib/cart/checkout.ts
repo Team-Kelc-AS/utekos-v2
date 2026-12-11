@@ -20,6 +20,11 @@ import {
   utmTouchesToShopifyAttributes,
 } from "@/lib/analytics/utmTouch";
 import { shopifyFetch } from "@/lib/shopify/client";
+import {
+  CHECKOUT_METAFIELD_KEYS,
+  checkoutMetafields,
+  type CheckoutMetafield,
+} from "./checkoutMetafields";
 import type { Cart } from "./types";
 import { CartError } from "./error";
 
@@ -93,6 +98,12 @@ export function parseCheckoutEvent(
 }
 
 export function checkoutAttributes(
+  ...args: Parameters<typeof checkoutPreparation>
+) {
+  return checkoutPreparation(...args).attributes;
+}
+
+function checkoutPreparation(
   cart: Cart,
   event: CanonicalBeginCheckout | null,
   facebookLoginId?: string,
@@ -154,7 +165,7 @@ export function checkoutAttributes(
   if (consent.marketing !== 'granted' && !hasAttributionAttribute('_fbp')) {
     attributionAttributes.push({ key: '_fbp', value: '' });
   }
-  return [
+  const attributes = [
     ...attributionAttributes,
     // Shopify preserves omitted cart keys. Explicitly remove prior identity or
     // checkout correlation when this preparation has no verified replacement.
@@ -181,6 +192,7 @@ export function checkoutAttributes(
       value: browserHasInternalTrafficCookie(cookieHeader) ? "1" : "",
     },
   ];
+  return { attributes, snapshot };
 }
 
 export async function persistCheckoutAttributes(
@@ -194,7 +206,7 @@ export async function persistCheckoutAttributes(
   cookieHeader = "",
   existingAttributes?: ReadonlyArray<{ key: string; value: string }>,
 ) {
-  const attributes = checkoutAttributes(cart, event, facebookLoginId, campaign, flow, cookieHeader, existingAttributes);
+  const { attributes, snapshot } = checkoutPreparation(cart, event, facebookLoginId, campaign, flow, cookieHeader, existingAttributes);
   const result = await shopifyFetch<
     {
       cartAttributesUpdate: {
@@ -242,6 +254,112 @@ export async function persistCheckoutAttributes(
     });
     throw new CartError("Kassen kunne ikke bekreftes. Prøv igjen.", 409);
   }
+  await persistCheckoutMetafields(
+    fullId,
+    // The cart's attributes as Shopify now holds them, read back above.
+    checkoutMetafields(snapshot, payload.cart.attributes),
+    buyerIp,
+  );
+}
+
+function sameMetafieldValue(metafield: CheckoutMetafield, actual: string | undefined) {
+  if (actual === undefined) return false;
+  if (metafield.type !== "json") return actual === metafield.value;
+  try {
+    return stable(JSON.parse(actual)) === stable(JSON.parse(metafield.value));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Writes the order-attribution cart metafields beside the attributes. While
+ * both are written (migration phase 3) the attributes carry the checkout on
+ * their own, so a failed metafield write does not stop the buyer: the cart's
+ * attribution metafield is deleted instead, because a stale one from an
+ * earlier preparation would win over these attributes in the backend. Only
+ * when that delete fails too is the checkout refused.
+ */
+async function persistCheckoutMetafields(
+  fullId: string,
+  metafields: CheckoutMetafield[],
+  buyerIp?: string,
+) {
+  let failure: string | undefined;
+  try {
+    const result = await shopifyFetch<
+      {
+        cartMetafieldsSet: {
+          metafields: { namespace: string; key: string; value: string }[] | null;
+          userErrors: { code: string | null; message: string }[];
+        };
+      },
+      { metafields: Array<CheckoutMetafield & { ownerId: string }> }
+    >({
+      query: `mutation CheckoutMetafields($metafields: [CartMetafieldsSetInput!]!) {
+        cartMetafieldsSet(metafields: $metafields) {
+          metafields { namespace key value } userErrors { code message }
+        }
+      }`,
+      variables: {
+        metafields: metafields.map(metafield => ({ ...metafield, ownerId: fullId })),
+      },
+      buyerIp,
+      cache: "no-store",
+    });
+    const payload = result.cartMetafieldsSet;
+    const actual = new Map(
+      (payload.metafields ?? []).map(metafield => [
+        `${metafield.namespace}.${metafield.key}`,
+        metafield.value,
+      ]),
+    );
+    const mismatched = metafields
+      .filter(metafield => !sameMetafieldValue(metafield, actual.get(metafield.key)))
+      .map(metafield => metafield.key);
+    if (payload.userErrors.length) {
+      failure = `user_errors:${payload.userErrors.map(error => error.code ?? "unknown").join(",")}`;
+    } else if (mismatched.length) {
+      failure = `readback:${mismatched.join(",")}`;
+    }
+  } catch {
+    failure = "request";
+  }
+  if (!failure) return;
+
+  console.warn("checkout_metafields_not_written", { reason: failure });
+  try {
+    const deleted = await shopifyFetch<
+      {
+        cartMetafieldDelete: {
+          deletedId: string | null;
+          userErrors: { code: string | null }[];
+        };
+      },
+      { input: { ownerId: string; key: string } }
+    >({
+      query: `mutation CheckoutMetafieldDelete($input: CartMetafieldDeleteInput!) {
+        cartMetafieldDelete(input: $input) { deletedId userErrors { code } }
+      }`,
+      variables: {
+        input: { ownerId: fullId, key: CHECKOUT_METAFIELD_KEYS.attribution },
+      },
+      buyerIp,
+      cache: "no-store",
+    });
+    const { deletedId, userErrors } = deleted.cartMetafieldDelete;
+    if (
+      deletedId ||
+      (userErrors.length > 0 &&
+        userErrors.every(error => error.code === "METAFIELD_DOES_NOT_EXIST"))
+    ) {
+      return;
+    }
+  } catch {
+    // Falls through to the refusal below.
+  }
+  console.warn("checkout_preparation_rejected", { stage: "metafield_cleanup" });
+  throw new CartError("Kassen kunne ikke bekreftes. Prøv igjen.", 409);
 }
 
 export async function prefillKlarnaCheckoutEmail(

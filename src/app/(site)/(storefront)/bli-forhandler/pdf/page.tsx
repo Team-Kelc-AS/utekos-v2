@@ -12,11 +12,11 @@ export const metadata: Metadata = {
 };
 
 export default function DealerPdfPage() {
-  return <main className={`${googleSansFlex.variable} ${styles.page}`}>
+  return <div className={`${googleSansFlex.variable} ${styles.page}`}>
     <Link href="/bli-forhandler">Tilbake til Bli forhandler</Link>
     <h1>Forhandlerinformasjon og skjema</h1>
     <p>Fyll ut feltene på side 7 og trykk «Send henvendelsen». Opplysningene og den utfylte PDF-en sendes automatisk til Erling Holthe.</p>
     <DealerPdfForm />
     <noscript><p><Link href="/bli-forhandler#forhandlerskjema">Bruk det vanlige skjemaet for å sende henvendelsen.</Link></p></noscript>
-  </main>;
+  </div>;
 }

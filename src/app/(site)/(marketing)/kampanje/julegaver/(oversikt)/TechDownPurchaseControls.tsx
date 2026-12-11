@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { AddToCart } from "@/components/commerce/AddToCart";
 import commerceStyles from "@/components/commerce/commerce.module.css";
 import type { CanonicalCommerceValue } from "@/lib/analytics/canonicalCommerceItem";
@@ -16,6 +17,11 @@ import {
 import { formatMoney } from "@/lib/products/money";
 import { emitStorefrontAction } from "@/lib/tracking/browser-events";
 import styles from "./techdown-purchase.module.css";
+
+const CampaignExpress = dynamic(() => import("./CampaignExpress"), {
+  ssr: false,
+  loading: () => <p role="status">Laster Klarna …</p>,
+});
 
 export type PurchaseVariantDetails = {
   /** Samme tekst som produktsiden: «På lager», «Kan bestilles – ikke på lager» eller «Denne varianten er utsolgt». */
@@ -116,11 +122,12 @@ export function TechDownPurchaseControls({
       data-tracking-commerce={JSON.stringify(presentation.commerce)}
     >
       {/* div, ikke p: kampanjens globale typografi låser alle p-elementer til 1rem. */}
-      <div className={styles.price} aria-live="polite" aria-atomic="true">
-        {selected ? formatMoney(selected.price) : initialPrice}
+      <div className={styles.priceRow}>
+        <div className={styles.price} aria-live="polite" aria-atomic="true">
+          {selected ? formatMoney(selected.price) : initialPrice}
+        </div>
+        {reviews}
       </div>
-
-      {reviews}
 
       {fixed.length > 0 && (
         <p className={styles.fixedOption}>
@@ -206,6 +213,12 @@ export function TechDownPurchaseControls({
           </button>
         )}
       </div>
+
+      {selected?.available && presentation.inStock ? (
+        <div className={styles.express}>
+          <CampaignExpress key={selected.id} handle={handle} variantId={selected.id} />
+        </div>
+      ) : !selected && <p className={styles.hint}>Velg størrelse for Klarna Express Checkout</p>}
 
       {children}
     </div>

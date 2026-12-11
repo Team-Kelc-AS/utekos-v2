@@ -531,13 +531,13 @@
 
 /* På mobil beholder headeren kobberplaten med ordmerket (Header.module.css). */
 @media (min-width: 768px) {
-  body:has(> main[data-homepage]) > header {
+  body:has(> :where(main) > div[data-homepage]) > header {
     background-color: var(--background);
     background-image: var(--background-gradient);
   }
 }
 
-main[data-homepage] > :not(:first-child) {
+div[data-homepage] > :not(:first-child) {
   background-color: var(--background);
   background-image: var(--background-gradient);
 }

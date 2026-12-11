@@ -3,12 +3,12 @@ import styles from "./product.module.css";
 
 export function ProductFallback() {
   return (
-    <main aria-busy="true" className={`${googleSansFlex.variable} ${styles.page}`}>
+    <div aria-busy="true" className={`${googleSansFlex.variable} ${styles.page}`}>
       <div className={styles.container}>
         <div className={styles.breadcrumbs} aria-hidden="true">&nbsp;</div>
         <ProductSkeleton />
       </div>
-    </main>
+    </div>
   );
 }
 

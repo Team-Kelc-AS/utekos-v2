@@ -6,14 +6,16 @@ export type ProductSearchParams = Record<string, string | string[] | undefined>;
 const optionNames: Record<string, string> = { 'Størrelse': 'storrelse', Size: 'storrelse', Str: 'storrelse', Farge: 'farge', Color: 'farge', 'Kjønn': 'kjonn', Gender: 'kjonn' };
 export function optionParam(name: string) { return optionNames[name] ?? null; }
 export function optionLabel(name: string) { return optionParam(name) === 'storrelse' ? 'Størrelse' : name; }
-export function publicVariants<T extends ProductVariant>(product: { handle: string; variants: { nodes: T[] } }) {
+export const variantParamKeys = ['variant', 'farge', 'storrelse', 'kjonn'] as const;
+type VariantSelection = Pick<ProductVariant, 'id' | 'selectedOptions' | 'availableForSale'>;
+export function publicVariants<T extends VariantSelection>(product: { handle: string; variants: { nodes: T[] } }) {
   return isPublicProduct(product.handle) ? product.variants.nodes : [];
 }
-function preferred(variants: ProductVariant[]) {
+function preferred<T extends VariantSelection>(variants: T[]) {
   return variants.find(v => v.availableForSale && v.selectedOptions.some(o => optionParam(o.name) === 'storrelse' && o.value === 'Stor')) ?? variants.find(v => v.availableForSale) ?? variants[0];
 }
-export function resolveVariant(product: Pick<ShopifyProduct, 'handle' | 'variants'>, params: ProductSearchParams = {}) {
-  const keys = ['variant', 'farge', 'storrelse', 'kjonn'];
+export function resolveVariant<T extends VariantSelection>(product: { handle: string; variants: { nodes: T[] } }, params: ProductSearchParams = {}) {
+  const keys = variantParamKeys;
   if (keys.some(k => params[k] !== undefined && (typeof params[k] !== 'string' || !params[k]!.trim() || params[k]!.length > 256))) return undefined;
   const id = params.variant as string | undefined;
   if (id && !/^(?:gid:\/\/shopify\/ProductVariant\/)?\d+$/.test(id)) return undefined;

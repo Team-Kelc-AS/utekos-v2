@@ -19,13 +19,13 @@ export const metadata: Metadata = {
 
 export default function PrivacyLayout({ children }: { children: ReactNode }) {
   return (
-    <main className={`${googleSansFlex.variable} ${styles.page}`}>
+    <div className={`${googleSansFlex.variable} ${styles.page}`}>
       <div className={styles.container}>
         <div className={styles.breadcrumbs}>
           <Breadcrumbs items={[{ label: "Forsiden", href: "/" }, { label: "Personvern" }]} />
         </div>
         {children}
       </div>
-    </main>
+    </div>
   );
 }

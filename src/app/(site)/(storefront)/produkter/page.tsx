@@ -17,7 +17,7 @@ export default function Page({ searchParams }: CategoryPageProps) {
     <>
       <Suspense
         fallback={
-          <main
+          <div
             className="flex-1 p-6 text-[#f0eee9]"
             style={{
               backgroundColor: "#001211",
@@ -26,7 +26,7 @@ export default function Page({ searchParams }: CategoryPageProps) {
             aria-busy="true"
           >
             Laster produktoversikten …
-          </main>
+          </div>
         }
       >
         <ProductOverview searchParams={searchParams} />

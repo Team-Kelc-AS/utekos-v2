@@ -1,5 +1,6 @@
 import "./christmas.css";
 
+import CampaignReviews from "./CampaignReviews";
 import { ChristmasGiftCards } from "./ChristmasGiftCards";
 import { TechDownPurchase } from "./TechDownPurchase";
 import { Hero } from "../components/Hero";
@@ -39,6 +40,7 @@ export default function ChristmasCampaign() {
     <div className="christmas-campaign" data-tracking-route="/kampanje/julegaver">
       <Hero />
       <TechDownPurchase />
+      <CampaignReviews />
       {/* Vurderingen står i kjøpsseksjonen med tall fra Judge.me, så 3D-seksjonen viser ingen egen. */}
       <TechDownModelSection reviewsHref={null} showRating={false} showTerms={false} />
       <TechDownForms />

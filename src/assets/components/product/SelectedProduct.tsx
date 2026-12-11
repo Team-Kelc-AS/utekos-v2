@@ -156,7 +156,7 @@ export async function SelectedProduct({
               .filter((o) => o.values.some((v) => v.value !== "Default Title"))
               .map((option) => (
                 <Fragment key={option.name}>
-                  <fieldset>
+                  <fieldset id={product.handle === "utekos-techdown" && optionParam(option.name) === "storrelse" ? "velg-storrelse" : undefined} className="scroll-mt-28">
                     <legend>{option.name}</legend>
                     <div className={styles.optionValues}>
                       {option.values.map(
@@ -218,7 +218,7 @@ export async function SelectedProduct({
             {/* Shopify Checkout issues gift cards; the Klarna Express order bridge is for physical goods. */}
             {!isGiftCard && variant.availableForSale && (isComfyrobe || variant.currentlyNotInStock === false) && <KlarnaProductExpressCheckout key={variant.id} handle={product.handle} variantId={variant.id} />}
           </div>
-          {variant.availableForSale && wishLinksEnabled() && (
+          {!isGiftCard && variant.availableForSale && wishLinksEnabled() && (
             <WishButton
               key={variant.id}
               handle={product.handle}

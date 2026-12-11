@@ -27,7 +27,7 @@ test('unsupported URL-encoded fetch actions stop before PPR rendering and identi
     const request = new NextRequest('https://utekos.no/', {
       method: 'POST', headers: { 'next-action': 'fixture', 'content-type': contentType }, body: 'fixture=invalid',
     })
-    const response = proxy(request)
+    const response = await proxy(request)
     assert.equal(response.status, 400)
     assert.equal(await response.text(), 'Invalid Server Actions request.')
     assert.equal(response.headers.get('x-nextjs-action-not-found'), '1')
@@ -42,7 +42,7 @@ test('unsupported URL-encoded fetch actions stop before PPR rendering and identi
   ]
   for (const headers of supportedHeaders) {
     const request = new NextRequest('https://utekos.no/', { method: 'POST', headers, body: 'fixture' })
-    assert.equal(proxy(request).headers.get('x-middleware-next'), '1')
+    assert.equal((await proxy(request)).headers.get('x-middleware-next'), '1')
     assert.equal(request.bodyUsed, false)
   }
 })
@@ -371,9 +371,9 @@ test('preview/local gateway rejects requests before fetch and the proxy writes n
     const response = await gatewayPOST(new Request('https://utekos.no/__sgtm/data', { method: 'POST', body: 'fixture' }), { params: Promise.resolve({ path: ['data'] }) })
     assert.equal(response.status, 404)
     assert.equal(calls, 0)
-    const document = proxy(new NextRequest('https://utekos.no/?fbclid=fixture', { headers: { accept: 'text/html' } }))
+    const document = await proxy(new NextRequest('https://utekos.no/?fbclid=fixture', { headers: { accept: 'text/html' } }))
     assert.equal(document.headers.getSetCookie().length, 0)
-    const telemetry = proxy(new NextRequest('https://utekos.no/telemetry/v1/view', { method: 'POST' }))
+    const telemetry = await proxy(new NextRequest('https://utekos.no/telemetry/v1/view', { method: 'POST' }))
     assert.equal(telemetry.status, 404)
     assert.equal(telemetry.headers.get('x-middleware-rewrite'), null)
     process.env.NEXT_PUBLIC_VERCEL_ENV = 'production'
@@ -390,7 +390,7 @@ test('preview/local gateway rejects requests before fetch and the proxy writes n
   }
 })
 
-test('document proxy forwards ?discount= links to the discount route before any tracking cookie', () => {
+test('document proxy forwards ?discount= links to the discount route before any tracking cookie', async () => {
   const saved = { ...process.env }
   const link = 'https://utekos.no/?utm_campaign=%F0%9F%9A%90+MedlemsNytt+%E2%80%93++Desember+2026&utm_source=NBCC+Haugaland+og+Sunnhordland+%E2%80%93+MedlemsNytt&utm_medium=email&fbclid=Exact_Click-1&discount=NBCC128'
   const browser = { accept: 'text/html', 'user-agent': 'Mozilla/5.0 Fixture browser' }
@@ -399,7 +399,7 @@ test('document proxy forwards ?discount= links to the discount route before any 
     for (const environment of ['preview', 'production']) {
       process.env.NEXT_PUBLIC_VERCEL_ENV = environment
       process.env.VERCEL_ENV = environment
-      const response = proxy(new NextRequest(link, { headers: browser }))
+      const response = await proxy(new NextRequest(link, { headers: browser }))
       assert.equal(response.status, 307)
       const location = new URL(response.headers.get('location') ?? '')
       assert.equal(location.pathname, '/discount/NBCC128')
@@ -407,9 +407,9 @@ test('document proxy forwards ?discount= links to the discount route before any 
       assert.deepEqual(response.headers.getSetCookie(), [])
       assert.equal(response.headers.get('cdn-cache-control'), 'no-store')
       for (const headers of [{ ...browser, 'next-router-prefetch': '1' }, { ...browser, rsc: '1' }, { accept: 'text/html', 'user-agent': 'Googlebot/2.1' }, { accept: 'text/html', 'user-agent': 'facebookexternalhit/1.1' }]) {
-        assert.equal(proxy(new NextRequest(link, { headers })).headers.get('location'), null)
+        assert.equal((await proxy(new NextRequest(link, { headers }))).headers.get('location'), null)
       }
-      assert.equal(proxy(new NextRequest(link, { headers: { accept: 'text/html', 'user-agent': 'Storebot-Google/1.0' } })).status, 307)
+      assert.equal((await proxy(new NextRequest(link, { headers: { accept: 'text/html', 'user-agent': 'Storebot-Google/1.0' } }))).status, 307)
     }
   } finally {
     for (const key of ['NEXT_PUBLIC_TRACKING_ENABLED', 'NEXT_PUBLIC_VERCEL_ENV', 'VERCEL_ENV']) {
@@ -419,7 +419,7 @@ test('document proxy forwards ?discount= links to the discount route before any 
   }
 })
 
-test('document proxy stores the newsletter UTM touch first-party in preview and production', () => {
+test('document proxy stores the newsletter UTM touch first-party in preview and production', async () => {
   const saved = { ...process.env }
   // The landing page after the discount route has already removed the code.
   const newsletter = 'https://utekos.no/?utm_campaign=%F0%9F%9A%90+MedlemsNytt+%E2%80%93++Desember+2026&utm_source=NBCC+Haugaland+og+Sunnhordland+%E2%80%93+MedlemsNytt&utm_medium=email'
@@ -429,7 +429,7 @@ test('document proxy stores the newsletter UTM touch first-party in preview and 
     for (const environment of ['preview', 'production']) {
       process.env.NEXT_PUBLIC_VERCEL_ENV = environment
       process.env.VERCEL_ENV = environment
-      const response = proxy(new NextRequest(newsletter, { headers: browser }))
+      const response = await proxy(new NextRequest(newsletter, { headers: browser }))
       const header = response.headers.getSetCookie().find(value => value.startsWith('utekos_utm_v2='))
       assert.ok(header, environment)
       assert.match(header, /HttpOnly/i)
@@ -448,24 +448,24 @@ test('document proxy stores the newsletter UTM touch first-party in preview and 
       assert.equal(new URLSearchParams(stored).get('f_utm_campaign'), '🚐 MedlemsNytt –  Desember 2026')
       assert.equal(new URLSearchParams(stored).get('l_utm_source'), 'NBCC Haugaland og Sunnhordland – MedlemsNytt')
 
-      const internal = proxy(new NextRequest('https://utekos.no/produkter', {
+      const internal = await proxy(new NextRequest('https://utekos.no/produkter', {
         headers: { ...browser, cookie: header.split(';', 1)[0] },
       }))
       assert.equal(internal.headers.getSetCookie().some(value => value.startsWith('utekos_utm_v2=')), false)
-      const paidClick = proxy(new NextRequest('https://utekos.no/?fbclid=fixture-click', {
+      const paidClick = await proxy(new NextRequest('https://utekos.no/?fbclid=fixture-click', {
         headers: { ...browser, cookie: header.split(';', 1)[0] },
       }))
       // A click-ID-only visit keeps both touches; the order carries the click ID separately.
       assert.equal(paidClick.headers.getSetCookie().some(value => value.startsWith('utekos_utm_v2=')), false)
-      const laterAd = proxy(new NextRequest('https://utekos.no/?utm_source=fb&utm_medium=paid&utm_campaign=1202', {
+      const laterAd = await proxy(new NextRequest('https://utekos.no/?utm_source=fb&utm_medium=paid&utm_campaign=1202', {
         headers: { ...browser, cookie: header.split(';', 1)[0] },
       }))
       const both = new URLSearchParams(laterAd.cookies.get('utekos_utm_v2')?.value)
       assert.equal(both.get('f_utm_source'), 'NBCC Haugaland og Sunnhordland – MedlemsNytt')
       assert.equal(both.get('l_utm_source'), 'fb')
-      const crawler = proxy(new NextRequest(newsletter, { headers: { accept: 'text/html', 'user-agent': 'Googlebot/2.1' } }))
+      const crawler = await proxy(new NextRequest(newsletter, { headers: { accept: 'text/html', 'user-agent': 'Googlebot/2.1' } }))
       assert.deepEqual(crawler.headers.getSetCookie(), [])
-      const prefetch = proxy(new NextRequest(newsletter, { headers: { ...browser, 'next-router-prefetch': '1' } }))
+      const prefetch = await proxy(new NextRequest(newsletter, { headers: { ...browser, 'next-router-prefetch': '1' } }))
       assert.deepEqual(prefetch.headers.getSetCookie(), [])
     }
   } finally {
@@ -476,14 +476,14 @@ test('document proxy stores the newsletter UTM touch first-party in preview and 
   }
 })
 
-test('production document proxy captures genuine URL click once and retains browser IDs on return', () => {
+test('production document proxy captures genuine URL click once and retains browser IDs on return', async () => {
   const saved = { ...process.env }
   try {
     process.env.NEXT_PUBLIC_TRACKING_ENABLED = 'true'
     process.env.NEXT_PUBLIC_VERCEL_ENV = 'production'
     process.env.VERCEL_ENV = 'production'
     for (const userAgent of ['Googlebot/2.1', 'AdsBot-Google', 'Storebot-Google/1.0', 'Google-Agent', 'GoogleOther', 'facebookexternalhit/1.1', 'meta-externalads/1.1', 'meta-webindexer/1.1', 'meta-externalagent/1.1', 'meta-externalfetcher/1.1']) {
-      const crawler = proxy(new NextRequest('https://utekos.no/produkter/comfyrobe?fbclid=fixture', {
+      const crawler = await proxy(new NextRequest('https://utekos.no/produkter/comfyrobe?fbclid=fixture', {
         headers: { accept: 'text/html', 'user-agent': userAgent },
       }))
       assert.equal(crawler.status, 200)
@@ -527,7 +527,7 @@ test('production document proxy captures genuine URL click once and retains brow
       assert.equal(scripts.length, 0)
       assert.equal(window.dataLayer.length, 0)
     }
-    const response = proxy(new NextRequest('https://utekos.no/?fbclid=fixture-click-id', { headers: { accept: 'text/html' } }))
+    const response = await proxy(new NextRequest('https://utekos.no/?fbclid=fixture-click-id', { headers: { accept: 'text/html' } }))
     const fbc = response.cookies.get('_fbc')?.value
     const fbp = response.cookies.get('_fbp')?.value
     const master = response.cookies.get('user_id')?.value
@@ -535,7 +535,7 @@ test('production document proxy captures genuine URL click once and retains brow
     assert.ok(fbp)
     assert.match(master ?? '', /^[a-f0-9]{32}$/)
     assert.equal(response.headers.get('cdn-cache-control'), 'no-store')
-    const returning = proxy(new NextRequest('https://utekos.no/produkter', { headers: {
+    const returning = await proxy(new NextRequest('https://utekos.no/produkter', { headers: {
       accept: 'text/html', cookie: `_fbc=${fbc}; _fbp=${fbp}; user_id=${master}`,
     } }))
     assert.equal(returning.cookies.get('user_id')?.value, master)
@@ -549,7 +549,7 @@ test('production document proxy captures genuine URL click once and retains brow
   }
 })
 
-test('proxy isolates malformed cookies and never passes an oversized URL click to Meta builder', () => {
+test('proxy isolates malformed cookies and never passes an oversized URL click to Meta builder', async () => {
   const saved = {
     enabled: process.env.NEXT_PUBLIC_TRACKING_ENABLED,
     publicEnv: process.env.NEXT_PUBLIC_VERCEL_ENV,
@@ -562,30 +562,30 @@ test('proxy isolates malformed cookies and never passes an oversized URL click t
     const request = new NextRequest('https://utekos.no/?fbclid=ValidNewClick', {
       headers: { accept: 'text/html', cookie: `_fbc=${'x'.repeat(3900)}; _fbp=${'y'.repeat(3900)}` },
     })
-    const response = proxy(request)
+    const response = await proxy(request)
     assert.match(response.cookies.get('_fbc')?.value ?? '', /\.ValidNewClick(?:\.|$)/)
     assert.ok(response.cookies.get('_fbp')?.value)
     assert.equal(request.cookies.get('_fbc')?.value, response.cookies.get('_fbc')?.value)
-    const malformed = proxy(new NextRequest('https://utekos.no/?fbclid=AnotherValidClick', {
+    const malformed = await proxy(new NextRequest('https://utekos.no/?fbclid=AnotherValidClick', {
       headers: { accept: 'text/html', cookie: '_fbc=garbage; _fbp=not-a-meta-cookie' },
     }))
     assert.match(malformed.cookies.get('_fbc')?.value ?? '', /\.AnotherValidClick(?:\.|$)/)
     assert.ok(malformed.cookies.get('_fbp')?.value)
-    const invalidUrl = proxy(new NextRequest(`https://utekos.no/?fbclid=${'z'.repeat(501)}`, {
+    const invalidUrl = await proxy(new NextRequest(`https://utekos.no/?fbclid=${'z'.repeat(501)}`, {
       headers: { accept: 'text/html' },
     }))
     assert.equal(invalidUrl.cookies.get('_fbc'), undefined)
     assert.ok(invalidUrl.cookies.get('_fbp')?.value)
-    const malformedUrl = proxy(new NextRequest('https://utekos.no/?fbclid=%ZZ', {
+    const malformedUrl = await proxy(new NextRequest('https://utekos.no/?fbclid=%ZZ', {
       headers: { accept: 'text/html' },
     }))
     assert.equal(malformedUrl.cookies.get('_fbc'), undefined)
     assert.ok(malformedUrl.cookies.get('_fbp')?.value)
-    const encodedKey = proxy(new NextRequest('https://utekos.no/?%66bclid=EncodedKeyClick&fbclid=LiteralClick', {
+    const encodedKey = await proxy(new NextRequest('https://utekos.no/?%66bclid=EncodedKeyClick&fbclid=LiteralClick', {
       headers: { accept: 'text/html' },
     }))
     assert.match(encodedKey.cookies.get('_fbc')?.value ?? '', /\.LiteralClick(?:\.|$)/)
-    const invalidFirst = proxy(new NextRequest('https://utekos.no/?fbclid=%ZZ&fbclid=LaterClick', {
+    const invalidFirst = await proxy(new NextRequest('https://utekos.no/?fbclid=%ZZ&fbclid=LaterClick', {
       headers: { accept: 'text/html' },
     }))
     assert.equal(invalidFirst.cookies.get('_fbc'), undefined)
@@ -601,7 +601,7 @@ test('proxy isolates malformed cookies and never passes an oversized URL click t
   }
 })
 
-test('proxy keeps the matching genuine click when duplicate _fbc cookies disagree', () => {
+test('proxy keeps the matching genuine click when duplicate _fbc cookies disagree', async () => {
   const saved = {
     enabled: process.env.NEXT_PUBLIC_TRACKING_ENABLED,
     publicEnv: process.env.NEXT_PUBLIC_VERCEL_ENV,
@@ -619,7 +619,7 @@ test('proxy keeps the matching genuine click when duplicate _fbc cookies disagre
       const request = new NextRequest('https://utekos.no/?fbclid=MatchingClick', {
         headers: { accept: 'text/html', cookie: `${values.map(value => `_fbc=${value}`).join('; ')}; session=first; session=second; _fbp=${fbp}` },
       })
-      const response = proxy(request)
+      const response = await proxy(request)
       const captured = request.cookies.get('_fbc')?.value
       assert.match(captured ?? '', new RegExp(`^fb\\.1\\.${observedAt}\\.MatchingClick(?:\\.|$)`))
       assert.equal(response.cookies.get('_fbc'), undefined, 'the existing click must not be reminted')
@@ -629,19 +629,19 @@ test('proxy keeps the matching genuine click when duplicate _fbc cookies disagre
     const malformed = new NextRequest('https://utekos.no/produkter', {
       headers: { accept: 'text/html', cookie: `_fbc=${matching}; _fbc=%ZZ; _fbp=${fbp}` },
     })
-    proxy(malformed)
+    await proxy(malformed)
     assert.equal(malformed.cookies.get('_fbc')?.value, matching)
     const ambiguous = new NextRequest('https://utekos.no/produkter', {
       headers: { accept: 'text/html', cookie: `_fbc=${matching}; _fbc=${other}` },
     })
-    proxy(ambiguous)
+    await proxy(ambiguous)
     assert.equal(ambiguous.cookies.get('_fbc'), undefined, 'no click may be guessed from cookie order')
     const sameClickLater = `fb.1.${observedAt + 1000}.MatchingClick`
     for (const values of [[matching, sameClickLater], [sameClickLater, matching]]) {
       const request = new NextRequest('https://utekos.no/produkter?fbclid=MatchingClick', {
         headers: { accept: 'text/html', cookie: values.map(value => `_fbc=${value}`).join('; ') },
       })
-      const response = proxy(request)
+      const response = await proxy(request)
       assert.match(request.cookies.get('_fbc')?.value ?? '',
         new RegExp(`^fb\\.1\\.${observedAt}\\.MatchingClick(?:\\.|$)`),
         'same-click duplicates retain the earliest captured timestamp')

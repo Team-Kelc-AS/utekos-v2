@@ -35,7 +35,7 @@ export default async function RetailerPage({ params }: Props) {
   const retailer = getRetailer((await params).slug);
   if (!retailer) notFound();
   return (
-    <main className={`${googleSansFlex.variable} ${styles.page}`}>
+    <div className={`${googleSansFlex.variable} ${styles.page}`}>
       <RetailerJsonLd data={retailerStructuredData(retailer)} />
       <div className={styles.container}>
         <div className={styles.breadcrumbs}><Breadcrumbs items={[{ label: "Forsiden", href: "/" }, { label: "Forhandlere", href: "/forhandlere" }, { label: retailer.name }]} /></div>
@@ -71,6 +71,6 @@ export default async function RetailerPage({ params }: Props) {
         </div>
         <p className={styles.subtleLink}><Link href="/bli-forhandler" prefetch={false}>Driver du butikk? Bli Utekos-forhandler</Link></p>
       </div>
-    </main>
+    </div>
   );
 }

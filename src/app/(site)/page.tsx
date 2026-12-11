@@ -14,7 +14,7 @@ export const metadata: Metadata = buildHomeMetadata();
 
 export default function Home() {
   return (
-    <main className="flex-1" data-homepage>
+    <div className="flex-1" data-homepage>
       <HeroSection />
       <Suspense fallback={<HomeProductsLoading />}>
         <HomeProducts />
@@ -25,6 +25,6 @@ export default function Home() {
       <PromiseSection />
       <IntersportSection />
       <SectionSocialProof />
-    </main>
+    </div>
   );
 }

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 // or assert payment status from its query string. Shopify remains authoritative.
 export default function KlarnaReturnPage() {
   return (
-    <main className="flex-1 bg-[#001a18] px-6 py-16 text-[#f0eee9] sm:py-24">
+    <div className="flex-1 bg-[#001a18] px-6 py-16 text-[#f0eee9] sm:py-24">
       <div className="mx-auto max-w-2xl">
         <p className="mb-4 font-medium">Klarna</p>
         <h1 className="text-3xl font-extrabold sm:text-5xl">Din bestilling</h1>
@@ -27,6 +27,6 @@ export default function KlarnaReturnPage() {
           <Link href="/produkter" prefetch={false} className="inline-flex min-h-12 items-center px-4 py-3 font-medium underline underline-offset-4">Se alle produkter</Link>
         </nav>
       </div>
-    </main>
+    </div>
   );
 }

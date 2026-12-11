@@ -28,6 +28,7 @@ const informationPages: SearchItem[] = [
   { title: "Kontakt oss", href: "/kontaktskjema", keywords: ["kundeservice", "handlehjelp"] },
   { title: "Frakt og retur", href: "/frakt-og-retur", keywords: ["levering", "bytte", "angrerett"] },
   { title: "Vask og vedlikehold", href: "/handlehjelp/vask-og-vedlikehold", keywords: ["vaske", "handlehjelp"] },
+  { title: "TechDown™ prøverom", href: "/handlehjelp/proverom", keywords: ["kamera", "3D", "parkas", "lengde", "passform"] },
   { title: "Størrelsesguide", href: "/handlehjelp/storrelsesguide", keywords: ["størrelse", "passform", "mål"] },
   { title: "Personvern", href: "/personvern", keywords: [] },
   { title: "Vilkår og betingelser", href: "/vilkar-betingelser", keywords: ["kjøpsvilkår"] },

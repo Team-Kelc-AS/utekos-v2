@@ -174,7 +174,7 @@ export function FreeformStudio({ persistence = browserPersistence, fileDelivery 
   }
   const canAdd = design.elements.length < MAX_ELEMENTS && !busy;
 
-  return <main data-freeform-studio className={styles.workspace}>
+  return <div data-freeform-studio className={styles.workspace}>
     <header className={styles.toolbar}>
       <a href="/" className={styles.button}>← Tilbake</a>
       <h1>Kort- og designstudio</h1>
@@ -282,7 +282,7 @@ export function FreeformStudio({ persistence = browserPersistence, fileDelivery 
         </fieldset>}
       </aside>
     </div>}
-  </main>;
+  </div>;
 }
 
 function NumberField({ label, value, min, max, onChange }: {

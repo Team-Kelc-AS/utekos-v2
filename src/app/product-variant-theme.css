@@ -1,5 +1,5 @@
 /* The active server-resolved variant also themes the shared header and portals. */
-body:has(> main[data-product-theme="maritime-blue"]:not([style*="display: none"])) {
+body:has(> :where(main) > div[data-product-theme="maritime-blue"]:not([style*="display: none"])) {
   /* Maritime Blue #27293d, with evenly spaced OKLab lightness and a quiet center. */
   --product-page-gradient: linear-gradient(
     90deg in oklch,
@@ -46,7 +46,7 @@ body:has(> main[data-product-theme="maritime-blue"]:not([style*="display: none"]
   );
 }
 
-body:has(> main[data-product-theme="comfyrobe"]:not([style*="display: none"])) {
+body:has(> :where(main) > div[data-product-theme="comfyrobe"]:not([style*="display: none"])) {
   --product-page-gradient: linear-gradient(
     to right in oklch,
     #191f26,
@@ -84,7 +84,7 @@ body:has(> main[data-product-theme="comfyrobe"]:not([style*="display: none"])) {
 }
 
 body:has(
-  > main[data-product-theme="patriot-blue"]:not([style*="display: none"])
+  > :where(main) > div[data-product-theme="patriot-blue"]:not([style*="display: none"])
 ) {
   --color-patriot-blue-600: oklch(0.3004 0.0537 281.83);
   --color-patriot-blue-500: oklch(0.3291 0.0484 275.39);
@@ -139,7 +139,7 @@ body:has(
   --product-accordion-gradient: var(--product-newsletter-gradient);
 }
 
-body:has(> main[data-product-theme="vargnatt"]:not([style*="display: none"])) {
+body:has(> :where(main) > div[data-product-theme="vargnatt"]:not([style*="display: none"])) {
   --color-vargnatt-100: oklch(0.161 0.0084 285.42);
   --color-vargnatt-200: oklch(0.198 0.01 285.46);
   --color-vargnatt-300: oklch(0.2286 0.0096 285.62);
@@ -163,7 +163,7 @@ body:has(> main[data-product-theme="vargnatt"]:not([style*="display: none"])) {
   --product-page-elevated: var(--color-vargnatt-500);
 }
 
-body:has(> main[data-product-theme]:not([style*="display: none"])) {
+body:has(> :where(main) > div[data-product-theme]:not([style*="display: none"])) {
   --night: var(--product-page-background);
   --jungle: var(--product-page-surface);
   --background: var(--product-page-background);
@@ -184,18 +184,18 @@ body:has(> main[data-product-theme]:not([style*="display: none"])) {
   background-image: var(--product-page-gradient);
 }
 
-body:has(> main[data-product-theme]:not([style*="display: none"])) > footer {
+body:has(> :where(main) > div[data-product-theme]:not([style*="display: none"])) > footer {
   background: transparent;
 }
 
 /* På mobil beholder headeren kobberplaten med ordmerket (Header.module.css). */
 @media (min-width: 768px) {
-  body:has(> main[data-product-theme]:not([style*="display: none"])) > header {
+  body:has(> :where(main) > div[data-product-theme]:not([style*="display: none"])) > header {
     background: transparent;
   }
 
   body:has(
-      > main:is([data-product-theme="patriot-blue"], [data-product-theme="maritime-blue"]):not([style*="display: none"])
+      > :where(main) > div:is([data-product-theme="patriot-blue"], [data-product-theme="maritime-blue"]):not([style*="display: none"])
     )
     > header {
     background-color: var(--product-newsletter-surface);
@@ -203,12 +203,12 @@ body:has(> main[data-product-theme]:not([style*="display: none"])) > footer {
   }
 }
 
-main[data-product-theme] {
+div[data-product-theme] {
   background-color: var(--product-page-background);
   background-image: var(--product-page-gradient);
 }
 
-main[data-product-theme]
+div[data-product-theme]
   :is(
     [data-variant]:not([data-slot]),
     [data-variant]:not([data-slot]):hover,
@@ -223,7 +223,7 @@ main[data-product-theme]
   background-color: var(--product-page-surface);
 }
 
-main[data-product-theme="maritime-blue"] :is(
+div[data-product-theme="maritime-blue"] :is(
   [data-variant]:not([data-slot]),
   aside[aria-label="Kjøp valgt variant"],
   section[aria-label="Detaljer om produktet"] aside,
@@ -237,12 +237,12 @@ main[data-product-theme="maritime-blue"] :is(
   background-image: var(--product-detail-gradient);
 }
 
-main[data-product-theme="maritime-blue"] [data-tracking-accordion-item] {
+div[data-product-theme="maritime-blue"] [data-tracking-accordion-item] {
   background-color: var(--product-accordion-surface);
   background-image: var(--product-accordion-gradient);
 }
 
-main[data-product-theme]
+div[data-product-theme]
   :is(
     [data-gallery-controls] > span,
     [data-gallery-product] button[aria-label$="bilde"]
@@ -253,7 +253,7 @@ main[data-product-theme]
   );
 }
 
-main[data-product-theme]
+div[data-product-theme]
   :is(
     [data-dun-reservation-trigger],
     [aria-label="Bla gjennom produktvarianter"] button
@@ -261,22 +261,22 @@ main[data-product-theme]
   background-color: var(--product-page-elevated);
 }
 
-main[data-product-theme="patriot-blue"]
+div[data-product-theme="patriot-blue"]
   section[aria-label="Detaljer om produktet"] {
   --product-page-surface: var(--color-patriot-blue-600);
 }
 
-main[data-product-theme] > section[data-tracking-list="related-products"] {
+div[data-product-theme] > section[data-tracking-list="related-products"] {
   background: transparent;
 }
 
-main[data-product-theme] [data-product-card] {
+div[data-product-theme] [data-product-card] {
   background-color: var(--product-page-background);
   background-image: var(--product-page-gradient);
 }
 
-main[data-product-theme] [data-product-card] > :not([data-slot="card-content"]),
-main[data-product-theme]
+div[data-product-theme] [data-product-card] > :not([data-slot="card-content"]),
+div[data-product-theme]
   [data-product-card]
   :is(
     button[aria-label^="Spill av video"],
@@ -287,14 +287,14 @@ main[data-product-theme]
   background: var(--product-page-surface);
 }
 
-main[data-product-theme="patriot-blue"]
+div[data-product-theme="patriot-blue"]
   > section[data-tracking-list="related-products"]
   [data-product-card],
-main[data-product-theme="patriot-blue"]
+div[data-product-theme="patriot-blue"]
   > section[data-tracking-list="related-products"]
   [data-product-card]
   > :not([data-slot="card-content"]),
-main[data-product-theme="patriot-blue"]
+div[data-product-theme="patriot-blue"]
   > section[data-tracking-list="related-products"]
   [data-product-card]
   :is(
@@ -307,7 +307,7 @@ main[data-product-theme="patriot-blue"]
   background-image: var(--product-newsletter-gradient);
 }
 
-main[data-product-theme="patriot-blue"]
+div[data-product-theme="patriot-blue"]
   section[aria-label="Detaljer om produktet"]
   > div
   > [data-tracking-accordion-item]
@@ -317,17 +317,17 @@ main[data-product-theme="patriot-blue"]
   background-image: none;
 }
 
-main:is([data-product-theme="comfyrobe"], [data-product-theme="maritime-blue"])
+div:is([data-product-theme="comfyrobe"], [data-product-theme="maritime-blue"])
   section[aria-label="Detaljer om produktet"]
   [data-tracking-accordion-trigger] {
   background-color: transparent;
   background-image: none;
 }
 
-main:is([data-product-theme="comfyrobe"], [data-product-theme="maritime-blue"])
+div:is([data-product-theme="comfyrobe"], [data-product-theme="maritime-blue"])
   > section[data-tracking-list="related-products"]
   [data-product-card],
-main:is([data-product-theme="comfyrobe"], [data-product-theme="maritime-blue"])
+div:is([data-product-theme="comfyrobe"], [data-product-theme="maritime-blue"])
   > section[data-tracking-list="related-products"]
   [data-product-card]
   > :not([data-slot="card-content"]) {
@@ -335,13 +335,13 @@ main:is([data-product-theme="comfyrobe"], [data-product-theme="maritime-blue"])
   background-image: var(--product-newsletter-gradient);
 }
 
-main[data-product-theme="maritime-blue"] [data-product-card] {
+div[data-product-theme="maritime-blue"] [data-product-card] {
   --background: var(--product-detail-background);
   --card: var(--product-detail-background);
   --night: var(--product-detail-background);
 }
 
-body:has(> main[data-product-theme="maritime-blue"]:not([style*="display: none"]))
+body:has(> :where(main) > div[data-product-theme="maritime-blue"]:not([style*="display: none"]))
   :is(
     header input[type="search"],
     footer input[type="email"],
@@ -352,12 +352,12 @@ body:has(> main[data-product-theme="maritime-blue"]:not([style*="display: none"]
   color: #f0eee9;
 }
 
-body:has(> main[data-product-theme="maritime-blue"]:not([style*="display: none"]))
+body:has(> :where(main) > div[data-product-theme="maritime-blue"]:not([style*="display: none"]))
   footer input[type="email"]::placeholder {
   color: #f0eee9b3;
 }
 
-body:has(> main[data-product-theme]:not([style*="display: none"]))
+body:has(> :where(main) > div[data-product-theme]:not([style*="display: none"]))
   :is(
     header input[type="search"],
     header nav[aria-label="Hovedmeny"] :is(a, button):is(:hover, :active),
@@ -369,7 +369,7 @@ body:has(> main[data-product-theme]:not([style*="display: none"]))
   background: var(--product-page-surface);
 }
 
-body:has(> main[data-product-theme]:not([style*="display: none"]))
+body:has(> :where(main) > div[data-product-theme]:not([style*="display: none"]))
   footer
   section[aria-labelledby="footer-newsletter-heading"] {
   background-color: var(
@@ -387,7 +387,7 @@ body:has(> main[data-product-theme]:not([style*="display: none"]))
   );
 }
 
-body:has(> main[data-product-theme="comfyrobe"]:not([style*="display: none"]))
+body:has(> :where(main) > div[data-product-theme="comfyrobe"]:not([style*="display: none"]))
   footer
   section[aria-labelledby="footer-newsletter-heading"]
   input[type="email"] {
@@ -397,7 +397,7 @@ body:has(> main[data-product-theme="comfyrobe"]:not([style*="display: none"]))
   color: #f0eee9;
 }
 
-body:has(> main[data-product-theme="comfyrobe"]:not([style*="display: none"]))
+body:has(> :where(main) > div[data-product-theme="comfyrobe"]:not([style*="display: none"]))
   footer
   section[aria-labelledby="footer-newsletter-heading"]
   input[type="email"]::placeholder {
