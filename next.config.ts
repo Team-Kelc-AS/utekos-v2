@@ -51,7 +51,7 @@ const nextConfig: NextConfig = {
           destination: "https://backend.utekos.no/klarna-feed.xml",
         },
       ],
-      afterFiles: ["/klarna-feed.xml", "/api/feeds/microsoft-merchant"].map(
+      afterFiles: ["/klarna-feed.xml", "/api/feeds/microsoft-merchant", "/openai-ads-products.csv"].map(
         (source) => ({
           source,
           destination: `https://backend.utekos.no${source}`,
