@@ -10,15 +10,18 @@ const TRACKING_FAILURES = [
   [/\b(?:event_contract_invalid|EventContractInvalid)\b/, 'EventContractInvalid']
 ] as const
 
+const AUTOFILL_CALLBACK_ERROR = 'ReferenceError #missing-autofill-callback'
+
+export function isMissingAutofillCallbackError(message: string): boolean {
+  // Preserve the known missing callback without logging arbitrary variable names.
+  return message === AUTOFILL_CALLBACK_ERROR ||
+    /^(?:(?:window|promise|caught): (?:OtherError: )?)?(?:(?:Uncaught )?ReferenceError: )?(?:Can't find variable: _AutofillCallbackHandler|_AutofillCallbackHandler is not defined)$/.test(message)
+}
+
 export function sanitizeClientErrorMessage(
   message: string
 ): string {
-  // Preserve the known missing callback without logging arbitrary variable names.
-  const autofillCallbackError = 'ReferenceError #missing-autofill-callback'
-  if (message === autofillCallbackError ||
-    /^(?:(?:window|promise|caught): (?:OtherError: )?)?(?:(?:Uncaught )?ReferenceError: )?(?:Can't find variable: _AutofillCallbackHandler|_AutofillCallbackHandler is not defined)$/.test(message)) {
-    return autofillCallbackError
-  }
+  if (isMissingAutofillCallbackError(message)) return AUTOFILL_CALLBACK_ERROR
   // Keep only React's public numeric code, never decoder arguments or DOM text.
   // Accept our own output too: this runs in the browser and again on the server.
   const reactCode = message.match(/\b(?:Minified React error|ReactError) #([1-9]\d{0,3})(?!\d)/)?.[1]

@@ -258,21 +258,33 @@ test('WebKit distinguishes missing autofill callback from other ReferenceErrors 
     await page.route(url, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>TechDown</title>' }));
     await page.goto(url);
     await page.addScriptTag({ content: code });
-    const reports = await page.evaluate(() => {
+    const { reports, countAfterRepeats } = await page.evaluate(async () => {
       const payloads = [];
       window.fetch = async (_url, options) => { payloads.push(JSON.parse(options.body)); return new Response(null); };
-      errorLogging.registerClientErrorListeners();
-      for (const scriptText of ['_AutofillCallbackHandler()', 'SomeOtherUndefinedSymbol()']) {
+      const stop = errorLogging.registerClientErrorListeners();
+      const run = scriptText => {
         const script = document.createElement('script');
         script.text = scriptText;
         document.head.appendChild(script);
-      }
-      window.dispatchEvent(new ErrorEvent('error', {
+      };
+      const emitMessage = () => window.dispatchEvent(new ErrorEvent('error', {
         message: "ReferenceError: Can't find variable: _AutofillCallbackHandler",
         filename: window.location.href, lineno: 1, colno: 25
       }));
-      return payloads;
+      run('_AutofillCallbackHandler()');
+      run('SomeOtherUndefinedSymbol()');
+      await new Promise(resolve => setTimeout(resolve, 350));
+      run('_AutofillCallbackHandler()');
+      emitMessage();
+      const countAfterRepeats = payloads.length;
+      stop();
+
+      const stopMessageOnly = errorLogging.registerClientErrorListeners();
+      emitMessage();
+      stopMessageOnly();
+      return { reports: payloads, countAfterRepeats };
     });
+    assert.equal(countAfterRepeats, 2);
     assert.equal(reports.length, 3);
     const logged = reports.map(report => appContract.appLogInputSchema.parse(
       backend.toAppLogInput(backend.clientLogPayloadSchema.parse(report))
