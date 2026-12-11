@@ -87,6 +87,10 @@ test('browser listeners capture ErrorEvent and rejected promise and detach clean
       const error = new TypeError('private@example.com');
       error.stack = 'TypeError: private@example.com\n    at f (https://utekos.no/_next/static/chunks/test.js?secret=1:7:9)';
       const emit = () => window.dispatchEvent(new ErrorEvent('error', { error, filename: 'https://utekos.no/_next/static/chunks/test.js?secret=1', lineno: 7, colno: 9 }));
+      const injected = new Error('in-app browser bridge');
+      injected.stack = 'Error: in-app browser bridge\n    at bridge (user-script:3:1:11722)';
+      window.dispatchEvent(new ErrorEvent('error', { error: injected, filename: 'user-script:3', lineno: 1, colno: 11722 }));
+      window.dispatchEvent(new ErrorEvent('error', { message: 'Error', filename: 'chrome-extension://private/content.js', lineno: 1, colno: 1 }));
       emit();
       window.dispatchEvent(new PromiseRejectionEvent('unhandledrejection', { promise: Promise.resolve(), reason: error }));
       stop(); emit();
@@ -102,6 +106,29 @@ test('browser listeners capture ErrorEvent and rejected promise and detach clean
   } finally { await browser.close(); }
 });
 
+
+test('window errors from scripts the site never served are not reported', () => {
+  const { isUnattributableWindowError } = bundled('..', 'src/lib/observability/client/isUnattributableWindowError.ts');
+  const withStack = stack => Object.assign(new Error('injected'), { stack });
+  const foreign = [
+    { filename: 'user-script:3', error: withStack('Error: injected\n    at bridge (user-script:3:1:11722)') },
+    { filename: 'user-script:3', error: withStack('bridge@user-script:3:1:11722') },
+    { filename: 'user-script:3', error: null },
+    { filename: 'chrome-extension://private/content.js', error: null },
+    { filename: 'safari-extension://private/content.js', error: withStack('') },
+    { filename: 'webkit-masked-url://hidden/', error: withStack('fn@webkit-masked-url://hidden/:1:2') },
+  ];
+  for (const event of foreign) assert.equal(isUnattributableWindowError(event), true, event.filename);
+  const attributable = [
+    // An injected wrapper failing while running our code still points at us.
+    { filename: 'user-script:3', error: withStack(`Error: wrapped\n    at bridge (user-script:3:1:5)\n    at addToCart (https://utekos.no${asset}:12:34)`) },
+    { filename: `https://utekos.no${asset}`, error: withStack('') },
+    { filename: 'https://www.googletagmanager.com/gtm.js?id=GTM-PRIVATE', error: null },
+    { filename: 'blob:https://utekos.no/worker', error: null },
+    { filename: '', error: null },
+  ];
+  for (const event of attributable) assert.equal(isUnattributableWindowError(event), false, event.filename);
+});
 
 test('known external scripts and inline documents retain source without account IDs', () => {
   const sources = [
@@ -222,7 +249,90 @@ test('syntax categories survive both sanitizers without copying tokens or respon
   assert.equal(messages.sanitizeClientErrorFilename('https://utekos.no/1234567890abcdef/script.js'), '/:script/site-proxy');
 });
 
+test('WebKit distinguishes missing autofill callback from other ReferenceErrors at 1:25', async () => {
+  const code = buildSync({ entryPoints: [path.resolve(__dirname, '../src/lib/observability/client/registerClientErrorListeners.ts')], bundle: true, platform: 'browser', format: 'iife', globalName: 'errorLogging', define: { 'process.env.NODE_ENV': '"production"' }, write: false }).outputFiles[0].text;
+  const browser = await require('playwright').webkit.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    const url = 'https://utekos.no/produkter/utekos-techdown';
+    await page.route(url, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>TechDown</title>' }));
+    await page.goto(url);
+    await page.addScriptTag({ content: code });
+    const { reports, countAfterRepeats } = await page.evaluate(async () => {
+      const payloads = [];
+      window.fetch = async (_url, options) => { payloads.push(JSON.parse(options.body)); return new Response(null); };
+      const stop = errorLogging.registerClientErrorListeners();
+      const run = scriptText => {
+        const script = document.createElement('script');
+        script.text = scriptText;
+        document.head.appendChild(script);
+      };
+      const emitMessage = () => window.dispatchEvent(new ErrorEvent('error', {
+        message: "ReferenceError: Can't find variable: _AutofillCallbackHandler",
+        filename: window.location.href, lineno: 1, colno: 25
+      }));
+      run('_AutofillCallbackHandler()');
+      run('SomeOtherUndefinedSymbol()');
+      await new Promise(resolve => setTimeout(resolve, 350));
+      run('_AutofillCallbackHandler()');
+      emitMessage();
+      const countAfterRepeats = payloads.length;
+      stop();
+
+      const stopMessageOnly = errorLogging.registerClientErrorListeners();
+      emitMessage();
+      stopMessageOnly();
+      return { reports: payloads, countAfterRepeats };
+    });
+    assert.equal(countAfterRepeats, 2);
+    assert.equal(reports.length, 3);
+    const logged = reports.map(report => appContract.appLogInputSchema.parse(
+      backend.toAppLogInput(backend.clientLogPayloadSchema.parse(report))
+    ));
+    assert.deepEqual(logged.map(({ data }) => [data.message, data.filename, data.line, data.column]), [
+      ['ReferenceError #missing-autofill-callback', '/produkter/utekos-techdown', 1, 25],
+      ['ReferenceError', '/produkter/utekos-techdown', 1, 25],
+      ['ReferenceError #missing-autofill-callback', '/produkter/utekos-techdown', 1, 25]
+    ]);
+    assert.doesNotMatch(JSON.stringify(logged), /_AutofillCallbackHandler|SomeOtherUndefinedSymbol/);
+  } finally { await browser.close(); }
+});
+
 for (const engine of ['chromium', 'webkit']) {
+  test(`${engine}: repeat ReferenceErrors from one document retain the first occurrence`, async () => {
+    const code = buildSync({ entryPoints: [path.resolve(__dirname, '../src/lib/observability/client/registerClientErrorListeners.ts')], bundle: true, platform: 'browser', format: 'iife', globalName: 'errorLogging', define: { 'process.env.NODE_ENV': '"production"' }, write: false }).outputFiles[0].text;
+    const browser = await require('playwright')[engine].launch({ headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.addScriptTag({ content: code });
+      const reports = await page.evaluate(async () => {
+        const payloads = [];
+        window.fetch = async (_url, options) => { payloads.push(JSON.parse(options.body)); return new Response(null); };
+        const stop = errorLogging.registerClientErrorListeners();
+        const filename = 'https://utekos.no/produkter/utekos-techdown';
+        const emit = (name) => {
+          const error = new ReferenceError(`${name} is not defined`);
+          error.stack = `ReferenceError: ${error.message}\n    at ${filename}:1:25`;
+          window.dispatchEvent(new ErrorEvent('error', { error, filename, lineno: 1, colno: 25 }));
+        };
+        emit('first');
+        emit('first');
+        emit('first');
+        emit('first');
+        const burstCount = payloads.length;
+        await new Promise(resolve => setTimeout(resolve, 325));
+        emit('first');
+        emit('second');
+        stop();
+        return { burstCount, payloads };
+      });
+      assert.equal(reports.burstCount, 1);
+      assert.equal(reports.payloads.length, 3);
+      assert.ok(reports.payloads.every(({ data }) => data.message === 'ReferenceError' && data.column === 25));
+      assert.doesNotMatch(JSON.stringify(reports.payloads), /is not defined/);
+    } finally { await browser.close(); }
+  });
+
   test(`${engine}: real script parse failures distinguish Vercel SDKs without exposing script URLs`, async () => {
     const code = buildSync({ entryPoints: [path.resolve(__dirname, '../src/lib/observability/client/registerClientErrorListeners.ts')], bundle: true, platform: 'browser', format: 'iife', globalName: 'errorLogging', define: { 'process.env.NODE_ENV': '"production"' }, write: false }).outputFiles[0].text;
     const browser = await require('playwright')[engine].launch({ headless: true });
