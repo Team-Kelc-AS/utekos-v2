@@ -344,6 +344,11 @@ test('size guide dialog reports each opening without counting closing or other d
   assert.equal(api.events('size_guide_view').length, 2);
   assert.deepEqual(api.events('size_guide_view').map(event => event.custom_data.open_sequence), [1, 2]);
   assert.equal(api.events('interact_with_accordion').length, 0);
+  const sizeGuideCalls = await api.page.evaluate(() => window.__pixelCalls.filter(call => call[2] === 'SizeGuideView'));
+  assert.deepEqual(sizeGuideCalls.map(call => call[0]), ['trackSingleCustom', 'trackSingleCustom']);
+  assert.deepEqual(sizeGuideCalls.map(call => call[4].eventID), api.events('size_guide_view').map(event => event.event_id));
+  assert.equal(sizeGuideCalls[0][3].guide_id, api.events('size_guide_view')[0].custom_data.guide_id);
+  assert.deepEqual(sizeGuideCalls.map(call => call[3].open_sequence), [1, 2]);
 });
 
 test('an accordion item without its own id reports a stable title-based accordion_id', async t => {
@@ -1687,6 +1692,37 @@ test('delayed RSC variant commits only the selected merchandise after navigation
   assert.equal(api.events('variant_select').length, 1);
   assert.equal(api.events('variant_select')[0].custom_data.variant_id, 'gid://shopify/ProductVariant/2');
   assert.equal(api.events('view_item')[1].custom_data.items[0].variant_id, 'gid://shopify/ProductVariant/2');
+  const variantCalls = await api.page.evaluate(() => window.__pixelCalls.filter(call => call[2] === 'VariantSelect'));
+  assert.equal(variantCalls.length, 1);
+  assert.equal(variantCalls[0][0], 'trackSingleCustom');
+  assert.equal(variantCalls[0][4].eventID, api.events('variant_select')[0].event_id);
+  assert.deepEqual(variantCalls[0][3].content_ids, ['2']);
+  assert.equal(variantCalls[0][3].content_type, 'product');
+  assert.equal(variantCalls[0][3].item_variant, api.events('variant_select')[0].custom_data.item_variant);
+});
+
+test('video milestones reach Meta Pixel as VideoProgress with the collector event ID', async t => {
+  const api = await fixture(t);
+  await api.waitFor('page_view');
+  await api.page.evaluate(() => {
+    const video = document.createElement('video');
+    video.setAttribute('data-tracking-video', 'fixture-video');
+    video.setAttribute('aria-label', 'Fixture video');
+    Object.defineProperty(video, 'duration', { value: 20 });
+    Object.defineProperty(video, 'currentTime', { value: 5.2, writable: true });
+    document.body.append(video);
+    video.dispatchEvent(new Event('timeupdate', { bubbles: true }));
+  });
+  await api.waitFor('video_progress', 2);
+  const events = api.events('video_progress');
+  assert.deepEqual(events.map(event => event.custom_data.milestone), [10, 25]);
+  const calls = await api.page.evaluate(() => window.__pixelCalls.filter(call => call[2] === 'VideoProgress'));
+  assert.deepEqual(calls.map(call => call[0]), ['trackSingleCustom', 'trackSingleCustom']);
+  assert.deepEqual(calls.map(call => call[4].eventID), events.map(event => event.event_id));
+  assert.deepEqual(calls.map(call => call[3].milestone), [10, 25]);
+  assert.equal(calls[0][3].video_id, 'fixture-video');
+  assert.equal(calls[0][3].video_title, 'Fixture video');
+  assert.equal(calls[0][3].video_duration, 20);
 });
 
 test('replayed confirmed cart action emits once, while genuine navigation back and reload get new page IDs', async t => {
