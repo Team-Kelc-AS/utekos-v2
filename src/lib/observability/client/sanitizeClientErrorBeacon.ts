@@ -16,7 +16,7 @@ export function sanitizeClientErrorMessage(
   // Preserve the known missing callback without logging arbitrary variable names.
   const autofillCallbackError = 'ReferenceError #missing-autofill-callback'
   if (message === autofillCallbackError ||
-    /^(?:(?:window|promise|caught): )?(?:ReferenceError: )?(?:Can't find variable: _AutofillCallbackHandler|_AutofillCallbackHandler is not defined)$/.test(message)) {
+    /^(?:(?:window|promise|caught): (?:OtherError: )?)?(?:(?:Uncaught )?ReferenceError: )?(?:Can't find variable: _AutofillCallbackHandler|_AutofillCallbackHandler is not defined)$/.test(message)) {
     return autofillCallbackError
   }
   // Keep only React's public numeric code, never decoder arguments or DOM text.

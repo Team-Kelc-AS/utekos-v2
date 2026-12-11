@@ -267,15 +267,20 @@ test('WebKit distinguishes missing autofill callback from other ReferenceErrors 
         script.text = scriptText;
         document.head.appendChild(script);
       }
+      window.dispatchEvent(new ErrorEvent('error', {
+        message: "ReferenceError: Can't find variable: _AutofillCallbackHandler",
+        filename: window.location.href, lineno: 1, colno: 25
+      }));
       return payloads;
     });
-    assert.equal(reports.length, 2);
+    assert.equal(reports.length, 3);
     const logged = reports.map(report => appContract.appLogInputSchema.parse(
       backend.toAppLogInput(backend.clientLogPayloadSchema.parse(report))
     ));
     assert.deepEqual(logged.map(({ data }) => [data.message, data.filename, data.line, data.column]), [
       ['ReferenceError #missing-autofill-callback', '/produkter/utekos-techdown', 1, 25],
-      ['ReferenceError', '/produkter/utekos-techdown', 1, 25]
+      ['ReferenceError', '/produkter/utekos-techdown', 1, 25],
+      ['ReferenceError #missing-autofill-callback', '/produkter/utekos-techdown', 1, 25]
     ]);
     assert.doesNotMatch(JSON.stringify(logged), /_AutofillCallbackHandler|SomeOtherUndefinedSymbol/);
   } finally { await browser.close(); }
