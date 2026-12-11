@@ -35,7 +35,10 @@
     view_category: 'ViewCategory',
     hero_interact: 'HeroInteract',
     interact_with_accordion: 'InteractWithAccordion',
-    open_quick_view: 'OpenQuickView'
+    open_quick_view: 'OpenQuickView',
+    size_guide_view: 'SizeGuideView',
+    variant_select: 'VariantSelect',
+    video_progress: 'VideoProgress'
   }
   var CUSTOM_EVENTS = {
     view_item_list: true,
@@ -46,7 +49,10 @@
     view_category: true,
     hero_interact: true,
     interact_with_accordion: true,
-    open_quick_view: true
+    open_quick_view: true,
+    size_guide_view: true,
+    variant_select: true,
+    video_progress: true
   }
   var state = w.__utekosMetaPixelState || {
     initialized: false,
@@ -700,6 +706,64 @@
       }
 
       return hero
+    }
+
+    // Same custom data as the CAPI mappers in the tracking backend.
+    if (eventName === 'size_guide_view') {
+      var guide = {}
+
+      if (customData.guide_id) {
+        guide.content_name = customData.guide_id
+        guide.guide_id = customData.guide_id
+      }
+      if (finiteNumber(customData.open_sequence)) {
+        guide.open_sequence = customData.open_sequence
+      }
+
+      return guide
+    }
+
+    if (eventName === 'variant_select') {
+      var variantContentId = contentId(customData.variant_id)
+      var variant = { country: 'Norway' }
+
+      if (variantContentId) {
+        variant.content_ids = [variantContentId]
+        variant.content_type = 'product'
+        if (TECHDOWN_CONTENT_IDS[variantContentId] === true) {
+          variant.product_catalog_id = TECHDOWN_PRODUCT_CATALOG_ID
+        }
+      }
+      if (customData.item_variant) {
+        variant.content_name = customData.item_variant
+        variant.item_variant = customData.item_variant
+      }
+      if (customData.availability) {
+        variant.availability = customData.availability
+      }
+
+      return variant
+    }
+
+    if (eventName === 'video_progress') {
+      var video = {}
+
+      if (customData.video_title) {
+        video.content_name = customData.video_title
+        video.video_title = customData.video_title
+      }
+      if (customData.video_id) video.video_id = customData.video_id
+      if (finiteNumber(customData.milestone)) {
+        video.milestone = customData.milestone
+      }
+      if (finiteNumber(customData.video_percent)) {
+        video.video_percent = customData.video_percent
+      }
+      if (finiteNumber(customData.video_duration)) {
+        video.video_duration = Math.round(customData.video_duration)
+      }
+
+      return video
     }
 
     if (eventName === 'generate_lead') {
