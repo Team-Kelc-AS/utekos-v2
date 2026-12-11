@@ -156,7 +156,7 @@ export async function SelectedProduct({
               .filter((o) => o.values.some((v) => v.value !== "Default Title"))
               .map((option) => (
                 <Fragment key={option.name}>
-                  <fieldset>
+                  <fieldset id={product.handle === "utekos-techdown" && optionParam(option.name) === "storrelse" ? "velg-storrelse" : undefined} className="scroll-mt-28">
                     <legend>{option.name}</legend>
                     <div className={styles.optionValues}>
                       {option.values.map(
