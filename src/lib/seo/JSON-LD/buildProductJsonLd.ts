@@ -1,4 +1,5 @@
 import 'server-only';
+import { techDownModelPath } from "@/lib/products/techDownModel";
 import type { BreadcrumbList, Graph, Offer, Product, ProductGroup, Review, WithContext } from 'schema-dts';
 import type { ShopifyProduct, ProductVariant } from '@/lib/shopify/product-types';
 import type { JudgeMeReviews } from '@/lib/products/judgeme';
@@ -99,6 +100,14 @@ export function buildProductJsonLd(product: ShopifyProduct, reviews: JudgeMeRevi
   const shared = {
     name, description, brand: { '@type': 'Brand' as const, name: product.vendor },
     ...editorialProperties(definition?.product),
+    ...(product.handle === 'utekos-techdown' && {
+      subjectOf: {
+        '@type': '3DModel' as const,
+        name: 'Utekos TechDown i full lengde, størrelse Liten',
+        url: absoluteUrl('/produkter/utekos-techdown/3d'),
+        encoding: { '@type': 'MediaObject' as const, contentUrl: absoluteUrl(techDownModelPath), encodingFormat: 'model/gltf-binary' },
+      },
+    }),
   };
   const variants: ProductNode[] = product.variants.nodes.map(variant => {
     const template = definition?.variants.find(item => item.productID === variant.id);

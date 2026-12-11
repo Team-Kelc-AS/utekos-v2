@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { PageAiSummary } from "@/components/ai-summary/PageAiSummary";
 import { ProductFallback, ProductSkeleton } from "@/components/product/ProductSkeleton";
@@ -108,6 +109,11 @@ async function ProductContent({ params, searchParams }: Props) {
         {/* The summary and its fallback describe garments, not a gift card. */}
         {!isGiftCardProduct(product) && (
           <PageAiSummary key={product.handle} target={{ kind: "product", slug: product.handle }} />
+        )}
+        {product.handle === "utekos-techdown" && (
+          <Link href="/produkter/utekos-techdown/3d" className="inline-flex min-h-11 items-center underline">
+            Se TechDown i 3D
+          </Link>
         )}
         <ProductDetails handle={product.handle} productId={product.id} />
       </div>
