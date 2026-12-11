@@ -1,26 +1,36 @@
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import Link from "next/link";
 import heroImage from "@public/images/frontpage/techdown-jul-hero-4x5.webp";
+import mobileHeroImage from "@public/images/gaveguide/techdown-gave-hero-mobile.webp";
 import styles from "./hero.module.css";
 
-/**
- * Kampanjebildet vises uendret (4:5-filen fra forsidens julehero). All tekst og
- * alle knapper ligger i HTML under bildet, aldri i selve bildefilen.
- * Begrunnelse og kilder: docs/design/julegaver-landingsside-2026.md
- */
+const mobileMedia = "(width < 640px)";
+
 export function Hero() {
+  const alt = "Utekos TechDown™ som julegave.";
+  const { props: image } = getImageProps({
+    src: heroImage,
+    alt,
+    sizes: "(min-width: 768px) 46vw, 100vw",
+    loading: "eager",
+    fetchPriority: "high",
+    className: styles.image,
+  });
+  const { props: mobileImage } = getImageProps({
+    src: mobileHeroImage,
+    alt,
+    sizes: "100vw",
+  });
+
   return (
     <section className={styles.hero} aria-labelledby="julegaver-tittel" data-journey-section="hero">
+      <link rel="preload" as="image" media={mobileMedia} imageSrcSet={mobileImage.srcSet} imageSizes={mobileImage.sizes} fetchPriority="high" />
+      <link rel="preload" as="image" media="(width >= 640px)" imageSrcSet={image.srcSet} imageSizes={image.sizes} fetchPriority="high" />
       <div className={styles.media}>
-        <Image
-          src={heroImage}
-          alt="Utekos TechDown™ henger i et snødekt grantre, omgitt av kompresjonsposer pakket inn som julegaver."
-          sizes="(min-width: 768px) 46vw, 100vw"
-          preload
-          loading="eager"
-          fetchPriority="high"
-          className={styles.image}
-        />
+        <picture>
+          <source media={mobileMedia} srcSet={mobileImage.srcSet} sizes={mobileImage.sizes} width={mobileImage.width} height={mobileImage.height} />
+          <img {...image} alt={alt} />
+        </picture>
       </div>
       <div className={styles.content}>
         <span className={styles.eyebrow}>Jul med Utekos</span>

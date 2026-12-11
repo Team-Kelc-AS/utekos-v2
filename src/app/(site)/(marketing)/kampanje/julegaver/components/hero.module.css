@@ -1,7 +1,5 @@
 /*
- * Mobil først: bildet beskjæres i visningen (ikke i filen) slik at overskrift,
- * ingress og hovedknappen står i første skjermbilde på 360–430 px brede telefoner.
- * Fra 768 px vises hele 4:5-bildet ved siden av teksten.
+ * Mobil viser gavebildet i 4:5. Fra 768 px vises julebildet ved siden av teksten.
  * Fargene følger julepaletten i christmas.css. Kontrast mot #01110f:
  * #f0eee9 ≈ 17:1, #cbc6b8 ≈ 11:1, #f0eee9 på kobberflaten ≥ 6:1.
  */
@@ -146,6 +144,22 @@
   height: .375rem;
   border-radius: 50%;
   background: #df661a;
+}
+
+@media (width < 640px) {
+  .media {
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+
+  .media::after {
+    content: none;
+  }
+
+  .content {
+    margin-top: 0;
+    padding-top: 1.25rem;
+  }
 }
 
 @media (min-width: 480px) {
