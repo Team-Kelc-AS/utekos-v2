@@ -147,7 +147,8 @@ export async function TechDownPurchase() {
             }
             sizeGuide={
               <OsCaravanSizeGuideDialog
-                content={getProductSizeGuideDialogContent(product)}
+                content={{ ...getProductSizeGuideDialogContent(product), description: "" }}
+                appearance="quiet-luxury"
                 trackingData={{ product_handle: product.handle, placement: "julegaver-purchase" }}
                 triggerClassName={styles.sizeGuideButton}
               />

@@ -9,11 +9,13 @@ import SizeGuideDialogContent from "./SizeGuideDialogContent";
 
 type Props = {
   content: ProductSizeGuideContent;
+  appearance?: "quiet-luxury";
   triggerClassName?: string;
   trackingData: Record<string, string>;
 };
 export function OsCaravanSizeGuideDialog({
   content,
+  appearance,
   triggerClassName,
   trackingData,
 }: Props) {
@@ -39,6 +41,7 @@ export function OsCaravanSizeGuideDialog({
       </Button>
       <SizeGuideDialogContent
         content={content}
+        appearance={appearance}
         open={open}
         onOpenChange={setOpen}
         triggerRef={triggerRef}

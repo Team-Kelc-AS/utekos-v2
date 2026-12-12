@@ -2,6 +2,21 @@
   font-size: 1rem;
 }
 
+.quietLuxury {
+  --background: #10111a;
+  --jungle: #27293d;
+  --product-page-gradient: linear-gradient(
+    90deg,
+    #08080c, #10111a, #181926, #1f2131, #27293d,
+    #27293d, #181926, #10111a, #08080c
+  );
+}
+
+.quietLuxury [data-slot='dialog-footer'] {
+  --product-page-gradient: none;
+  background-color: transparent;
+}
+
 .techDown [data-slot='dialog-header'] > p:first-child {
   font-size: 0.875rem;
 }

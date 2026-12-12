@@ -26,19 +26,20 @@ import {
 } from './table'
 type SizeGuideContentProps = {
   content: ProductSizeGuideContent
+  appearance?: 'quiet-luxury'
   open: boolean
   onOpenChange: (open: boolean) => void
   triggerRef: RefObject<HTMLButtonElement | null>
 }
 
 export default function SizeGuideDialogContent({
-  content, open, onOpenChange, triggerRef
+  content, appearance, open, onOpenChange, triggerRef
 }: SizeGuideContentProps) {
   const popupRef = useRef<HTMLDivElement>(null)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent ref={popupRef} initialFocus={content.family === 'techdown' ? popupRef : undefined} finalFocus={triggerRef} className={cn('inset-0 top-0 left-0 flex h-svh max-h-svh max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-background p-0 text-foreground ring-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[calc(100svh-3rem)] sm:max-w-3xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:ring-1', content.family === 'techdown' && styles.techDown)}>
+      <DialogContent ref={popupRef} initialFocus={content.family === 'techdown' ? popupRef : undefined} finalFocus={triggerRef} className={cn('inset-0 top-0 left-0 flex h-svh max-h-svh max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-background p-0 text-foreground ring-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[calc(100svh-3rem)] sm:max-w-3xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:ring-1', content.family === 'techdown' && styles.techDown, appearance === 'quiet-luxury' && styles.quietLuxury)}>
         <DialogHeader className='shrink-0 border-b border-foreground/12 px-6 py-6 pr-14 sm:px-8 sm:py-7 sm:pr-14'>
           <p className='font-sans font-semibold text-xs tracking-wide text-primary uppercase'>
             {content.badge}
@@ -46,9 +47,11 @@ export default function SizeGuideDialogContent({
           <DialogTitle className='font-sans text-2xl font-bold tracking-tight sm:text-3xl'>
             Størrelsesguide
           </DialogTitle>
-          <DialogDescription className='max-w-xl font-sans text-sm leading-6 text-foreground/72 sm:text-base'>
-            {content.description}
-          </DialogDescription>
+          {content.description && (
+            <DialogDescription className='max-w-xl font-sans text-sm leading-6 text-foreground/72 sm:text-base'>
+              {content.description}
+            </DialogDescription>
+          )}
         </DialogHeader>
 
         {(content.sizeTips.length > 0 || content.rows.length > 0) && <div className='no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-8 sm:py-6'>
