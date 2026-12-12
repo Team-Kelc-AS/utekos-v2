@@ -13,6 +13,12 @@ import { browserFirstPartyExternalIdStore } from './firstPartyExternalId'
 import { metaParameterContextResponseSchema } from './metaParameterContextContract'
 import { ensureMetaClientParameterContext, revokeMetaClientParameterContext } from './metaClientParameterBuilder'
 import { withoutTrackingQuery } from './withoutTrackingQuery'
+import { withoutMetaClickHandoff } from './metaClickHandoff'
+
+/** The page URL as tracking sees it, without the in-app click handoff key. */
+function currentHref() {
+  return withoutMetaClickHandoff(window.location.href)
+}
 
 type MetaAttributionEvent = {
   browser_id?: Record<string, string> | undefined
@@ -400,7 +406,7 @@ async function fetchMetaParameterContext(
   fbclid: string | undefined
 ) {
   if (!marketingAllowed()) throw new Error('consent_required')
-  const pageUrl = event.page_url ?? window.location.href
+  const pageUrl = event.page_url ?? currentHref()
   const contextPageUrl = readObservedMetaFbclid(pageUrl).invalid ? withoutFbclid(pageUrl) : pageUrl
   const contextReferrerUrl = event.referrer_url && readObservedMetaFbclid(event.referrer_url).invalid ?
     withoutFbclid(event.referrer_url) : event.referrer_url
@@ -492,12 +498,12 @@ export async function enrichCanonicalEventWithMetaAttribution<
     fbc?: string | undefined
     fbp?: string | undefined
   } = {}
-  const pageUrl = event.page_url ?? window.location.href
+  const pageUrl = event.page_url ?? currentHref()
   const observedUrlFbclid = readObservedMetaFbclid(pageUrl).value
   const liveFbcValues = [...new Set(readCookieValues('_fbc').filter(value =>
     observedIdentifier(value, Date.now()) !== undefined
   ))]
-  if (window.location.href === pageUrl && !observedUrlFbclid &&
+  if (currentHref() === pageUrl && !observedUrlFbclid &&
     !event.browser_id?.fbc && liveFbcValues.length > 1 &&
     !selectMetaFbcCookie(liveFbcValues)) {
     if (!ambiguousCookieReported) {
@@ -515,7 +521,7 @@ export async function enrichCanonicalEventWithMetaAttribution<
     }
   }
   let urlFbclid = observedUrlFbclid
-  if (window.location.href === pageUrl && observedPageUrl !== pageUrl) {
+  if (currentHref() === pageUrl && observedPageUrl !== pageUrl) {
     observedPageUrl = pageUrl
     const eventTime = Date.parse(event.event_time ?? '')
     observedPageAtMs = Number.isFinite(eventTime) ? eventTime : Date.now()
@@ -538,7 +544,7 @@ export async function enrichCanonicalEventWithMetaAttribution<
     return click && (!urlFbclid || click === urlFbclid) ? value : undefined
   }
 
-  if (window.location.href !== pageUrl) {
+  if (currentHref() !== pageUrl) {
     // This event belongs to an earlier navigation. Running the SDK or the
     // server fallback with its old URL could roll back the current click cookie.
     const fbc = matchingFbc(event.browser_id?.fbc)
@@ -577,7 +583,7 @@ export async function enrichCanonicalEventWithMetaAttribution<
       ...(matchingFbc(clientContext.fbc) ? { fbc: clientContext.fbc } : {}),
       ...(clientContext.fbp ? { fbp: clientContext.fbp } : {})
     }
-    if (window.location.href === pageUrl && !supersedingClick() &&
+    if (currentHref() === pageUrl && !supersedingClick() &&
       (!identifiers.fbp || (urlFbclid && !identifiers.fbc))) {
       // Only a click on this URL is a new observation. A historical raw click
       // without its original fbc timestamp must not be reminted by the server.
@@ -587,7 +593,7 @@ export async function enrichCanonicalEventWithMetaAttribution<
     if (eventConsentEpoch !== consentEpoch) return denyInFlightEvent(event)
     reportClientCaughtError(error, 'meta.parameter_context')
 
-    if (window.location.href === pageUrl && !supersedingClick()) {
+    if (currentHref() === pageUrl && !supersedingClick()) {
       try {
         identifiers = await requestMetaParameterContext(event, urlFbclid)
       } catch (fallbackError) {
@@ -633,7 +639,7 @@ export async function enrichCanonicalEventWithMetaAttribution<
     identifiers = { ...identifiers, ...newerClick }
   }
 
-  const currentPage = window.location.href === pageUrl
+  const currentPage = currentHref() === pageUrl
   const collectedFbc = matchingFbc(identifiers.fbc) ??
     (currentPage ? matchingFbc(readCookie('_fbc')) : undefined)
   let fbc = chooseFbc(collectedFbc, matchingFbc(event.browser_id?.fbc), urlFbclid)

@@ -1,5 +1,6 @@
 import type { ConsentSnapshot } from './canonicalEventEnvelope'
 import { createMetaAudienceSessionStore } from './metaAudienceSessionStore'
+import { withoutMetaClickHandoff } from './metaClickHandoff'
 import type { MetaAudience } from './metaAudience'
 
 const store = createMetaAudienceSessionStore(() =>
@@ -15,7 +16,7 @@ export function readBrowserMetaAudience(
 ): MetaAudience | undefined {
   if (typeof window === 'undefined') return undefined
   return store.resolve(
-    window.location.href,
+    withoutMetaClickHandoff(window.location.href),
     allowed() &&
       consent.analytics === 'granted' &&
       consent.marketing === 'granted'
@@ -34,7 +35,7 @@ export function enrichBrowserMetaAudience<
   if (typeof window !== 'undefined' && event.page_url) {
     try {
       const page = new URL(event.page_url)
-      const current = new URL(window.location.href)
+      const current = new URL(withoutMetaClickHandoff(window.location.href))
       if (
         page.origin !== current.origin ||
         page.pathname !== current.pathname

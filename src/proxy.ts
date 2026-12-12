@@ -14,6 +14,7 @@ import {
 import { telemetryRewriteUrl } from "@/lib/tracking/telemetryRoutes";
 import { isPassiveWebCrawler, isWebCrawler } from "@/lib/tracking/webCrawler";
 import { discountQueryRedirect } from "@/lib/cart/discountLink";
+import { metaClickHandoffRedirect } from "@/lib/analytics/metaClickHandoff";
 import { invalidProductVariant } from "@/lib/shopify/invalidProductVariant";
 import { ipAddress } from "@vercel/functions/headers";
 import {
@@ -65,6 +66,14 @@ export async function proxy(request: NextRequest) {
   if (isDocumentNavigation(request) && !isPassiveWebCrawler(request.headers.get('user-agent'))) {
     const discountRedirect = discountQueryRedirect(new URL(request.url));
     if (discountRedirect) return noStore(NextResponse.redirect(discountRedirect, 307));
+    // A page opened from the Facebook/Instagram in-app browser carries the ad
+    // click as `utk_fbclid`. Restore the original `fbclid` so this browser's
+    // normal landing chain records the same click (see metaClickHandoff).
+    const handoffRedirect = metaClickHandoffRedirect(
+      new URL(request.url),
+      request.headers.get("user-agent"),
+    );
+    if (handoffRedirect) return noStore(NextResponse.redirect(handoffRedirect, 307));
   }
 
   if ((request.method === "GET" || request.method === "HEAD") && await invalidProductVariant(request.nextUrl)) {

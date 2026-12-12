@@ -12,6 +12,8 @@ import { deliverCanonicalEvent } from './delivery';
 import { summarizeVitalEntries, vitalDocumentPath } from './web-vital-diagnostics';
 import { primeCustomerMatching } from '@/lib/analytics/customerMatching';
 import { syncShopifyTrackingConsent } from './shopifyConsentSync';
+import { applyMetaClickHandoff } from './metaClickHandoff';
+import { searchWithoutMetaClickHandoff } from '@/lib/analytics/metaClickHandoff';
 
 const metricVersions = new Set<string>();
 const reportVital: Parameters<typeof useReportWebVitals>[0] = metric => {
@@ -37,7 +39,8 @@ const reportVital: Parameters<typeof useReportWebVitals>[0] = metric => {
 };
 export default function TrackingRuntime() {
   const pathname = usePathname();
-  const search = useSearchParams().toString();
+  // The in-app click handoff key is not a navigation (see metaClickHandoff).
+  const search = searchWithoutMetaClickHandoff(useSearchParams().toString());
   useReportWebVitals(reportVital);
   useEffect(() => {
     if (!browserTrackingEnabled()) return;
@@ -50,6 +53,7 @@ export default function TrackingRuntime() {
   useEffect(() => {
     if (!browserTrackingEnabled()) return;
     reportNavigation();
+    applyMetaClickHandoff();
     return observeTrackedPage();
   }, [pathname, search]);
   return null;

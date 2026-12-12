@@ -25,6 +25,7 @@ async function buildHarness(environment) {
       export {emitStorefrontAction} from './src/lib/tracking/browser-events';
       export {createCanonicalGenerateLead,buildGenerateLeadDataLayerEvent} from './src/lib/analytics/generateLeadEvent';
       export {recordVariantIntent} from './src/lib/tracking/variant-selection';
+      export {applyMetaClickHandoff} from './src/lib/tracking/metaClickHandoff';
       import {createElement,useEffect} from 'react';
       import {createRoot,hydrateRoot} from 'react-dom/client';
       import {Accordion,AccordionItem,AccordionTrigger,AccordionContent} from './src/assets/components/ui/Accordion';
@@ -415,6 +416,35 @@ test('Pixel browser signal and collector retain identical canonical identity wit
   assert.equal(browserEvent.event_time, pages[0].event_time);
   assert.equal(pages[0].consent.source, 'operator_policy');
   assert.equal(pages[0].browser_id.ga_client_id, '123.456');
+});
+
+const facebookInAppUserAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/24A446 [FBAN/FBIOS;FBAV/503.0.0.56.104;FBDV/iPhone14,8;FBMD/iPhone;FBSN/iOS;IABMV/1]';
+
+test('in-app browser keeps the click in the URL for another browser without a second PageView', async t => {
+  const created = Date.now() - 60_000;
+  const fbc = `fb.1.${created}.HandoffClick_aem_x.AQQCAQMC`;
+  const fbp = `fb.1.${created}.HandoffBrowser`;
+  const api = await fixture(t, undefined, { metaCookie: fbc, metaFbpCookie: fbp, userAgent: facebookInAppUserAgent });
+  await api.waitFor('page_view');
+  await api.page.evaluate(() => UtekosTrackingHarness.applyMetaClickHandoff());
+  assert.equal(await api.page.evaluate(() => new URL(location.href).searchParams.get('utk_fbclid')), 'HandoffClick_aem_x');
+  await api.page.evaluate(() => UtekosTrackingHarness.reportNavigation());
+  await api.page.waitForTimeout(150);
+  assert.equal(api.events('page_view').length, 1, 'the handoff key is not a navigation');
+  for (const event of api.events('page_view')) assert.doesNotMatch(event.page_url, /utk_fbclid/);
+});
+
+test('no handoff outside the in-app browser or for a click older than 24 hours', async t => {
+  const fresh = await fixture(t, undefined, { metaCookie: `fb.1.${Date.now() - 60_000}.FreshClick.AQQCAQMC` });
+  await fresh.waitFor('page_view');
+  await fresh.page.evaluate(() => UtekosTrackingHarness.applyMetaClickHandoff());
+  assert.doesNotMatch(await fresh.page.evaluate(() => location.href), /utk_fbclid/);
+  const old = await fixture(t, undefined, {
+    metaCookie: `fb.1.${Date.now() - 25 * 60 * 60 * 1000}.OldClick.AQQCAQMC`, userAgent: facebookInAppUserAgent,
+  });
+  await old.waitFor('page_view');
+  await old.page.evaluate(() => UtekosTrackingHarness.applyMetaClickHandoff());
+  assert.doesNotMatch(await old.page.evaluate(() => location.href), /utk_fbclid/);
 });
 
 test('Pixel waits for SDK config before sending the original click', async t => {
