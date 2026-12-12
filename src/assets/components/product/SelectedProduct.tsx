@@ -32,6 +32,8 @@ import { ComfyrobeBuyNowButton } from "@/components/commerce/ComfyrobeBuyNowButt
 import { KlarnaProductPreferences } from "@/components/klarna/KlarnaPreferencesAccess";
 import { KlarnaProductExpressCheckout } from "@/components/klarna/KlarnaProductExpressCheckout";
 import { WishlistButton } from "@/components/wishlist/WishlistButton";
+import { WishButton } from "@/components/wish/WishButton";
+import { wishLinksEnabled } from "@/lib/wish/token";
 import { CheckMarkIcon } from "@/components/utekos-icons/CheckMarkIcon";
 import { TruckOutlineIcon } from "@/components/utekos-icons/TruckOutlineIcon";
 import { ReturnsOutlineIcon } from "@/components/utekos-icons/ReturnsOutlineIcon";
@@ -233,6 +235,15 @@ export async function SelectedProduct({
             {/* Shopify Checkout issues gift cards; the Klarna Express order bridge is for physical goods. */}
             {!isGiftCard && variant.availableForSale && (isComfyrobe || variant.currentlyNotInStock === false) && <KlarnaProductExpressCheckout key={variant.id} handle={product.handle} variantId={variant.id} />}
           </div>
+          {!isGiftCard && variant.availableForSale && wishLinksEnabled() && (
+            <WishButton
+              key={variant.id}
+              handle={product.handle}
+              variantId={variant.id}
+              title={title}
+              variantLabel={label}
+            />
+          )}
           {isGiftCard ? (
             <ul className={styles.trust}>
               <li><GiftIcon />Leveres digitalt</li>
