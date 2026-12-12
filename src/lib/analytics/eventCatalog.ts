@@ -861,8 +861,8 @@ const viewItemProviders = {
     adapterVersion: 1,
     productionStatus: "active",
     productionDetail:
-      "Browser UET is active; server delivery is blocked because no UET CAPI worker exists.",
-    serverOutbox: "blocked_no_worker",
+      "Browser UET and the Microsoft UET CAPI view_item outbox are active for consented events with at least one Microsoft-supported userData identifier; both share the canonical event_id for deduplication.",
+    serverOutbox: "active",
   }),
   pinterest: pinterestCatalogProvider("page_visit", {
     active: true,
