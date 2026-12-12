@@ -6,9 +6,12 @@ import { Hero } from "../components/Hero";
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import comfyFrontUBakgrunn1080 from "@public/images/campaigns/julegaver/comfy-front-u-bakgrunn-1080.png";
 import mikroFront1080 from "@public/images/campaigns/julegaver/mikro-front-1080.png";
 import { siteSocialImage } from "@/lib/seo/siteIdentity";
+import CampaignReviews from "./CampaignReviews";
+import { TechDownReviewTeaser } from "./TechDownReviewTeaser";
 import techdown1080 from "@public/images/campaigns/julegaver/techdown-1080.png";
 
 export const metadata: Metadata = {
@@ -129,8 +132,13 @@ export default function ChristmasCampaign() {
                 Nyhet: Vår varmeste mest allsidige modell. Optimalisert etter
                 erfaringer og tilbakemeldinger.
               </p>
-              <div className="mt-4 flex items-baseline gap-3">
-                <ChristmasCampaignPrice productHandle="utekos-techdown" />
+              <div className="mt-4 flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-baseline gap-x-3">
+                  <ChristmasCampaignPrice productHandle="utekos-techdown" />
+                </div>
+                <Suspense fallback={<div className="h-12" aria-hidden="true" />}>
+                  <TechDownReviewTeaser />
+                </Suspense>
               </div>
               <Link
                 href="/produkter/utekos-techdown"
@@ -209,6 +217,8 @@ export default function ChristmasCampaign() {
           </div>
         </div>
       </article>
+
+      <CampaignReviews />
 
       <article className="container mx-auto mt-24 mb-6 px-4">
         <div className="mb-12 text-center">
