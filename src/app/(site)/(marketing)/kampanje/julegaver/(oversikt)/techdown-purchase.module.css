@@ -409,26 +409,9 @@
 }
 
 .payment {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
   gap: .625rem;
   color: var(--muted-foreground, #cbc6b8);
-}
-
-.paymentMark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 2.25rem;
-  padding-inline: .375rem;
-  border-radius: .375rem;
-  background: #f0eee9;
-}
-
-.paymentMark svg {
-  width: auto;
-  height: 1.75rem;
 }
 
 .textLink {

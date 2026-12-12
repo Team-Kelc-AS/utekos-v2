@@ -1,8 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { KlarnaLogo } from "@/components/payments/KlarnaLogo";
-import { VippsLogo } from "@/components/payments/VippsLogo";
+import { CheckoutPaymentLogos } from "@/components/payments/CheckoutPaymentLogos";
 import { OsCaravanSizeGuideDialog } from "@/components/size-guide/os-caravan/OsCaravanSizeGuideDialog";
 import { christmasReturnPolicy } from "@/lib/commerce/returnPolicy";
 import { modelPriceRange, type ModelVariant } from "@/lib/catalog/modelPurchase";
@@ -170,9 +169,8 @@ export async function TechDownPurchase() {
             </ul>
             <p className={styles.returnRate}>Bare 1 av 100 bestillinger ender i retur eller kansellering.</p>
             <div className={styles.payment}>
-              <span>Betal trygt med</span>
-              <span className={styles.paymentMark}><VippsLogo role="img" aria-label="Vipps" /></span>
-              <span className={styles.paymentMark}><KlarnaLogo role="img" aria-label="Klarna" /></span>
+              <p>Betalingsalternativer i kassen</p>
+              <CheckoutPaymentLogos />
             </div>
             <Link href="/frakt-og-retur" prefetch={false} className={styles.textLink}>
               Les vilkårene for frakt og retur
