@@ -1,5 +1,6 @@
 /*
- * Mobil viser gavebildet i 4:5. Fra 768 px vises julebildet ved siden av teksten.
+ * Kampanjebildet er TechDown-posen i 4:5. Under 640 px vises hele bildet over teksten,
+ * fra 768 px ved siden av teksten. Mellom 640 og 767 px beskjæres det i visningen (ikke i filen).
  * Fargene følger julepaletten i christmas.css. Kontrast mot #01110f:
  * #f0eee9 ≈ 17:1, #cbc6b8 ≈ 11:1, #f0eee9 på kobberflaten ≥ 6:1.
  */
@@ -21,7 +22,8 @@
   content: "";
   position: absolute;
   inset: auto 0 0;
-  height: 38%;
+  /* Lav nok til at sløyfen og merkelappen på posen står i full farge. */
+  height: 26%;
   background: linear-gradient(to bottom, rgb(1 17 15 / 0), #01110f 92%);
   background: linear-gradient(to bottom in oklab, rgb(1 17 15 / 0), #01110f 92%);
   pointer-events: none;
@@ -32,8 +34,8 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* Plagget i treet ligger mellom ca. 10 og 70 % av bildehøyden. */
-  object-position: 50% 22%;
+  /* 640–767 px: sløyfen og toppen av posen står i den lave rammen. */
+  object-position: 50% 40%;
 }
 
 .content {
