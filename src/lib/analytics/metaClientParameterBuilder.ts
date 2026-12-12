@@ -8,6 +8,7 @@ import { shouldCollectMetaClientIp } from './shouldCollectMetaClientIp'
 import { extractFbclidFromFbc } from './extractFbclidFromFbc'
 import { readObservedMetaFbclid } from './metaFbclid'
 import { selectMetaFbcCookie } from './selectMetaFbcCookie'
+import { withoutMetaClickHandoff } from './metaClickHandoff'
 import { reportClientCaughtError } from '@/lib/observability/client/reportClientCaughtError'
 
 function marketingAllowed() {
@@ -103,7 +104,7 @@ function startCollection(input: EnsureMetaClientParameterContextInput): Collecti
       const builder = await loadClientParamBuilder()
       // An older event must not feed its URL to an SDK that writes cookies.
       if (startedAtEpoch !== collectionEpoch) return {}
-      if (window.location.href !== input.pageUrl) return readPersistedIdentifiers()
+      if (withoutMetaClickHandoff(window.location.href) !== input.pageUrl) return readPersistedIdentifiers()
       const shouldCollectClientIp =
         !hasCollectedClientIpForDocument &&
         shouldCollectMetaClientIp(input.pageUrl, process.env.NODE_ENV)
@@ -155,7 +156,7 @@ export async function ensureMetaClientParameterContext(
     return {}
   }
 
-  if (window.location.href !== input.pageUrl) return readPersistedIdentifiers()
+  if (withoutMetaClickHandoff(window.location.href) !== input.pageUrl) return readPersistedIdentifiers()
 
   const observedClick = readObservedMetaFbclid(input.pageUrl)
   if (observedClick.invalid) return readPersistedIdentifiers()
