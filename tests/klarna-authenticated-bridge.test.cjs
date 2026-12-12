@@ -8,10 +8,10 @@ const fullId = 'gid://shopify/Cart/fixture?key=secret-fixture';
 function request(origin = 'https://utekos.no', headerOrigin = origin) {
   return { nextUrl: new URL(origin), headers: new Headers({ origin: headerOrigin, 'user-agent': 'fixture-browser', 'x-utekos-client-ip': '203.0.113.99' }) };
 }
-function harness({ environment = 'production', tokenFails = false, networkFails = false } = {}) {
+function harness({ environment = 'production', klarnaEnvironment = 'production', tokenFails = false, networkFails = false } = {}) {
   const sends = [], audiences = [];
   const api = loadTypeScript('lib/klarna/backend.ts', {
-    env: { VERCEL_ENV: environment, NEXT_PUBLIC_TRACKING_ENABLED: 'false', VERCEL_GIT_COMMIT_SHA: 'a'.repeat(40) },
+    env: { VERCEL_ENV: environment, NEXT_PUBLIC_KLARNA_ENVIRONMENT: klarnaEnvironment, NEXT_PUBLIC_TRACKING_ENABLED: 'false', VERCEL_GIT_COMMIT_SHA: 'a'.repeat(40) },
     mocks: {
       'node:net': require('node:net'),
       '@vercel/oidc': { getVercelOidcToken: async input => { audiences.push(input); if (tokenFails) throw new Error('OIDC unavailable'); return 'fixture-token'; } },
@@ -50,7 +50,7 @@ test('Klarna sends authenticated owned context and secret cart cookie in the env
 });
 
 test('untrusted environments and missing authentication fail before payment submission', async () => {
-  for (const options of [{ environment: 'preview' }, { environment: 'development' }, { tokenFails: true }]) {
+  for (const options of [{ environment: 'preview' }, { environment: 'development' }, { klarnaEnvironment: 'playground' }, { tokenFails: true }]) {
     const api = harness(options);
     await assert.rejects(api.prepareKlarnaOrderForwarder(request(), fullId));
     assert.equal(api.sends.length, 0);

@@ -1,16 +1,23 @@
-//Path: src/app/(store)/kampanje/julegaver/(oversikt)/layout.tsx
 import { ChristmasCampaignJsonLd } from './ChristmasCampaignJsonLd'
-import type { ReactNode } from 'react'
-export default function ChristmasCampaignLayout({
-  children
+import { campaign } from './_data/campaign'
+import styles from './_styles/landing.module.css'
+
+export default function ChristmasLandingLayout({
+  children,
 }: {
-  children: ReactNode
+  children: React.ReactNode
 }) {
   return (
     <>
       <ChristmasCampaignJsonLd />
 
-      {children}
+      <main
+        id="main-content"
+        className={styles.landing}
+        data-tracking-route={campaign.route}
+      >
+        {children}
+      </main>
     </>
   )
 }

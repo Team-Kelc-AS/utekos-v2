@@ -1,95 +1,56 @@
-import type { CollectionPage, ListItem, WithContext } from "schema-dts";
-import { cacheLife, cacheTag } from "next/cache";
-import { christmasCampaignPrices } from "../prices";
-export async function ChristmasCampaignJsonLd() {
-  "use cache";
-  cacheLife("max");
-  cacheTag("campaign-julegaver");
+import type { WithContext, WebPage } from 'schema-dts'
 
-  const baseUrl = "https://utekos.no";
+import { absoluteUrl } from '@/lib/seo/site'
+import { serializeJsonLd } from '@/lib/seo/JSON-LD/serializeJsonLd'
 
-  const products = [
-    {
-      position: 1,
-      name: "Utekos TechDown™",
-      url: `${baseUrl}/produkter/utekos-techdown`,
-      image: `${baseUrl}/images/campaigns/julegaver/techdown-1080.png`,
-      ...christmasCampaignPrices["utekos-techdown"],
+import productImage from '@public/UtekosTechDown_1440x1800_4.webp'
+
+import { campaign } from './_data/campaign'
+
+const pageDescription =
+  'En gave som gir glede lenge etter julaften. Oppdag Utekos TechDown™ – tre funksjoner i ett plagg.'
+
+export function ChristmasCampaignJsonLd() {
+  const pageUrl = absoluteUrl(campaign.route)
+  const productUrl = absoluteUrl(campaign.techDown.path)
+
+  const jsonLd: WithContext<WebPage> = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${pageUrl}#webpage`,
+    name: 'Julegaver | Utekos',
+    description: pageDescription,
+    url: pageUrl,
+    mainEntity: {
+      '@type': 'Product',
+      '@id': `${productUrl}#product`,
+      name: campaign.techDown.name,
       description:
-        "Vår varmeste mest allsidige modell. Optimalisert etter erfaringer og tilbakemeldinger.",
-    },
-    {
-      position: 2,
-      name: "Utekos Mikrofiber",
-      url: `${baseUrl}/produkter/utekos-mikrofiber`,
-      image: `${baseUrl}/images/campaigns/julegaver/mikro-front-1080.png`,
-      ...christmasCampaignPrices["utekos-mikrofiber"],
-      description:
-        "Lettvekt møter varme og allsidighet. Gir deg følelsen av dun med ekstra fordeler.",
-    },
-    {
-      position: 3,
-      name: "Utekos Dun",
-      url: `${baseUrl}/produkter/utekos-dun`,
-      image: `${baseUrl}/images/campaigns/julegaver/dun-front-hvit-bakgrunn-1080.png`,
-      ...christmasCampaignPrices["utekos-dun"],
-      description: "Klassisk dun-kvalitet for de kaldeste dagene.",
-    },
-    {
-      position: 4,
-      name: "Utekos Comfyrobe",
-      url: `${baseUrl}/produkter/comfyrobe`,
-      image: `${baseUrl}/images/campaigns/julegaver/comfy-front-u-bakgrunn-1080.png`,
-      ...christmasCampaignPrices.comfyrobe,
-      description: "Den ultimate skifteroben. Vindtett, vanntett og foret.",
-    },
-  ];
-
-  const itemListElement: ListItem[] = products.map((product) => ({
-    "@type": "ListItem",
-    position: product.position,
-    url: product.url,
-    item: {
-      "@type": "Product",
-      name: product.name,
-      description: product.description,
-      image: product.image,
-      url: product.url,
+        'Et allsidig 3-i-1-komfortplagg for hytta, bobilen og terrassen.',
+      image: absoluteUrl(productImage.src),
+      url: productUrl,
+      productID: campaign.techDown.productId.replace(
+        'gid://shopify/Product/',
+        '',
+      ),
+      brand: {
+        '@type': 'Brand',
+        name: 'Utekos',
+      },
+      color: campaign.techDown.color,
       offers: {
-        "@type": "Offer",
-        price: product.price,
-        priceCurrency: "NOK",
-        ...(product.originalPrice && {
-          priceSpecification: {
-            "@type": "UnitPriceSpecification",
-            priceType: "https://schema.org/ListPrice",
-            price: product.originalPrice,
-            priceCurrency: "NOK",
-          },
-        }),
-        url: product.url,
+        '@type': 'Offer',
+        url: productUrl,
+        price: campaign.techDown.price.amount,
+        priceCurrency: campaign.techDown.price.currencyCode,
       },
     },
-  }));
-
-  const jsonLd: WithContext<CollectionPage> = {
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: "Julegavetips | Utekos",
-    description: "Gi bort funksjonell varme | Julegavetips fra Utekos.",
-    url: `${baseUrl}/kampanje/julegaver`,
-    mainEntity: {
-      "@type": "ItemList",
-      itemListElement: itemListElement,
-    },
-  };
+  }
 
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-      }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
     />
-  );
+  )
 }

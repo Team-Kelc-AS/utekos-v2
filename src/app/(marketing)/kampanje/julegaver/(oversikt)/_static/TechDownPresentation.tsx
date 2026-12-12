@@ -1,0 +1,230 @@
+import 'server-only'
+
+import { PackageCheck, Timer, Truck } from 'lucide-react'
+import { cacheLife, cacheTag } from 'next/cache'
+import Image, { getImageProps } from 'next/image'
+import Link from 'next/link'
+
+import { KlarnaLogo } from '@/components/payments/KlarnaLogo'
+import { VippsLogo } from '@/components/payments/VippsLogo'
+import { OsCaravanSizeGuideDialog } from '@/components/size-guide/os-caravan/OsCaravanSizeGuideDialog'
+import { getProductSizeGuideDialogContent } from '@/lib/products/getProductSizeGuideContent'
+import { getJudgeMePreview } from '@/lib/products/judgeme'
+import { formatMoney } from '@/lib/products/money'
+
+import productImage from '@public/UtekosTechDown_1440x1800_4.webp'
+
+import { campaign } from '../_data/campaign'
+import TechDownPurchase from '../_interactive/TechDownPurchase'
+
+import foundation from '../_styles/landing.module.css'
+import styles from '../_styles/techdown.module.css'
+
+async function getCampaignRating(productId: string) {
+  'use cache'
+
+  cacheLife({ stale: 300, revalidate: 300, expire: 3600 })
+  cacheTag(`judgeme:product:${productId}`)
+  return getJudgeMePreview(productId)
+}
+
+export default async function TechDownPresentation() {
+  const product = campaign.techDown
+  const trust = campaign.trust
+  const rating = await getCampaignRating(product.productId)
+
+  const { props: imageProps } = getImageProps({
+    src: productImage,
+    alt: 'Kvinne utendørs iført mørkeblå Utekos TechDown™ med hetten trukket opp og hendene i muffen.',
+    sizes:
+      '(min-width: 1376px) 39rem, (min-width: 1024px) calc(50vw - 4rem), (min-width: 640px) calc(100vw - 4rem), calc(100vw - 2rem)',
+    loading: 'lazy',
+    className: styles.image,
+  })
+
+  return (
+    <section
+      id="bestselgere"
+      aria-labelledby="techdown-heading"
+      data-journey-section="purchase"
+      className={`${foundation.section} ${foundation.lightSurface}`}
+    >
+      <div
+        className={`${foundation.container} ${styles.grid}`}
+      >
+        <header className={styles.intro}>
+          <p className={styles.eyebrow}>
+            En gave med omtanke
+          </p>
+
+          <h2
+            id="techdown-heading"
+            className={foundation.heading}
+          >
+            {product.name}
+          </h2>
+
+          <p className={foundation.lead}>
+            Gi noen du er glad i mer tid til
+            de gode øyeblikkene ute.
+          </p>
+          <div className={styles.priceBlock}>
+            <div className={styles.priceRow}>
+              <p className={styles.price}>
+                {formatMoney(product.price)}
+              </p>
+
+              <a href="#kundeomtaler" className={styles.reviewSummary}>
+                {rating && rating.count > 0 && (
+                  <>
+                    <span className={styles.stars} aria-hidden="true">
+                      <span>★★★★★</span>
+                      <span
+                        className={styles.starsFilled}
+                        style={{ width: `${rating.average / 5 * 100}%` }}
+                      >
+                        ★★★★★
+                      </span>
+                    </span>
+                    <span>
+                      <strong>
+                        {rating.average.toLocaleString('nb-NO', { maximumFractionDigits: 2 })} av 5
+                      </strong>
+                      {' · '}
+                      {rating.count}
+                      {' '}
+                      {rating.count === 1 ? 'kundeomtale' : 'kundeomtaler'}
+                    </span>
+                  </>
+                )}
+                <Image
+                  src="/logo-judgme.svg"
+                  alt="Judge.me"
+                  width={1187}
+                  height={224}
+                  className={styles.reviewLogo}
+                />
+                <span className="sr-only">Les kundeomtalene</span>
+              </a>
+            </div>
+
+            <div className={styles.delivery}>
+              <p className="flex items-start gap-2">
+                <Truck aria-hidden="true" className="mt-[0.2em] size-4 shrink-0" />
+                <span>{trust.shippingLabel}</span>
+              </p>
+              <p className="flex items-start gap-2">
+                <Timer aria-hidden="true" className="mt-[0.2em] size-4 shrink-0" />
+                <span>{trust.deliveryLabel}</span>
+              </p>
+              <p className="flex items-start gap-2">
+                <PackageCheck aria-hidden="true" className="mt-[0.2em] size-4 shrink-0" />
+                <span>{trust.returnLabel}.</span>
+              </p>
+            </div>
+          </div>
+        </header>
+
+        <div className={styles.media}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- Optimized props from next/image. */}
+          <img {...imageProps} alt={imageProps.alt} />
+        </div>
+
+        <div className={styles.details}>
+          <details>
+            <summary className="cursor-pointer py-2 font-bold">
+              Opplev en ny standard for utendørs komfort.
+            </summary>
+            <p className="mt-2 font-bold">
+              Utekos TechDown™ er et innovativt og modulært komfortplagg designet for å gi deg skreddersydd varme og uforstyrret utendørs velvære. Kjernen i konseptet er de raffinerte løsningene som gjør det enkelt å tilpasse passformen etter behov, regulere ventilasjon og veksle mellom ulike funksjonelle moduser. Bruk eksempelvis i fullengde, som parkas, jakke eller oppjustert modus.{' '}
+              <a href="#techdown-3d-heading" className={styles.textLink}>Prøv 3D modellen</a>.
+            </p>
+          </details>
+
+          <div className={styles.decision}>
+            <TechDownPurchase
+              handle={product.handle}
+              productPath={product.path}
+              variants={product.variants}
+              sizeGuide={
+                <OsCaravanSizeGuideDialog
+                  content={getProductSizeGuideDialogContent({
+                    handle: product.handle,
+                    title: product.name,
+                  })}
+                  trackingData={{
+                    product_handle: product.handle,
+                    placement: 'julegaver-purchase',
+                  }}
+                  triggerClassName="min-h-11 justify-self-start"
+                />
+              }
+              reassurance={
+                <div className={styles.purchaseConfidence}>
+                  <strong>Gi gaven med trygghet</strong>
+
+                  <p>Gratis størrelsesbytte</p>
+
+                  <p>
+                    Utvidet bytterett for julegaver
+                    {' '}til {trust.exchangeDeadline}.
+                  </p>
+
+                  <Link
+                    href="/frakt-og-retur#storrelsesbytte"
+                    prefetch={false}
+                    className={styles.textLink}
+                  >
+                    Se vilkårene for størrelsesbytte
+                  </Link>
+                </div>
+              }
+            />
+
+            <div className={styles.payment}>
+              <p>Betalingsalternativer i kassen</p>
+
+              <ul
+                className={styles.paymentMethods}
+                aria-label="Betalingsmetoder"
+              >
+                <li>
+                  <KlarnaLogo
+                    role="img"
+                    aria-label="Klarna"
+                  />
+                </li>
+
+                <li>
+                  <VippsLogo
+                    role="img"
+                    aria-label="Vipps"
+                  />
+                </li>
+
+                <li>Mastercard</li>
+                <li>Google Pay</li>
+                <li>Apple Pay</li>
+                <li>Visa</li>
+              </ul>
+
+              <p className={styles.paymentNote}>
+                Tilgjengelige betalingsmetoder vises
+                i kassen.
+              </p>
+            </div>
+
+          </div>
+
+          <Link
+            href={product.path}
+            prefetch={false}
+            className={styles.textLink}
+          >
+            Utforsk alle produktdetaljene
+          </Link>
+        </div>
+      </div>
+    </section>
+  )
+}

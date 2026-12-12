@@ -1,0 +1,334 @@
+:global(body:has(main[data-tracking-route="/kampanje/julegaver"])) {
+  --campaign-header-height: clamp(60px, 18.575vw, 96px);
+}
+
+.landing {
+  /* Semantic color tokens */
+
+  --campaign-background: #001a18;
+  --campaign-foreground: var(--foreground);
+  --campaign-muted: #cbc6b8;
+  --campaign-surface: #012622;
+  --campaign-border: #033b37;
+  --campaign-control-border: #c3bcaf;
+  --campaign-focus: #75dbd3;
+
+  /* Functional action tokens */
+
+  --campaign-primary: #b94700;
+  --campaign-primary-hover: #a23f00;
+  --campaign-primary-foreground: #f0eee9;
+
+  --campaign-secondary: transparent;
+  --campaign-secondary-hover: #02252a;
+  --campaign-secondary-foreground: #f0eee9;
+
+  /* Refined campaign gradients */
+
+  --campaign-quiet-luxury: linear-gradient(
+    90deg,
+    #08080c,
+    #10111a,
+    #181926,
+    #1f2131,
+    #27293d,
+    #27293d,
+    #181926,
+    #10111a,
+    #08080c
+  );
+
+  --campaign-maritime: linear-gradient(
+    90deg,
+    #131c2b,
+    #1a2639,
+    #223047,
+    #2a394f,
+    #334359,
+    #2a394f,
+    #223047,
+    #1a2639,
+    #131c2b
+  );
+
+  --campaign-signature-copper: linear-gradient(
+    90deg,
+    #4a1c00,
+    #732c00,
+    #963900,
+    #b94700,
+    #df661a,
+    #b94700,
+    #963900,
+    #732c00,
+    #4a1c00
+  );
+
+  --campaign-frosted-champagne: linear-gradient(
+    90deg,
+    #8c877d,
+    #aba599,
+    #cbc6b8,
+    #e3dfd6,
+    #f0eee9,
+    #e3dfd6,
+    #cbc6b8,
+    #aba599,
+    #8c877d
+  );
+
+  --campaign-utekos: linear-gradient(
+    90deg,
+    #001211,
+    #010b0a,
+    #001a18,
+    #001f1c,
+    #012622,
+    #001f1c,
+    #001a18,
+    #010b0a,
+    #001211
+  );
+
+  /* Typography */
+
+  --campaign-display-size: 2.375rem;
+  --campaign-display-leading: 1.16;
+
+  --campaign-heading-size: 1.875rem;
+  --campaign-heading-leading: 1.27;
+
+  --campaign-subheading-size: 1.5rem;
+  --campaign-lead-size: 1.125rem;
+  --campaign-body-size: 1rem;
+
+  /* Layout and spacing */
+
+  --campaign-content-max: 80rem;
+  --campaign-copy-max: 55ch;
+
+  --campaign-gutter: 1rem;
+  --campaign-grid-gap: 1rem;
+  --campaign-section-gap: 4rem;
+
+  --campaign-space-xs: 0.25rem;
+  --campaign-space-sm: 0.5rem;
+  --campaign-space-md: 1rem;
+  --campaign-space-lg: 1.5rem;
+  --campaign-space-xl: 2.5rem;
+
+  /* Shape and interaction */
+
+  --campaign-radius: 0.75rem;
+  --campaign-action-height: 3.25rem;
+
+  flex: 1;
+  min-inline-size: 0;
+
+  background-color: var(--campaign-background);
+  color: var(--campaign-foreground);
+
+  font-family: var(--font-google-sans-flex), sans-serif;
+  font-size: var(--campaign-body-size);
+  font-weight: 400;
+  line-height: 1.625;
+}
+
+/* Responsive foundations */
+
+@media (min-width: 640px) {
+  .landing {
+    --campaign-gutter: 2rem;
+    --campaign-grid-gap: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .landing {
+    --campaign-gutter: 3rem;
+    --campaign-grid-gap: 2rem;
+    --campaign-section-gap: 6rem;
+
+    --campaign-display-size: 3.5rem;
+    --campaign-display-leading: 1.15;
+
+    --campaign-heading-size: 2.5rem;
+    --campaign-heading-leading: 1.2;
+  }
+
+}
+
+/* Shared layout primitives */
+
+.container {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: calc(
+    var(--campaign-content-max) + 2 * var(--campaign-gutter)
+  );
+  margin-inline: auto;
+  padding-inline: var(--campaign-gutter);
+}
+
+.section {
+  padding-block: calc(var(--campaign-section-gap) / 2);
+}
+
+.copy {
+  max-inline-size: var(--campaign-copy-max);
+}
+
+/* Explicit typography roles */
+
+.display {
+  font-size: var(--campaign-display-size);
+  font-weight: 800;
+  line-height: var(--campaign-display-leading);
+  letter-spacing: -0.025em;
+}
+
+.heading {
+  font-size: var(--campaign-heading-size);
+  font-weight: 800;
+  line-height: var(--campaign-heading-leading);
+  letter-spacing: -0.02em;
+}
+
+.subheading {
+  font-size: var(--campaign-subheading-size);
+  font-weight: 700;
+  line-height: 1.333;
+  letter-spacing: -0.015em;
+}
+
+.lead {
+  font-size: var(--campaign-lead-size);
+  line-height: 1.55;
+  font-weight: 400;
+}
+
+.muted {
+  color: var(--campaign-muted);
+}
+
+/* Surface variants */
+
+.landing [aria-labelledby="techdown-3d-heading"] {
+  background-image: var(--campaign-quiet-luxury);
+}
+
+.giftCard {
+  background-image: var(--campaign-signature-copper);
+}
+
+.giftCard:has([data-card="marinebla"][aria-pressed="true"]) {
+  background-image: var(--campaign-quiet-luxury);
+}
+
+.giftCard:has([data-card="skogsgronn"][aria-pressed="true"]) {
+  background-image: var(--campaign-utekos);
+}
+
+.maritime {
+  background-color: #131c2b;
+  background-image: var(--campaign-maritime);
+}
+
+.lightSurface {
+  --campaign-foreground: #27293d;
+  --campaign-muted: #584239;
+  --campaign-surface: #f0eee9;
+  --campaign-border: #8c877d;
+  --campaign-control-border: #584239;
+  --campaign-focus: #27293d;
+
+  --campaign-secondary-hover: #e6e2d9;
+  --campaign-secondary-foreground: #27293d;
+
+  background-color: #f0eee9;
+  background-image: var(--campaign-frosted-champagne);
+  color: var(--campaign-foreground);
+}
+
+/* Action system */
+
+.primaryAction,
+.secondaryAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--campaign-space-sm);
+
+  min-block-size: var(--campaign-action-height);
+  inline-size: 100%;
+
+  padding: 0.875rem 1.5rem;
+  border: 1px solid var(--campaign-control-border);
+  border-radius: var(--campaign-radius);
+
+  font-size: var(--campaign-body-size);
+  font-weight: 600;
+  line-height: 1.375;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  cursor: pointer;
+}
+
+.primaryAction {
+  background-color: var(--campaign-primary);
+  color: var(--campaign-primary-foreground);
+}
+
+.secondaryAction {
+  background-color: var(--campaign-secondary);
+  color: var(--campaign-secondary-foreground);
+}
+
+@media (min-width: 640px) {
+  .primaryAction,
+  .secondaryAction {
+    inline-size: auto;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primaryAction:not(:disabled):hover {
+    background-color: var(--campaign-primary-hover);
+  }
+
+  .secondaryAction:not(:disabled):hover {
+    background-color: var(--campaign-secondary-hover);
+  }
+}
+
+.primaryAction:not(:disabled):active {
+  background-color: var(--campaign-primary-hover);
+}
+
+.secondaryAction:not(:disabled):active {
+  background-color: var(--campaign-secondary-hover);
+}
+
+.primaryAction:disabled,
+.secondaryAction:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.landing :where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--campaign-focus);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  .primaryAction,
+  .secondaryAction {
+    border-color: ButtonText;
+  }
+
+  .landing :where(a, button, input, select, textarea, summary):focus-visible {
+    outline-color: Highlight;
+  }
+}

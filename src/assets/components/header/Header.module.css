@@ -456,3 +456,41 @@
     transition: none;
   }
 }
+
+/* Keep the engraved wordmark and mountain at the original 1179:219 scale.
+   Only the copper between the two motifs stretches on wider screens. */
+:global(body:has(main[data-tracking-route="/kampanje/julegaver"])) .header {
+  background: #782d07;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-image-source: url("/assets/header_mobile.webp");
+    border-image-slice: 0 44% 0 43% fill;
+    border-image-width: 0 calc(var(--campaign-header-height) * 2.369) 0 calc(var(--campaign-header-height) * 2.315);
+  }
+
+  & .container {
+    min-height: var(--campaign-header-height);
+    padding-block: 6px;
+  }
+
+  & .logo {
+    width: calc(var(--campaign-header-height) * 2.19 - (100vw - 100%) / 2);
+  }
+
+  & .logo img {
+    display: none;
+  }
+
+  & .headerSearch { display: none; }
+  & .actions { margin-inline-start: auto; }
+
+  & .primaryIcon {
+    color: #fff4e8;
+  }
+}

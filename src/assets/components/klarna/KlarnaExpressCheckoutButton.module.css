@@ -21,6 +21,14 @@
 
 .host iframe { display: block !important; border: 0 !important; }
 
+.standard {
+  width: 100%;
+  min-height: var(--klarna-button-height, 48px);
+  border: 1px solid currentColor;
+  border-radius: 9999px;
+  font-weight: 700;
+}
+
 @media (min-width: 768px) {
   .host { height: var(--klarna-button-height, 48px); min-height: var(--klarna-button-height, 48px); }
 }

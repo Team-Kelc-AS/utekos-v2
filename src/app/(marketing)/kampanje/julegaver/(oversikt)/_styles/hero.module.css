@@ -1,0 +1,123 @@
+.hero {
+  display: grid;
+  min-inline-size: 0;
+  background-color: var(--campaign-background);
+  background-image: var(--campaign-quiet-luxury);
+  color: var(--campaign-foreground);
+}
+
+.media {
+  position: relative;
+  block-size: clamp(14rem, calc((100svh - var(--campaign-header-height)) * 0.44), 30rem);
+  overflow: hidden;
+  background-color: var(--campaign-background);
+}
+
+.image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+
+.content {
+  display: grid;
+  align-content: center;
+  gap: var(--campaign-space-md);
+  min-inline-size: 0;
+  padding: 1.5rem var(--campaign-gutter) 2.5rem;
+}
+
+.eyebrow {
+  color: var(--campaign-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.title {
+  font-size: clamp(
+    1.875rem,
+    8vw,
+    var(--campaign-display-size)
+  );
+  text-wrap: balance;
+}
+
+.actions {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 0.5rem;
+}
+
+.actions .copperAction {
+  background-image: var(--campaign-signature-copper);
+  color: #fff;
+}
+
+.actions a {
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.actions .champagneAction {
+  background-image: var(--campaign-frosted-champagne);
+  color: #08080c;
+}
+
+@media (width < 640px) {
+  .media {
+    block-size: auto;
+    aspect-ratio: 4 / 5;
+  }
+}
+
+@media (min-width: 640px) {
+  .actions {
+    grid-template-columns: repeat(
+      2,
+      minmax(0, max-content)
+    );
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: var(--campaign-grid-gap);
+
+    inline-size: 100%;
+
+    padding-block: 2.5rem;
+    padding-inline: max(var(--campaign-gutter), calc((100% - var(--campaign-content-max)) / 2));
+  }
+
+  .media {
+    block-size: auto;
+    aspect-ratio: 4 / 5;
+    max-block-size: max(16rem, calc(100svh - var(--campaign-header-height) - 5rem));
+    max-inline-size: 100%;
+    justify-self: center;
+    border-radius: var(--campaign-radius);
+  }
+
+  .image {
+    object-position: center;
+  }
+
+  .content {
+    gap: var(--campaign-space-lg);
+    padding: 0;
+  }
+
+  .title {
+    font-size: var(--campaign-display-size);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}

@@ -1,8 +1,9 @@
 import type {} from './types';
+import { isKlarnaPublicConfig, type KlarnaPublicConfig } from '@/lib/klarna/publicConfig';
 
 const SCRIPT_ID = 'klarna-express-checkout-sdk';
 let sdkPromise: Promise<void> | undefined;
-let configPromise: Promise<{ client_id: string; environment: 'production' | 'playground' }> | undefined;
+let configPromise: Promise<KlarnaPublicConfig> | undefined;
 
 export function loadKlarnaPublicConfig() {
   return configPromise ??= fetch('/api/klarna/client-config', {
@@ -10,11 +11,10 @@ export function loadKlarnaPublicConfig() {
   }).then(async response => {
     if (!response.ok) throw new Error('Klarna er ikke tilgjengelig akkurat nå.');
     const value = await response.json();
-    if (typeof value.client_id !== 'string' || !/^klarna_live_client_\S+$/.test(value.client_id) ||
-        !['production', 'playground'].includes(value.environment)) {
+    if (!isKlarnaPublicConfig(value)) {
       throw new Error('Klarna er ikke tilgjengelig akkurat nå.');
     }
-    return value as { client_id: string; environment: 'production' | 'playground' };
+    return value;
   }).catch(error => { configPromise = undefined; throw error; });
 }
 
