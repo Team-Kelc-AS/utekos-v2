@@ -13,6 +13,8 @@ export const GOOGLE_TAG_MANAGER_BOOTSTRAP = `
       try {
         var url=new URL(href);
         url.hash='';
+        // In-app Meta click handoff key (metaClickHandoff.ts); not a page parameter.
+        if(url.searchParams.has('utk_fbclid')) url.searchParams.delete('utk_fbclid');
         return url.href;
       } catch (_error) {
         return href.split('#')[0].split('?')[0];
