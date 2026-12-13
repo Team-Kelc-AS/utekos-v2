@@ -20,7 +20,7 @@ async function bundle(environment = 'production', choiceEnabled = true, pixelEna
       contents: `
         export { measureOpenAiAdsEvent, syncOpenAiAdsPixelConsent } from './src/lib/tracking/openAiAdsPixel';
         export { withoutOpenAiAdsReference } from './src/lib/analytics/withoutOpenAiAdsReference';
-        export { recordVariantIntent, getVariantIntent } from './src/lib/tracking/variant-selection';
+        export { recordVariantIntent, getVariantIntent, recoverSizeIntent } from './src/lib/tracking/variant-selection';
         export { withdrawPixel } from './src/lib/tracking/openAiAdsGrant';
       `,
       resolveDir: root
@@ -46,7 +46,7 @@ async function fixture(t, browser, built, { sdkResponse, ...context } = {}) {
   let fetches = 0
   await page.route('**/*', route => {
     const url = route.request().url()
-    if (url === landing) {
+    if (url === landing || url === landing + '&storrelse=liten') {
       return route.fulfill({
         contentType: 'text/html',
         headers: { 'content-security-policy': "default-src 'self'; script-src 'self' https://bzrcdn.openai.com; connect-src 'self' https://bzr.openai.com https://bzrcdn.openai.com; img-src 'self' https://bzr.openai.com" },
@@ -140,6 +140,32 @@ for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]]) {
     assert.deepEqual(await page.evaluate(() => window.calls.at(-1)), ['consent', false])
   })
 }
+
+test('a full navigation can confirm one size choice in the same tab and grant only', async t => {
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const { page } = await fixture(t, browser, await bundle())
+  const next = landing + '&storrelse=liten'
+  const id = await page.evaluate(next => {
+    uut.recordVariantIntent(next, 'large', 'storrelse')
+    if (sessionStorage.length) throw Error('stored before consent')
+    cmp(true)
+    uut.recordVariantIntent(next, 'large', 'storrelse')
+    if (JSON.stringify(sessionStorage).includes('oppref')) throw Error('stored click')
+    return uut.getVariantIntent().interactionId
+  }, next)
+  await page.goto(next)
+  assert.equal(await page.evaluate(() => uut.recoverSizeIntent('small')), id)
+  assert.equal(await page.evaluate(() => uut.recoverSizeIntent('small')), undefined)
+  await page.evaluate(next => uut.recordVariantIntent(next, 'large', 'storrelse'), next)
+  await page.goto(landing)
+  assert.equal(await page.evaluate(() => uut.recoverSizeIntent('small')), undefined)
+  await page.evaluate(next => {
+    uut.recordVariantIntent(next, 'large', 'storrelse')
+    uut.withdrawPixel()
+  }, next)
+  assert.equal(await page.evaluate(() => sessionStorage.length), 0)
+})
 
 test('withdrawal during SDK loading drops queued events and regrant permits only new events', async t => {
   const browser = await chromium.launch()
