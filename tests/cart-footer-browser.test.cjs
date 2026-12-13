@@ -128,6 +128,21 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         await refresh();
         await page.waitForFunction(() => document.querySelector('klarna-placement[data-purchase-amount="125820"]'));
         assert.equal(await footer.getByRole('button', { name: 'Betal med Klarna', exact: true }).count(), 0);
+
+        // Phones in landscape: the whole drawer scrolls, the close button stays pinned and checkout stays reachable.
+        if (width === 390) {
+          await page.setViewportSize({ width: 844, height: 390 });
+          const short = await page.getByRole('dialog').evaluate(async dialog => {
+            dialog.scrollTop = dialog.scrollHeight;
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const checkout = dialog.querySelector('[data-slot="drawer-footer"] button[aria-label^="Gå til kassen"]').getBoundingClientRect();
+            const close = dialog.querySelector('button[aria-label="Lukk"]').getBoundingClientRect();
+            return { scrolls: dialog.scrollHeight > dialog.clientHeight, checkoutBottom: checkout.bottom, closeTop: close.top, viewport: innerHeight };
+          });
+          assert.equal(short.scrolls, true);
+          assert.ok(short.checkoutBottom <= short.viewport);
+          assert.ok(short.closeTop >= 0);
+        }
         await footer.getByRole('button', { name: /Gå til kassen med subtotal/ }).click();
         await page.waitForURL('**/__cart-footer-fixture-checkout');
         assert.equal(checkoutRequests, 1);

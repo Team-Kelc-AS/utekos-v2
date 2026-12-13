@@ -906,6 +906,32 @@
   filter: brightness(1.08);
 }
 
+/* Short viewports (phones in landscape): heading, meter and footer alone are
+ * taller than the screen, so the lines would collapse and checkout would be
+ * cut off. Below 32rem the whole drawer scrolls instead, and the heading stays
+ * pinned so the close button is always in reach. The heading repeats the
+ * drawer's own layers, sized to the drawer, so there is no seam. */
+@media (max-height: 32rem) {
+  .cartDrawer {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .cartDrawer .dialogHeading {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--u-quiet-900);
+    background-image: var(--u-dither), var(--u-glow-copper), var(--u-grad-quiet);
+    background-blend-mode: overlay, normal, normal;
+    background-size: auto, 100% 100dvh, 100% 100dvh;
+  }
+  .cartBody {
+    flex: none;
+    overflow: visible;
+    mask-image: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .shippingMeter > span,
   .cartDrawer .checkoutButton,
