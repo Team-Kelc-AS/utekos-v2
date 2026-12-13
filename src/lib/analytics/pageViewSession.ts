@@ -1,3 +1,5 @@
+import { withoutOpenAiAdsReference } from './withoutOpenAiAdsReference'
+
 export type PageViewContext = Readonly<{
   pageUrl: string
   pageViewId: string
@@ -187,7 +189,7 @@ function normalizeOptionalHttpUrl(
       return undefined
     }
 
-    return url.href
+    return withoutOpenAiAdsReference(url.href)
   } catch {
     return undefined
   }

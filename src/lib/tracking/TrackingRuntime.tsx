@@ -1,4 +1,5 @@
 'use client';
+import { syncOpenAiAdsPixelConsent } from './openAiAdsPixel';
 import { useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useReportWebVitals } from 'next/web-vitals';
@@ -40,6 +41,7 @@ export default function TrackingRuntime() {
   useReportWebVitals(reportVital);
   useEffect(() => {
     if (!browserTrackingEnabled()) return;
+    syncOpenAiAdsPixelConsent();
     primeCustomerMatching();
     reportNavigation();
     const stopCommerce = attachCommerceTracking();
@@ -48,6 +50,7 @@ export default function TrackingRuntime() {
   useEffect(() => {
     if (!browserTrackingEnabled()) return;
     reportNavigation();
+    syncOpenAiAdsPixelConsent();
     return observeTrackedPage();
   }, [pathname, search]);
   return null;

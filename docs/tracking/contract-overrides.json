@@ -193,10 +193,24 @@
     },
     "src/lib/analytics/sendCanonicalGTMEvent.ts": {
       "baseSha256": "31e69ff5afb9b050e9fa646fadf64a7a72c01f3f77e99034351d7efed482342d",
-      "sha256": "6166c8db08e4ae4a13f4d7e2f1cd07c0f3a2acf63351fceb5efcd27715cd72d1",
-      "reason": "Reviewed 2026-11-01: consented Klarna identity, provider-specific hashes, checkout attribute round-trip, and synchronous cached identity without delaying or replaying PageView. Focused unit and offline browser coverage.",
+      "sha256": "427b7b17f7224c055e34c0038d28172b8aeeea2c77449ed45c7bf627c1825f14",
+      "reason": "Reviewed 2026-11-01: consented Klarna identity, provider-specific hashes, checkout attribute round-trip, and synchronous cached identity without delaying or replaying PageView. Focused unit and offline browser coverage. Project the shared canonical event ID through an opt-in OpenAI Pixel with independently observed consent.",
       "implementationRepository": "utekos-v2",
       "implementationPath": "src/lib/analytics/sendCanonicalGTMEvent.ts"
+    },
+    "src/lib/analytics/browserReporterContext.ts": {
+      "baseSha256": "cdbcce0537b6e65dfce1dc8cea167de6d1343ccf532462da5f0cab1ed7a497b2",
+      "sha256": "5c1a25d12f5f5a9d1a8515bd70977bc37758593e2340b69d6b48f7b5638fb57a",
+      "reason": "Remove the OpenAI click reference from shared reporter URLs while the SDK can still read the original landing URL.",
+      "implementationRepository": "utekos-v2",
+      "implementationPath": "src/lib/analytics/browserReporterContext.ts"
+    },
+    "src/lib/analytics/pageViewSession.ts": {
+      "baseSha256": "3022110e06e080b6a32ec7f25bc0be9068470d0f05ffef419b5c7851d6c3d469",
+      "sha256": "f9662f01232aea526f34f6b2ebcef425b613e87a81b5c191a077ddabb05cda89",
+      "reason": "Remove the OpenAI click reference before comparing navigation or passing referrer URLs to shared tracking.",
+      "implementationRepository": "utekos-v2",
+      "implementationPath": "src/lib/analytics/pageViewSession.ts"
     }
   }
 }

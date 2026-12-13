@@ -127,7 +127,14 @@ export async function forwardTrackingRequest(request: NextRequest) {
       const value = request.headers.get(key);
       if (value !== null) headers[key] = value;
     }
-    const cookies = identityCookieHeader(request);
+    const isChoice = operation === '/api/observability/openai-choice';
+    let cookies = isChoice ? '' : identityCookieHeader(request);
+    if (isChoice || ['/api/events/page-view', '/api/events/view-item', '/api/events/add-to-cart', '/api/events/begin-checkout'].includes(operation)) {
+      const receipt = request.cookies.get('__Host-utekos_oa')?.value;
+      if (receipt && /^[0-9a-f-]{36}$/.test(receipt)) {
+        cookies = [cookies, '__Host-utekos_oa=' + receipt].filter(Boolean).join('; ');
+      }
+    }
     if (cookies) headers.cookie = cookies;
     const geo = geolocation(request);
     const ip = ipAddress(request);

@@ -1,3 +1,4 @@
+import { measureOpenAiAdsEvent } from '@/lib/tracking/openAiAdsPixel'
 import { sendGTMEvent } from '@next/third-parties/google'
 import { enrichCanonicalEventWithGoogleAnalyticsIds } from './googleAnalyticsBrowserIds'
 import { enrichBrowserMetaAudience } from './browserMetaAudience'
@@ -18,6 +19,11 @@ export async function sendCanonicalGTMEvent(
   if (!canonical?.consent) {
     sendGTMEvent(data)
     return
+  }
+  try {
+    measureOpenAiAdsEvent(canonical)
+  } catch {
+    // The optional Pixel cannot interrupt the canonical delivery path.
   }
   const audienceEnriched = enrichBrowserMetaAudience(enrichWithCachedCustomerMatching(canonical))
   const browserData = {

@@ -14,6 +14,7 @@ import { resolveTrackingEnvironment } from './resolveTrackingEnvironment'
 import { hasBrowserCollectionConsent } from './hasBrowserCollectionConsent'
 import { readBrowserMetaAudience } from './browserMetaAudience'
 import type { MetaAudience } from './metaAudience'
+import { withoutOpenAiAdsReference } from './withoutOpenAiAdsReference'
 import { withoutTrackingQuery } from './withoutTrackingQuery'
 import type {
   ConsentSnapshot,
@@ -52,7 +53,7 @@ export function readBrowserReporterContext(
   { includeViewport = true }: BrowserReporterContextOptions = {}
 ): BrowserReporterContext | null {
   if (!hasBrowserCollectionConsent()) return null
-  pageUrl ??= window.location.href
+  pageUrl = withoutOpenAiAdsReference(pageUrl ?? window.location.href)
   const consent = getConsentSnapshot()
   const metaAudience = readBrowserMetaAudience(consent)
   const browserId = extractBrowserIds(document.cookie, consent, pageUrl)
@@ -74,7 +75,7 @@ export function readBrowserReporterContext(
       : withoutTrackingQuery(pageUrl),
     documentReferrer:
       consent.marketing === 'granted' ?
-        document.referrer
+        withoutOpenAiAdsReference(document.referrer)
       : withoutTrackingQuery(document.referrer),
     pageTitle: document.title || 'Utekos',
     environment: resolveTrackingEnvironment(
