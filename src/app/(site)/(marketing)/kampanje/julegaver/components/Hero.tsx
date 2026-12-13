@@ -1,36 +1,28 @@
-import { getImageProps } from "next/image";
+import Image from "next/image";
 import Link from "next/link";
-import heroImage from "@public/images/frontpage/techdown-jul-hero-4x5.webp";
-import mobileHeroImage from "@public/images/gaveguide/techdown-gave-hero-mobile.webp";
+import heroImage from "@public/images/gaveguide/techdown-gave-hero-mobile.webp";
 import styles from "./hero.module.css";
 
-const mobileMedia = "(width < 640px)";
+/**
+ * Kampanjebildet er TechDown-posen i 4:5 (eiers valg), samme fil på mobil og desktop.
+ * Under 640 px vises hele bildet over teksten; fra 768 px ved siden av teksten.
+ * All tekst og alle knapper ligger i HTML under bildet, aldri i selve bildefilen.
+ * Begrunnelse og kilder: docs/design/julegaver-landingsside-2026.md
+ */
 
 export function Hero() {
-  const alt = "Utekos TechDown™ som julegave.";
-  const { props: image } = getImageProps({
-    src: heroImage,
-    alt,
-    sizes: "(min-width: 768px) 46vw, 100vw",
-    loading: "eager",
-    fetchPriority: "high",
-    className: styles.image,
-  });
-  const { props: mobileImage } = getImageProps({
-    src: mobileHeroImage,
-    alt,
-    sizes: "100vw",
-  });
-
   return (
     <section className={styles.hero} aria-labelledby="julegaver-tittel" data-journey-section="hero">
-      <link rel="preload" as="image" media={mobileMedia} imageSrcSet={mobileImage.srcSet} imageSizes={mobileImage.sizes} fetchPriority="high" />
-      <link rel="preload" as="image" media="(width >= 640px)" imageSrcSet={image.srcSet} imageSizes={image.sizes} fetchPriority="high" />
       <div className={styles.media}>
-        <picture>
-          <source media={mobileMedia} srcSet={mobileImage.srcSet} sizes={mobileImage.sizes} width={mobileImage.width} height={mobileImage.height} />
-          <img {...image} alt={alt} />
-        </picture>
+        <Image
+          src={heroImage}
+          alt="Utekos TechDown™ som julegave."
+          sizes="(min-width: 768px) 46vw, 100vw"
+          preload
+          loading="eager"
+          fetchPriority="high"
+          className={styles.image}
+        />
       </div>
       <div className={styles.content}>
         <span className={styles.eyebrow}>Jul med Utekos</span>
