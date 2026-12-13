@@ -10,6 +10,15 @@ export type ProductAction = typeof actions[number]
 const prefix = '__Host-utekos_oa_'
 const flags = [...actions, 'lead']
 const duration = 30 * 86400 * 1000
+export const pendingSizeKey = 'utekos:oa:pending-size'
+
+export function forgetPendingSize() {
+  try {
+    sessionStorage.removeItem(pendingSizeKey)
+  } catch {
+    // The browser may block session storage independently of cookies.
+  }
+}
 
 function read(name: string) {
   const key = prefix + name + '='
@@ -30,6 +39,7 @@ export function pixelGrant() {
 }
 
 export function withdrawPixel() {
+  forgetPendingSize()
   for (const name of [...flags, 'pixel']) {
     document.cookie = prefix + name + '=; Max-Age=0; Path=/; Secure; SameSite=Lax'
   }

@@ -3,7 +3,8 @@ import {
   canonicalCommerceValueSchema,
   type CanonicalCommerceValue,
 } from "@/lib/analytics/canonicalCommerceItem";
-import { getVariantIntent, clearVariantIntent } from "./variant-selection";
+import { getVariantIntent, clearVariantIntent, recoverSizeIntent } from "./variant-selection";
+import { measureOpenAiAdsEvent } from "./openAiAdsPixel";
 import { selectionKey } from "./selection-key";
 import { createJourneyReporter } from "./journey";
 import { slugifyVariantOption } from "@/lib/products/slugifyVariantOption";
@@ -14,6 +15,7 @@ import {
 } from "@/lib/observability/journey/contract";
 import {
   claimObservation,
+  createBrowserEvent,
   reportInteraction,
   captureFormTrackingContext,
   reportNavigation,
@@ -281,7 +283,27 @@ export function observeStorefront() {
     const element = currentProductElement();
     const value = commerce(element ?? null);
     const pendingVariant = getVariantIntent();
-    if (!pendingVariant || !value) return;
+    if (!value) return;
+    const item = value.items[0];
+    const selection = (interaction_id: string) => ({
+      interaction_id,
+      product_id: item.product_id,
+      variant_id: item.variant_id,
+      item_id: item.item_id,
+      item_variant: item.item_variant ?? item.variant_id,
+      availability: item.available_for_sale ? "available" : "unavailable",
+    });
+    if (!pendingVariant) {
+      const id = recoverSizeIntent(item.variant_id);
+      if (!id) return;
+      // Restoring an Ads-only intent must not re-emit other providers' events.
+      try {
+        measureOpenAiAdsEvent(createBrowserEvent("variant_select", selection(id), { event_id: id }));
+      } catch {
+        console.warn("openai_size_confirmation_failed");
+      }
+      return;
+    }
     const destination = new URL(pendingVariant.destination);
     if (
       destination.pathname !== location.pathname ||
@@ -291,16 +313,8 @@ export function observeStorefront() {
       return;
     const pending = pendingVariant;
     clearVariantIntent();
-    const item = value.items[0];
     if (item.variant_id === pending.sourceVariantId) return;
-    reportInteraction("variant_select", {
-      interaction_id: pending.interactionId,
-      product_id: item.product_id,
-      variant_id: item.variant_id,
-      item_id: item.item_id,
-      item_variant: item.item_variant ?? item.variant_id,
-      availability: item.available_for_sale ? "available" : "unavailable",
-    });
+    reportInteraction("variant_select", selection(pending.interactionId));
   }
   function syncFormContext(form: HTMLFormElement) {
     const context = captureFormTrackingContext();
