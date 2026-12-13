@@ -1,4 +1,5 @@
 'use client';
+import { syncOpenAiAdsPixelConsent } from './openAiAdsPixel';
 import { useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useReportWebVitals } from 'next/web-vitals';
@@ -44,6 +45,7 @@ export default function TrackingRuntime() {
   useReportWebVitals(reportVital);
   useEffect(() => {
     if (!browserTrackingEnabled()) return;
+    syncOpenAiAdsPixelConsent();
     void syncShopifyTrackingConsent();
     primeCustomerMatching();
     reportNavigation();
@@ -53,6 +55,7 @@ export default function TrackingRuntime() {
   useEffect(() => {
     if (!browserTrackingEnabled()) return;
     reportNavigation();
+    syncOpenAiAdsPixelConsent();
     applyMetaClickHandoff();
     return observeTrackedPage();
   }, [pathname, search]);

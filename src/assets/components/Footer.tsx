@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { googleSansFlex } from "@/lib/fonts";
 import Newsletter from "./footer/Newsletter";
 import { KlarnaSavedPreferencesLink } from "@/components/klarna/KlarnaPreferencesAccess";
+import OpenAiAdsChoice from "@/lib/tracking/OpenAiAdsChoice";
 import PaymentMethods from "./footer/PaymentMethods";
 import styles from "./Footer.module.css";
 
@@ -141,6 +142,7 @@ export default function Footer() {
         </nav>
         <Newsletter />
         <PaymentMethods />
+        <OpenAiAdsChoice />
         <p className={styles.copyright}>
           © 2026 Kelc AS. Alle rettigheter forbeholdt. Utekos® er et registrert varemerke i Norge.
         </p>
