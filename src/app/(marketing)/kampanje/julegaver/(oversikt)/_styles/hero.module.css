@@ -1,0 +1,95 @@
+.hero {
+  --hero-header-height: var(--campaign-header-height);
+  --hero-content-max: var(--campaign-content-max);
+  color: var(--campaign-foreground);
+}
+
+.content {
+  display: grid;
+  align-content: center;
+  gap: var(--campaign-space-md);
+  min-inline-size: 0;
+  padding: 1.5rem var(--campaign-gutter) 2.5rem;
+}
+
+.eyebrow {
+  color: var(--campaign-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.title {
+  font-size: clamp(
+    1.875rem,
+    8vw,
+    var(--campaign-display-size)
+  );
+  text-wrap: balance;
+}
+
+.actions {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 0.5rem;
+}
+
+.actions .copperAction {
+  background-image: var(--campaign-signature-copper);
+  color: #fff;
+}
+
+.actions a {
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.actions .champagneAction {
+  background-image: var(--campaign-frosted-champagne);
+  color: #08080c;
+}
+
+@media (min-width: 640px) {
+  .actions {
+    grid-template-columns: repeat(
+      2,
+      minmax(0, max-content)
+    );
+  }
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+  .content {
+    gap: var(--campaign-space-lg);
+    padding: 0;
+  }
+
+  .title {
+    font-size: clamp(2rem, 4vw, var(--campaign-display-size));
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 540px) {
+  .content {
+    gap: .5rem;
+  }
+
+  .title {
+    font-size: 1.875rem;
+  }
+
+  .actions {
+    margin-block-start: 0;
+  }
+
+  .actions a {
+    min-block-size: 2.75rem;
+    padding: .625rem 1rem;
+    font-size: 1rem;
+  }
+}

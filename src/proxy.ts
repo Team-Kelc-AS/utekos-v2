@@ -14,6 +14,8 @@ import {
 import { telemetryRewriteUrl } from "@/lib/tracking/telemetryRoutes";
 import { isPassiveWebCrawler, isWebCrawler } from "@/lib/tracking/webCrawler";
 import { discountQueryRedirect } from "@/lib/cart/discountLink";
+import { metaClickHandoffRedirect } from "@/lib/analytics/metaClickHandoff";
+import { invalidProductVariant } from "@/lib/shopify/invalidProductVariant";
 import { ipAddress } from "@vercel/functions/headers";
 import {
   applyInternalTrafficCookie,
@@ -27,7 +29,7 @@ function noStore<T extends NextResponse>(response: T): T {
   return response;
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const enabled = productionTrackingEnabled() && isTrackingOrigin(request.url);
 
   if (request.nextUrl.pathname.startsWith("/telemetry/v1/")) {
@@ -64,6 +66,19 @@ export function proxy(request: NextRequest) {
   if (isDocumentNavigation(request) && !isPassiveWebCrawler(request.headers.get('user-agent'))) {
     const discountRedirect = discountQueryRedirect(new URL(request.url));
     if (discountRedirect) return noStore(NextResponse.redirect(discountRedirect, 307));
+    // A page opened from the Facebook/Instagram in-app browser carries the ad
+    // click as `utk_fbclid`. Restore the original `fbclid` so this browser's
+    // normal landing chain records the same click (see metaClickHandoff).
+    const handoffRedirect = metaClickHandoffRedirect(
+      new URL(request.url),
+      request.headers.get("user-agent"),
+    );
+    if (handoffRedirect) return noStore(NextResponse.redirect(handoffRedirect, 307));
+  }
+
+  if ((request.method === "GET" || request.method === "HEAD") && await invalidProductVariant(request.nextUrl)) {
+    // Use the existing standalone 404 document before the product shell can stream.
+    return noStore(NextResponse.rewrite(new URL("/404", request.url), { status: 404 }));
   }
 
   if (!isDocumentNavigation(request) || isWebCrawler(request.headers.get('user-agent'))) return NextResponse.next();

@@ -36,6 +36,25 @@ function minorUnits(money: Money) {
   return amount;
 }
 
+type PricedVariant = { id: string; title: string; price: Money };
+type LineProduct = { title: string; handle: string };
+
+export function physicalOrderLine(variant: PricedVariant, product: LineProduct, quantity: number) {
+  const unitPrice = minorUnits(variant.price);
+  return {
+    name: variant.title && variant.title !== 'Default Title' ? `${product.title} — ${variant.title}` : product.title,
+    quantity, unit_price: unitPrice, total_amount: quantity * unitPrice,
+    reference: variant.id, product_url: absoluteUrl(productPath(product.handle)), type: 'physical' as const,
+  };
+}
+
+export function expressMerchantUrls(backendOrigin: string) {
+  return {
+    confirmation: `${SITE_ORIGIN}/kjop/fullfort?klarna_order_id={order.id}`,
+    notification: `${backendOrigin}/api/klarna/notifications?klarna_order_id={order.id}`,
+  };
+}
+
 type PaymentLine = {
   id: string; quantity: number;
   cost: { amountPerQuantity: Money; totalAmount: Money };
@@ -89,26 +108,19 @@ export async function cartOrderPayload(fullId: string, backendOrigin: string, bu
     if (variant.__typename !== 'ProductVariant' || !variant.availableForSale || variant.currentlyNotInStock !== false || !Number.isSafeInteger(line.quantity) || line.quantity < 1) {
       throw new KlarnaBridgeError('En variant er ikke på lager. Kontroller handlekurven.', 409);
     }
-    const unitPrice = minorUnits(variant.price);
+    const orderLine = physicalOrderLine(variant, variant.product, line.quantity);
     const total = minorUnits(line.cost.totalAmount);
     // Headless creates Shopify draft lines from variant ID and quantity only.
     // It cannot preserve cart discounts or overridden prices in that order.
-    if (minorUnits(line.cost.amountPerQuantity) !== unitPrice || total !== line.quantity * unitPrice) {
+    if (minorUnits(line.cost.amountPerQuantity) !== orderLine.unit_price || total !== orderLine.total_amount) {
       throw new KlarnaBridgeError('Denne handlekurven må betales i vanlig kasse.');
     }
-    return {
-      name: variant.title && variant.title !== 'Default Title' ? `${variant.product.title} — ${variant.title}` : variant.product.title,
-      quantity: line.quantity, unit_price: unitPrice, total_amount: total,
-      reference: variant.id, product_url: absoluteUrl(productPath(variant.product.handle)), type: 'physical' as const,
-    };
+    return orderLine;
   });
   const result = orderPayloadSchema.safeParse({
     purchase_country: 'NO', purchase_currency: 'NOK', locale: 'nb-NO',
     order_amount: orderAmount, order_lines: orderLines, merchant_reference1: identity.publicId,
-    merchant_urls: {
-      confirmation: `${SITE_ORIGIN}/kjop/fullfort?klarna_order_id={order.id}`,
-      notification: `${backendOrigin}/api/klarna/notifications?klarna_order_id={order.id}`,
-    },
+    merchant_urls: expressMerchantUrls(backendOrigin),
   });
   // Never guess unallocated discounts, shipping or taxes when totals differ.
   if (!result.success) throw new KlarnaBridgeError('Denne handlekurven må betales i vanlig kasse.');

@@ -90,23 +90,39 @@ function FooterLinks({ links }: { links: readonly FooterLink[] }) {
   ));
 }
 
+function FooterGroup({ id, title, children }: {
+  id: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-label={title}>
+      <h2 className={styles.heading}>{title}</h2>
+      <details className={styles.disclosure}>
+        <summary aria-controls={id}>{title}</summary>
+      </details>
+      <div id={id} className={styles.panel}>{children}</div>
+    </section>
+  );
+}
+
 export default function Footer() {
   return (
     <footer className={`${googleSansFlex.variable} ${styles.footer}`}>
       <div className={styles.container}>
         <div className={styles.columns}>
           {sections.map(({ id, title, links }) => (
-            <nav key={id} aria-labelledby={id}>
-              <h2 id={id} className={styles.heading}>{title}</h2>
+            <FooterGroup key={id} id={id} title={title}>
+              <nav aria-label={title}>
               <ul className={styles.links}>
                 <FooterLinks links={links} />
                 {id === "footer-kundeservice" && <KlarnaSavedPreferencesLink className={styles.link} />}
               </ul>
-            </nav>
+              </nav>
+            </FooterGroup>
           ))}
 
-          <section aria-labelledby="footer-bedrift">
-            <h2 id="footer-bedrift" className={styles.heading}>Bedrifts<wbr />informasjon</h2>
+          <FooterGroup id="footer-bedrift" title="Bedriftsinformasjon">
             <address className={styles.address}>
               <p>KELC AS</p>
               <p>Lille Damsgårdsveien 25<br />5162 Laksevåg</p>
@@ -115,7 +131,7 @@ export default function Footer() {
             <ul className={styles.links}>
               <FooterLinks links={businessLinks} />
             </ul>
-          </section>
+          </FooterGroup>
         </div>
 
         <nav aria-label="Utforsk Utekos" className={styles.shop}>

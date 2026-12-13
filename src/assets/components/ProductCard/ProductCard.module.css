@@ -10,6 +10,10 @@
   color: #f0eee9;
 }
 
+[data-tracking-list='home-products'] .card {
+  --purchase-gradient: var(--signature-copper);
+}
+
 .comfyrobeSticker {
   position: absolute;
   top: 0.5rem;
@@ -24,12 +28,12 @@
 
 .card [data-slot='card-footer'] > [data-slot='button']:not(:disabled) {
   background-color: #ff7700;
-  background-image: var(--comfyrobe-banner-gradient-light-to-dark);
+  background-image: var(--purchase-gradient, var(--comfyrobe-banner-gradient-light-to-dark));
 }
 
 [aria-roledescription='slide']:nth-child(odd) .card [data-slot='card-footer'] > [data-slot='button']:not(:disabled) {
   background-color: #d15400;
-  background-image: var(--comfyrobe-banner-gradient-dark-to-light);
+  background-image: var(--purchase-gradient, var(--comfyrobe-banner-gradient-dark-to-light));
 }
 
 @media (min-width: 1280px) {

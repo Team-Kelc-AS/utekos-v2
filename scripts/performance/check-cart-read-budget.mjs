@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import { build } from 'esbuild';
 
-// Measure the exact CartSlot import, including transitive application code.
+// Measure the server-side cart read imports, including transitive application code.
 // Only the server-only marker is external; Node built-ins are not bundled.
 // This isolated budget is distinct from Next's shared per-route module graph.
 const result = await build({

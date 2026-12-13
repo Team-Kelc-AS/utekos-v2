@@ -53,11 +53,36 @@ test('turns off only the HTML-limited bot prerender capability', async () => {
   });
 });
 
-test('passes every other adapter hook through unchanged', async () => {
+test('forwards configuration and build completion to the Vercel adapter', async () => {
   const adapter = await importWrapper(vercelLikeAdapter);
   assert.deepEqual(await adapter.modifyConfig({ a: 1 }, { phase: 'phase-production-build' }), { a: 1, modified: true });
   await adapter.onBuildComplete({ buildId: 'build-1' });
   assert.deepEqual(adapter.calls.slice(-2), [['modifyConfig', 'phase-production-build'], ['onBuildComplete', 'build-1']]);
+});
+
+test('only complete static Christmas outputs skip the all-user-agent bypass', async () => {
+  const adapter = await importWrapper(writeAdapter('module.exports = { onBuildComplete(ctx) { return ctx.outputs.prerenders; } };'));
+  const action = { type: 'header', key: 'next-action' };
+  const post = { type: 'method', value: 'POST' };
+  const multipart = { type: 'header', key: 'content-type', value: 'multipart/form-data;.*' };
+  const agents = { type: 'header', key: 'user-agent', value: '.*(?:.*).*' };
+  const other = { ...agents, value: 'SomeBot' };
+  const config = { bypassFor: [action, multipart, agents, post, other], bypassToken: 'fixture' };
+  const page = {
+    route: '/kampanje/julegaver', routeType: 'page', response: 'complete', compute: 'static',
+    fallback: { filePath: 'julegaver.html' }, config,
+  };
+  const [html, rsc, ...unchanged] = await adapter.onBuildComplete({ outputs: { prerenders: [
+    page, { ...page, fallback: { filePath: 'julegaver.rsc' } },
+    { ...page, response: 'initial' }, { ...page, compute: 'resuming' },
+    { ...page, fallback: { ...page.fallback, postponedState: 'resume' } },
+    { ...page, fallback: undefined }, { ...page, route: '/produkter' },
+    { ...page, route: '/kampanje/julegaver/lokal-levering' },
+  ] } });
+  assert.deepEqual(html.config, { ...config, bypassFor: [action, multipart, post, other] });
+  assert.deepEqual(rsc.config, html.config);
+  for (const output of unchanged) assert.equal(output.config, config);
+  assert.ok(config.bypassFor.includes(agents));
 });
 
 test('adds the capability off when the wrapped adapter declares none', async () => {

@@ -1,17 +1,20 @@
 import type { DetailedHTMLProps, HTMLAttributes } from "react";
-import type { KlarnaCollectedShippingAddress, KlarnaExpressOrderPayload } from '@/lib/klarna/contracts';
+import type { KlarnaCollectedShippingAddress } from '@/lib/klarna/contracts';
+import type { AuthorizationPayload } from '@/lib/klarna/quote';
+
+export type KlarnaButtonShape = 'default' | 'pill' | 'rect';
 
 export type KlarnaAuthorizationResult = {
   approved?: boolean;
   authorization_token?: string;
   show_form?: boolean;
   finalize_required?: boolean;
-  collected_shipping_address?: KlarnaCollectedShippingAddress;
-} & KlarnaCollectedShippingAddress;
+  collected_shipping_address?: Partial<KlarnaCollectedShippingAddress>;
+} & Partial<KlarnaCollectedShippingAddress>;
 
 export type KlarnaAuthorize = (
   options: { auto_finalize: true; collect_shipping_address: true },
-  payload: KlarnaExpressOrderPayload,
+  payload: AuthorizationPayload,
   callback: (result: KlarnaAuthorizationResult) => void,
 ) => void;
 
@@ -27,7 +30,7 @@ declare global {
               config: {
                 container: string;
                 theme: 'default' | 'light';
-                shape: 'pill';
+                shape: KlarnaButtonShape;
                 locale: 'nb-NO';
                 on_click: (authorize: KlarnaAuthorize) => void;
               },

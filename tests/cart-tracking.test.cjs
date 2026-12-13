@@ -195,11 +195,21 @@ test('failed or lost mutation responses never fabricate accepted deltas and are 
 });
 
 class CartError extends Error { constructor(message, status = 422) { super(message); this.status = status; } }
-function checkoutHarness(handler = async () => { throw new Error('Unexpected Shopify request'); }, consent) {
+// Order-attribution cart metafields are echoed as Shopify stores them unless
+// a test passes its own metafield handler.
+async function echoMetafields(request) {
+  if (request.query.includes('cartMetafieldsSet')) {
+    return { cartMetafieldsSet: { userErrors: [], metafields: request.variables.metafields.map(({ key, value }) => ({
+      namespace: key.split('.')[0], key: key.split('.')[1], value,
+    })) } };
+  }
+  return { cartMetafieldDelete: { deletedId: 'gid://shopify/Metafield/1', userErrors: [] } };
+}
+function checkoutHarness(handler = async () => { throw new Error('Unexpected Shopify request'); }, consent, metafieldHandler = echoMetafields) {
   return loadTypeScript('lib/cart/checkout.ts', { env: { VERCEL_ENV: 'production' }, mocks: {
     '@/lib/validation/zodMini': require('zod/mini'),
     './error': { CartError },
-    '@/lib/shopify/client': { shopifyFetch: handler },
+    '@/lib/shopify/client': { shopifyFetch: request => /cartMetafield(sSet|Delete)/.test(request.query) ? metafieldHandler(request) : handler(request) },
     ...(consent ? {
       '@/lib/consent/resolveTrackingAuthorization': {
         resolveTrackingAuthorization: () => consent,
@@ -535,4 +545,125 @@ test('checkout attributes carry and clear the utekos_internal marker', () => {
   assert.equal(marked.get('utekos_internal'), '1');
   const plain = new Map(api.checkoutAttributes(cart, event, undefined, undefined, undefined, '_fbp=x').map(attribute => [attribute.key, attribute.value]));
   assert.equal(plain.get('utekos_internal'), '');
+});
+
+function echoAttributes(request) {
+  return { cartAttributesUpdate: { cart: { id: fullId, attributes: request.variables.attributes.filter(attribute => attribute.value !== '') }, userErrors: [], warnings: [] } };
+}
+
+test('checkout writes the order-attribution metafields from the same preparation as the attributes', async () => {
+  const cart = makeCart([makeLine(1, '800')]);
+  const fbclid = 'IwZXh0bgNhZW0BMABhZGlkAasP_-Q9xYzAbC';
+  const event = {
+    ...beginEvent(cart),
+    browser_id: { fbp: 'fb.1.1.fixture', fbc: `fb.1.1793380100000.${fbclid}`, ga_client_id: '123.456' },
+    click_id: { fbclid },
+  };
+  const touch = new URLSearchParams({ utm_source: 'facebook', utm_campaign: 'Vinter' }).toString();
+  const cookieHeader = `utekos_utm_v1=${encodeURIComponent(touch)}; utekos_internal=1`;
+  const written = [];
+  let attributes;
+  const api = checkoutHarness(async request => {
+    attributes = request.variables.attributes;
+    return echoAttributes(request);
+  }, undefined, async request => {
+    written.push(...request.variables.metafields);
+    return echoMetafields(request);
+  });
+  await api.persistCheckoutAttributes(fullId, cart, event, undefined, undefined,
+    { campaign_id: '120200000000000001', ad_id: '120200000000000003', source: 'meta' }, undefined, cookieHeader);
+
+  assert.deepEqual(written.map(metafield => `${metafield.key}:${metafield.type}`), [
+    'utekos.attribution:json', 'utekos.product_context:json', 'utekos.order_source:single_line_text_field',
+  ]);
+  assert.ok(written.every(metafield => metafield.ownerId === fullId));
+  const held = new Map(attributes.filter(attribute => attribute.value).map(attribute => [attribute.key, attribute.value]));
+  const attribution = JSON.parse(written[0].value);
+  assert.equal(attribution.schema, 'utekos.order_attribution.v2');
+  // fbclid and _fbc are byte-identical to the attributes written beside them.
+  assert.equal(attribution.snapshot.click_id.fbclid, fbclid);
+  assert.equal(attribution.snapshot.click_id.fbclid, held.get('fbclid'));
+  assert.equal(attribution.snapshot.browser_id.fbc, held.get('_fbc'));
+  assert.equal(attribution.snapshot.consent.marketing, 'granted');
+  assert.equal(attribution.utm.utm_source, 'facebook');
+  assert.equal(attribution.utm.utm_campaign, 'Vinter');
+  assert.equal(attribution.internal, true);
+  assert.equal(written[1].value, held.get('utekos_product_context_v1'));
+  assert.equal(written[2].value, 'Intern · Meta · kampanje 120200000000000001 · annonse 120200000000000003');
+});
+
+test('checkout metafields carry only consent when no purpose is permitted', async () => {
+  const cart = makeCart([makeLine(1, '800')]);
+  const written = [];
+  const api = checkoutHarness(async request => echoAttributes(request), {
+    analytics: 'denied', marketing: 'denied', preferences: 'denied', source: 'cookiebot', version: '1',
+  }, async request => {
+    written.push(...request.variables.metafields);
+    return echoMetafields(request);
+  });
+  const touch = new URLSearchParams({ utm_source: 'facebook' }).toString();
+  await api.persistCheckoutAttributes(fullId, cart, null, undefined, undefined, undefined, undefined,
+    `utekos_utm_v1=${encodeURIComponent(touch)}; _fbc=fb.1.1793380100000.Click; _fbp=fb.1.1.fixture`);
+
+  const attribution = JSON.parse(written[0].value);
+  assert.deepEqual(Object.keys(attribution.snapshot).sort(), ['captured_at', 'consent', 'schema_version']);
+  assert.equal(attribution.utm, undefined);
+  assert.equal(attribution.internal, false);
+  assert.equal(written[2].value, 'Ukjent (uten samtykke)');
+});
+
+test('a failed metafield write removes the cart attribution metafield, and refuses only if that fails too', async () => {
+  const cart = makeCart([makeLine(1, '800')]);
+  const event = beginEvent(cart);
+  for (const [setReply, deleteReply, accepted] of [
+    [{ cartMetafieldsSet: { metafields: null, userErrors: [{ code: 'INVALID_VALUE', message: 'x' }] } }, { cartMetafieldDelete: { deletedId: 'gid://shopify/Metafield/1', userErrors: [] } }, true],
+    [{ cartMetafieldsSet: { metafields: [], userErrors: [] } }, { cartMetafieldDelete: { deletedId: null, userErrors: [{ code: 'METAFIELD_DOES_NOT_EXIST' }] } }, true],
+    [new Error('Lost response'), { cartMetafieldDelete: { deletedId: null, userErrors: [{ code: 'INVALID_OWNER' }] } }, false],
+    [new Error('Lost response'), new Error('Lost response'), false],
+  ]) {
+    const deletes = [];
+    const api = checkoutHarness(async request => echoAttributes(request), undefined, async request => {
+      if (request.query.includes('cartMetafieldsSet')) {
+        if (setReply instanceof Error) throw setReply;
+        return setReply;
+      }
+      deletes.push(request.variables.input);
+      if (deleteReply instanceof Error) throw deleteReply;
+      return deleteReply;
+    });
+    const run = api.persistCheckoutAttributes(fullId, cart, event);
+    if (accepted) await run;
+    else await assert.rejects(run, CartError);
+    assert.equal(JSON.stringify(deletes), JSON.stringify([{ ownerId: fullId, key: 'utekos.attribution' }]));
+  }
+});
+
+test('a metafield readback that differs from what was written counts as a failed write', async () => {
+  const cart = makeCart([makeLine(1, '800')]);
+  const deletes = [];
+  const api = checkoutHarness(async request => echoAttributes(request), undefined, async request => {
+    if (request.query.includes('cartMetafieldDelete')) {
+      deletes.push(request.variables.input.key);
+      return { cartMetafieldDelete: { deletedId: 'gid://shopify/Metafield/1', userErrors: [] } };
+    }
+    const reply = await echoMetafields(request);
+    reply.cartMetafieldsSet.metafields[0].value = '{"schema":"utekos.order_attribution.v2","snapshot":{}}';
+    return reply;
+  });
+  await api.persistCheckoutAttributes(fullId, cart, beginEvent(cart));
+  assert.equal(JSON.stringify(deletes), JSON.stringify(['utekos.attribution']));
+});
+
+test('the staff source summary names the first touch only when it was another visit', () => {
+  const { orderSourceSummary } = loadTypeScript('lib/cart/checkoutMetafields.ts');
+  const snapshot = { schema_version: 1, captured_at: '2026-12-10T10:00:00.000Z', consent: { analytics: 'granted', marketing: 'granted', preferences: 'granted', source: 'cookiebot', version: '1' } };
+  assert.equal(orderSourceSummary(snapshot, {}, false), 'Direkte');
+  assert.equal(orderSourceSummary({ ...snapshot, referrer_url: 'https://www.google.com/' }, {}, false), 'google.com');
+  assert.equal(orderSourceSummary({ ...snapshot, click_id: { gclid: 'x' } }, { utm_campaign: 'Jul' }, false), 'Google · kampanje Jul');
+  assert.equal(orderSourceSummary(snapshot, {
+    utm_source: 'nbcc', last_utm_at: '2026-12-09T08:00:00.000Z',
+    first_utm_source: 'facebook', first_utm_at: '2026-12-01T23:30:00.000Z',
+  }, false), 'nbcc · første facebook 02.12.2026');
+  assert.equal(orderSourceSummary(snapshot, { utm_source: 'nbcc', first_utm_source: 'nbcc' }, false), 'nbcc');
+  assert.ok(orderSourceSummary(snapshot, { utm_campaign: 'x'.repeat(400) }, false).length <= 250);
 });

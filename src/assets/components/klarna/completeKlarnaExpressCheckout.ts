@@ -1,5 +1,5 @@
 import { UNCERTAIN_PAYMENT_MESSAGE } from '@/lib/cart/client';
-import type { KlarnaCollectedShippingAddress, KlarnaExpressOrderPayload } from '@/lib/klarna/contracts';
+import type { KlarnaExpressOrderPayload } from '@/lib/klarna/contracts';
 import type { KlarnaAuthorizationResult } from './types';
 
 export class KlarnaCompletionError extends Error {
@@ -10,7 +10,14 @@ export async function completeKlarnaExpressCheckout(
   result: KlarnaAuthorizationResult,
   prepared: { orderPayload: KlarnaExpressOrderPayload; shopifyCartId: string },
 ) {
-  const collectedShippingAddress: KlarnaCollectedShippingAddress = result.collected_shipping_address ?? result;
+  const { given_name, family_name, email, phone, street_address, street_address2, postal_code, city, region, country } = result;
+  const collectedShippingAddress = result.collected_shipping_address ?? {
+    given_name, family_name, email, phone, street_address, street_address2, postal_code, city, region, country,
+  };
+  if (!collectedShippingAddress.street_address?.trim() || !collectedShippingAddress.postal_code?.trim()
+    || !collectedShippingAddress.city?.trim() || collectedShippingAddress.country?.toUpperCase() !== 'NO') {
+    throw new KlarnaCompletionError('Klarna returnerte ikke en fullstendig norsk leveringsadresse. Prøv igjen.', true);
+  }
   try {
     const response = await fetch('/api/klarna/orders', {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
@@ -25,6 +32,9 @@ export async function completeKlarnaExpressCheckout(
     if (!response.ok) {
       const notSubmitted = completion.paymentStatus === 'not_submitted';
       throw new KlarnaCompletionError(notSubmitted && typeof completion.error === 'string' ? completion.error : UNCERTAIN_PAYMENT_MESSAGE, notSubmitted);
+    }
+    if (typeof completion.redirect_url !== 'string' || !completion.redirect_url) {
+      throw new KlarnaCompletionError(UNCERTAIN_PAYMENT_MESSAGE);
     }
     window.location.assign(completion.redirect_url);
   } catch (error) {

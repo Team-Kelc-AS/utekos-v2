@@ -337,6 +337,32 @@
 
 /* Runtime tokens are shared by semantic utilities and CSS Modules. */
 :root {
+  --site-header-height: 72px;
+  --signature-copper: linear-gradient(
+    90deg,
+    #4a1c00,
+    #732c00,
+    #963900,
+    #b94700,
+    #df661a,
+    #b94700,
+    #963900,
+    #732c00,
+    #4a1c00
+  );
+
+  --frosted-champagne: linear-gradient(
+    90deg,
+    #8c877d,
+    #aba599,
+    #cbc6b8,
+    #e3dfd6,
+    #f0eee9,
+    #e3dfd6,
+    #cbc6b8,
+    #aba599,
+    #8c877d
+  );
   --utekos-gradient: linear-gradient(
     90deg,
     #001211,
@@ -526,6 +552,26 @@
     @apply font-sans;
     font-optical-sizing: none;
     font-variation-settings: "opsz" 120;
+  }
+}
+
+@media (min-width: 768px) {
+  :root { --site-header-height: 112px; }
+}
+
+@utility text-signature-copper {
+  color: #f19a5a;
+  @media screen and (forced-colors: none) {
+    @supports (background-clip: text) or (-webkit-background-clip: text) {
+      /* Keep the darkest stops outside the letters on the deep green surface. */
+      background-image: var(--signature-copper);
+      background-position: center;
+      background-size: 185% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: brightness(1.45);
+    }
   }
 }
 

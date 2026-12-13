@@ -34,3 +34,38 @@
 @media (max-width: 374px) {
   .container { width: calc(100% - 2rem); }
 }
+
+.disclosure { display: none; }
+
+:global(body:has(main[data-tracking-route="/kampanje/julegaver"])) .shop { display: none; }
+
+@media (width < 768px) {
+  :global(body:has(main[data-tracking-route="/kampanje/julegaver"])) {
+    .columns { gap: 0; }
+    .columns > section { border-bottom: 1px solid #f0eee933; }
+    .columns .heading { display: none; }
+    .disclosure { display: block; }
+    .disclosure summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 52px;
+      cursor: pointer;
+      font-size: 1.125rem;
+      font-weight: 800;
+    }
+    .disclosure summary::-webkit-details-marker { display: none; }
+    .disclosure summary::after {
+      content: "";
+      width: .55rem;
+      height: .55rem;
+      margin-inline-end: .5rem;
+      border: solid currentColor;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+    .disclosure[open] summary::after { transform: rotate(225deg); }
+    .disclosure:not([open]) + .panel { display: none; }
+    .panel { padding-block-end: .75rem; }
+  }
+}

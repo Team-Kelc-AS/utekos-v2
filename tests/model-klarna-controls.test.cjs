@@ -8,7 +8,7 @@ const { loadTypeScript } = require('./load-typescript.cjs');
 
 // Execute the actual Express component callbacks with a fake SDK, HTTP and hooks.
 // This never loads a browser SDK, submits an order or contacts Shopify/Klarna.
-async function harness({ disabled = false, prepareError = false, scope } = {}) {
+async function harness({ disabled = false, prepareError = false, scope, quote, orderPayload = {} } = {}) {
   const calls = [], effects = [], refs = [];
   let click, ready, completed = 0;
   const react = {
@@ -18,7 +18,7 @@ async function harness({ disabled = false, prepareError = false, scope } = {}) {
     useSyncExternalStore: (_subscribe, snapshot) => snapshot(),
   };
   const cart = { id: 'test', totalQuantity: 1, lines: [], subtotal: { amount: '1990', currencyCode: 'NOK' }, total: { amount: '1990', currencyCode: 'NOK' } };
-  const result = { cart, warnings: [], orderPayload: {}, shopifyCartId: 'test-cart' };
+  const result = { cart, warnings: [], orderPayload, shopifyCartId: 'test-cart' };
   const fetch = async (url, init) => {
     calls.push({ url, body: init?.body && JSON.parse(init.body) });
     if (url === '/api/klarna/prepare') return { ok: !prepareError, json: async () => prepareError ? { error: 'Test: utilgjengelig' } : result };
@@ -32,6 +32,7 @@ async function harness({ disabled = false, prepareError = false, scope } = {}) {
   const mocks = {
     react, 'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
     '@/lib/cart/client': cartApi,
+    '@/lib/klarna/quote': loadTypeScript('lib/klarna/quote.ts'),
     './completeKlarnaExpressCheckout': { completeKlarnaExpressCheckout: async () => { completed++; }, KlarnaCompletionError: class extends Error {} },
     './loadKlarna': { loadKlarnaPublicConfig: async () => ({ client_id: 'test' }), loadKlarnaExpressCheckoutSdk: async () => {} },
     './KlarnaExpressCheckoutButton.module.css': { default: { host: 'host' } },
@@ -43,7 +44,7 @@ async function harness({ disabled = false, prepareError = false, scope } = {}) {
     constructor(callback) { this.callback = callback; } disconnect() {} observe() { this.callback([{ isIntersecting: true }]); }
   }, require: name => { if (!(name in mocks)) throw new Error(`Unmocked: ${name}`); return mocks[name]; } });
   new vm.Script(code).runInContext(context);
-  exports.KlarnaProductExpressCheckout(scope === 'cart' ? { scope, disabled } : { handle: 'utekos-mikrofiber', variantId: 'gid://shopify/ProductVariant/42903231037688', disabled });
+  exports.KlarnaProductExpressCheckout(scope === 'cart' ? { scope, disabled } : { handle: 'utekos-mikrofiber', variantId: 'gid://shopify/ProductVariant/42903231037688', disabled, quote });
   refs[0].current = {};
   effects.forEach(callback => callback());
   await new Promise(resolve => setImmediate(resolve));
@@ -76,6 +77,23 @@ test('disabled/unselected Klarna cannot prepare; API failure releases lock and n
   assert.equal(failed.calls[1].url, '/api/cart');
   assert.equal(failed.cartApi.useCartState().pending, false);
   assert.equal(failed.completed(), 0);
+});
+
+test('an approval for an earlier price cannot submit the confirmed cart', async () => {
+  const quote = { checkoutMethod: 'klarna', orderPayload: { order_amount: 199000 } };
+  const h = await harness({ quote, orderPayload: { order_amount: 199100 } });
+  let clicks = 0;
+  h.click()((_options, payload, callback) => {
+    clicks++;
+    assert.equal(h.cartApi.useCartState().pending, true);
+    assert.equal(payload.order_amount, 199000);
+    callback({ approved: true, authorization_token: 'fixture' });
+  });
+  assert.equal(clicks, 1);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.completed(), 0);
+  assert.equal(h.cartApi.useCartState().pending, false);
 });
 
 test('ordinary cart double click submits the exact selection once and releases after API error', async () => {
