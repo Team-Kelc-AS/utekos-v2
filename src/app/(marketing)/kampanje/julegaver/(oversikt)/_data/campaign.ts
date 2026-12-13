@@ -17,6 +17,8 @@ const variantIds = {
 
 export const campaign = {
   route: '/kampanje/julegaver',
+  title: 'Julegaver fra Utekos – TechDown™ og gavekort',
+  description: 'Gi bort varme til jul med Utekos TechDown™. Velg et plagg som kan brukes i tre lengder, eller gi et gavekort og la mottakeren velge selv.',
 
   techDown: {
     handle: 'utekos-techdown',
@@ -53,5 +55,6 @@ export const campaign = {
 
   giftCard: {
     name: 'Gavekort fra Utekos',
+    path: '/produkter/gavekort',
   },
 } as const

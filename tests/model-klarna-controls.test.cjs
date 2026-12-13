@@ -40,12 +40,14 @@ async function harness({ disabled = false, prepareError = false, scope, quote, o
   const source = fs.readFileSync('src/assets/components/klarna/KlarnaProductExpressCheckout.tsx', 'utf8');
   const code = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const exports = {};
-  const context = vm.createContext({ exports, fetch, window: { Klarna: fakeSdk }, IntersectionObserver: class {
+  const document = { createElement: () => ({ remove() {} }) };
+  const context = vm.createContext({ exports, fetch, document, window: { Klarna: fakeSdk }, IntersectionObserver: class {
     constructor(callback) { this.callback = callback; } disconnect() {} observe() { this.callback([{ isIntersecting: true }]); }
   }, require: name => { if (!(name in mocks)) throw new Error(`Unmocked: ${name}`); return mocks[name]; } });
   new vm.Script(code).runInContext(context);
   exports.KlarnaProductExpressCheckout(scope === 'cart' ? { scope, disabled } : { handle: 'utekos-mikrofiber', variantId: 'gid://shopify/ProductVariant/42903231037688', disabled, quote });
   refs[0].current = {};
+  refs[1].current = { replaceChildren() {} };
   effects.forEach(callback => callback());
   await new Promise(resolve => setImmediate(resolve));
   ready({ show_form: true });

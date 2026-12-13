@@ -37,7 +37,7 @@ export default function GiftCardPresentation() {
             å finne sin egen favoritt.
           </p>
 
-          <Link href="/produkter/gavekort" className={`${foundation.primaryAction} justify-self-start`}>
+          <Link href={campaign.giftCard.path} className={`${foundation.primaryAction} justify-self-start`}>
             Kjøp gavekort
           </Link>
         </div>

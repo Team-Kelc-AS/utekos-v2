@@ -4,15 +4,15 @@ import { Box, ChevronDown, PackageCheck, Timer, Truck } from 'lucide-react'
 import { cacheLife, cacheTag } from 'next/cache'
 import Image, { getImageProps } from 'next/image'
 import Link from 'next/link'
+import { Fragment } from 'react'
 
 import { KlarnaLogo } from '@/components/payments/KlarnaLogo'
 import { VippsLogo } from '@/components/payments/VippsLogo'
 import { OsCaravanSizeGuideDialog } from '@/components/size-guide/os-caravan/OsCaravanSizeGuideDialog'
+import { TECHDOWN_PRODUCT_GALLERY_IMAGES } from '@/lib/products/gallery/techdown/productGalleryImages'
 import { getProductSizeGuideDialogContent } from '@/lib/products/getProductSizeGuideContent'
 import { getJudgeMePreview } from '@/lib/products/judgeme'
 import { formatMoney } from '@/lib/products/money'
-
-import productImage from '@public/UtekosTechDown_1440x1800_4.webp'
 
 import { campaign } from '../_data/campaign'
 import TechDownPurchase from '../_interactive/TechDownPurchase'
@@ -28,19 +28,44 @@ async function getCampaignRating(productId: string) {
   return getJudgeMePreview(productId)
 }
 
+function TechDownGallery() {
+  const images = TECHDOWN_PRODUCT_GALLERY_IMAGES
+  const cover = images.find(image => image.id === 'utekos-techdown-desktop-4') ?? images[0]
+
+  return (
+    <div className={styles.media} role="group" aria-label="Produktbilder av TechDown">
+      {images.map(({ url, altText, width, height }, index) => {
+        const { props } = getImageProps({
+          src: url, width, height, alt: altText ?? 'Utekos TechDown™',
+          sizes: '(min-width: 1376px) 39rem, (min-width: 1024px) calc(50vw - 4rem), (min-width: 640px) calc(100vw - 4rem), calc(100vw - 2rem)',
+          loading: 'lazy',
+        })
+
+        return (
+          <Fragment key={url}>
+            <label className={styles.thumbnail}>
+              <input
+                type="radio"
+                name="techdown-photo"
+                className="sr-only"
+                defaultChecked={url === cover.url}
+                aria-label={`Vis bilde ${index + 1} av ${images.length}`}
+              />
+              <Image src={url} alt="" width={80} height={100} />
+            </label>
+            {/* eslint-disable-next-line @next/next/no-img-element -- Optimized props from next/image. */}
+            <img {...props} alt={props.alt} className={styles.image} />
+          </Fragment>
+        )
+      })}
+    </div>
+  )
+}
+
 export default async function TechDownPresentation() {
   const product = campaign.techDown
   const trust = campaign.trust
   const rating = await getCampaignRating(product.productId)
-
-  const { props: imageProps } = getImageProps({
-    src: productImage,
-    alt: 'Kvinne utendørs iført mørkeblå Utekos TechDown™ med hetten trukket opp og hendene i muffen.',
-    sizes:
-      '(min-width: 1376px) 39rem, (min-width: 1024px) calc(50vw - 4rem), (min-width: 640px) calc(100vw - 4rem), calc(100vw - 2rem)',
-    loading: 'lazy',
-    className: styles.image,
-  })
 
   return (
     <section
@@ -125,10 +150,7 @@ export default async function TechDownPresentation() {
           </div>
         </header>
 
-        <div className={styles.media}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- Optimized props from next/image. */}
-          <img {...imageProps} alt={imageProps.alt} />
-        </div>
+        <TechDownGallery />
 
         <div className={styles.details}>
           <section className={styles.description} aria-label="Produktbeskrivelse">

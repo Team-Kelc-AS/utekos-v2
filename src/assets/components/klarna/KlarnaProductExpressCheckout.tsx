@@ -15,7 +15,9 @@ type Prepared = CartResult & (
   | { checkoutMethod?: 'klarna'; orderPayload: KlarnaExpressOrderPayload; shopifyCartId: string }
 );
 type Selection = { handle: string; variantId: string; scope?: never } | { scope: 'cart'; handle?: never; variantId?: never };
-type Props = Selection & {
+type Props = ((Selection & { onSelectSize?: never }) | {
+  scope: 'select-size'; handle?: never; variantId?: never; onSelectSize: () => void;
+}) & {
   shape?: KlarnaButtonShape;
   disabled?: boolean;
   quote?: ExpressQuote;
@@ -42,13 +44,13 @@ async function prepare(selection: Selection, onPrepared?: (cart: Cart) => void):
 // Migrated from headless's KlarnaProductExpressCheckout and
 // KlarnaExpressCheckoutButton. Product mode adds the selected variant; cart mode
 // uses the existing lines. Both use the same payment lock and backend bridge.
-export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape = 'pill', disabled = false, quote, onPrepared, onPurchaseStart }: Props) {
+export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape = 'pill', disabled = false, quote, onPrepared, onPurchaseStart, onSelectSize }: Props) {
   const suffix = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const containerId = `klarna-express-checkout-${suffix}`;
   const hostRef = useRef<HTMLDivElement>(null);
-  const initialized = useRef(false);
+  const slotRef = useRef<HTMLDivElement>(null);
+  const generation = useRef(0);
   const { pending } = useCartState();
-  const current = useRef({ handle, variantId, scope, disabled, pending, quote, onPrepared, onPurchaseStart });
+  const current = useRef({ handle, variantId, scope, disabled, pending, quote, onPrepared, onPurchaseStart, onSelectSize });
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -56,8 +58,8 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    current.current = { handle, variantId, scope, disabled, pending, quote, onPrepared, onPurchaseStart };
-  }, [handle, variantId, scope, disabled, pending, quote, onPrepared, onPurchaseStart]);
+    current.current = { handle, variantId, scope, disabled, pending, quote, onPrepared, onPurchaseStart, onSelectSize };
+  }, [handle, variantId, scope, disabled, pending, quote, onPrepared, onPurchaseStart, onSelectSize]);
   const standardCheckout = quote?.checkoutMethod === 'shopify';
   const fallbackRef = useRef<HTMLButtonElement>(null);
 
@@ -69,7 +71,11 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
     let dismiss: (() => void) | undefined;
 
     async function authorizePurchase(authorize?: KlarnaAuthorize) {
-      if (inFlight || current.current.disabled || current.current.pending) return;
+      if (disposed || inFlight || current.current.disabled || current.current.pending) return;
+      if (current.current.scope === 'select-size') {
+        current.current.onSelectSize?.();
+        return;
+      }
       inFlight = true;
       setProcessing(true);
       let ownsCartLock = false;
@@ -152,14 +158,21 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
       return () => { disposed = true; fallback?.removeEventListener('click', proceed); };
     }
 
+    const slot = slotRef.current;
+    if (!slot) return;
+    // Next.js preserves the slot on back navigation. Give each SDK load its own
+    // host so the previous shadow root and any late callbacks cannot be reused.
+    const container = document.createElement('div');
+    container.id = `klarna-express-checkout-${suffix}-${++generation.current}`;
+    slot.replaceChildren(container);
+
     async function initialize() {
       try {
         const config = await loadKlarnaPublicConfig();
         await loadKlarnaExpressCheckoutSdk();
-        if (disposed || initialized.current || !window.Klarna?.Payments.Buttons) return;
-        initialized.current = true;
+        if (disposed || !window.Klarna?.Payments.Buttons) return;
         window.Klarna.Payments.Buttons.init({ client_id: config.client_id }).load({
-          container: `#${containerId}`, theme: 'light', shape, locale: 'nb-NO',
+          container: `#${container.id}`, theme: 'light', shape, locale: 'nb-NO',
           on_click: authorize => { void authorizePurchase(authorize); },
         }, result => {
           if (disposed) return;
@@ -183,22 +196,20 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
       void initialize();
     }, { rootMargin: '240px 0px', threshold: 0 });
     observer.observe(host);
-    const container = host.firstElementChild;
     return () => {
       disposed = true;
       dismiss?.();
       observer.disconnect();
-      initialized.current = false;
-      container?.replaceChildren();
+      container.remove();
     };
-  }, [containerId, standardCheckout, retry, shape]);
+  }, [suffix, standardCheckout, retry, shape]);
 
   return (
     <div className="w-full min-w-0 font-sans">
       <div ref={hostRef} inert={disabled || pending} aria-busy={processing || (!standardCheckout && !ready && !error)}>
         {standardCheckout
           ? <button type="button" ref={fallbackRef} disabled={disabled || pending} className={styles.standard}>Fortsett til kassen</button>
-          : <div key={retry} id={containerId} className={styles.host} />}
+          : <div ref={slotRef} className={styles.host} />}
       </div>
       {processing && !error && <p role="status" className="mt-2 text-sm leading-snug">Åpner betaling …</p>}
       {error && <p role="alert" className="mt-2 text-sm leading-snug">{error}</p>}

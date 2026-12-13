@@ -80,10 +80,6 @@ export function TechDownModelSection({
           <h2 id="techdown-3d-heading">
             <span>Ett plagg.</span> <span>Tre måter å holde varmen på.</span>
           </h2>
-          <p className={styles.lead}>
-            Velg en modus og se plagget forandre seg. Dra i modellen, eller bruk
-            pilene, for å se det fra alle kanter.
-          </p>
         </header>
 
         <TechDownExplorer
@@ -92,7 +88,7 @@ export function TechDownModelSection({
             styles.poster,
             false,
           )}
-          thumbs={images("64px", styles.thumb, true)}
+          thumbs={images("112px", styles.thumb, true)}
         />
 
         <div className={styles.actions}>

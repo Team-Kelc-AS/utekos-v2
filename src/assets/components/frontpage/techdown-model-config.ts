@@ -1,6 +1,6 @@
 // Felles for stillbildene, serverskallet og 3D-visningen: stillbildene er tatt med nøyaktig dette kameraet,
 // så byttet fra bilde til 3D skjer uten hopp. Endres kameraet eller gulvet, må stillbildene lages på nytt.
-// Modellene bakes i utekos-techdown (scripts/first_view.mjs) fra den publiserte besøksmodellen.
+// Modellene bakes i utekos-techdown (scripts/first_view.mjs) fra liten-eee51129e492.bin (R12).
 export const TECHDOWN_MODEL = {
   aspect: { width: 3, height: 4 },
   camera: {
@@ -12,7 +12,7 @@ export const TECHDOWN_MODEL = {
     elevation: 6,
     azimuth: 23,
   },
-  exposure: 0.65,
+  exposure: 0.48,
   // Gulvet i scenen (meter). Hver modus flyttes så det laveste punktet som står på gulvet, havner her.
   floorY: 0.225,
   fullViewerUrl: "https://blender.utekos.no/",
@@ -24,33 +24,34 @@ export const TECHDOWN_MODES = [
   {
     id: "full",
     label: "Full lengde",
-    purpose: "For maksimal varme og ro",
-    detail:
-      "Plagget henger i full lengde rundt deg. For lange kvelder på terrassen eller i solveggen.",
-    url: "/3d/techdown-liten-forstevisning-872c9fe04f81.glb",
+    url: "/3d/techdown-liten-forstevisning-84934336c3e0.glb",
     floor: 0.225,
   },
   {
     id: "oppjustert",
     label: "Oppjustert",
-    purpose: "For raske ærend",
-    detail:
-      "Stram snoren i livet og heis opp lengden. Hent mer kaffe uten at plagget subber i bakken, og uten å ta av deg varmen.",
-    url: "/3d/techdown-liten-oppjustert-8205bd779ae0.glb",
+    url: "/3d/techdown-liten-oppjustert-e1d2364371df.glb",
     floor: 0.38,
   },
   {
     id: "parkas",
     label: "Parkas",
-    purpose: "For turer og bevegelse",
-    detail:
-      "Brett nedre del opp og stram i livet. Gå tur med hunden eller slå av en prat med naboen, med full bevegelsesfrihet.",
-    url: "/3d/techdown-liten-parkas-f95a1692f277.glb",
+    hemY: 0.68,
+    url: "/3d/techdown-liten-parkas-15bd1b0f3d8d.glb",
     floor: 0.38,
   },
 ] as const;
 
 export type TechDownModeId = (typeof TECHDOWN_MODES)[number]["id"];
+
+export const TECHDOWN_DETAILS = [
+  { label: "Hele plagget", zoom: 1, y: TECHDOWN_MODEL.camera.target[1] },
+  { label: "Hette", zoom: 2.6, y: 1.83 },
+  { label: "Midje", zoom: 2.4, y: 1.16 },
+  { label: "Nederkant", zoom: 2, y: 0.48 },
+] as const;
+
+export type TechDownDetail = (typeof TECHDOWN_DETAILS)[number];
 
 export const TECHDOWN_VIEWS = [
   { label: "Forfra", azimuth: 0 },

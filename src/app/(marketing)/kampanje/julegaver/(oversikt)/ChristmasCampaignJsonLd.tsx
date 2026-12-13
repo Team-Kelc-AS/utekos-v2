@@ -1,49 +1,27 @@
-import type { WithContext, WebPage } from 'schema-dts'
+import type { CollectionPage, WithContext } from 'schema-dts'
 
-import { absoluteUrl } from '@/lib/seo/site'
+import { absoluteUrl, productGroupId } from '@/lib/seo/site'
+import { buildLandingPageJsonLd } from '@/lib/seo/JSON-LD/buildLandingPageJsonLd'
 import { serializeJsonLd } from '@/lib/seo/JSON-LD/serializeJsonLd'
-
-import productImage from '@public/UtekosTechDown_1440x1800_4.webp'
 
 import { campaign } from './_data/campaign'
 
-const pageDescription =
-  'En gave som gir glede lenge etter julaften. Oppdag Utekos TechDown™ – tre funksjoner i ett plagg.'
-
 export function ChristmasCampaignJsonLd() {
-  const pageUrl = absoluteUrl(campaign.route)
-  const productUrl = absoluteUrl(campaign.techDown.path)
-
-  const jsonLd: WithContext<WebPage> = {
-    '@context': 'https://schema.org',
-    '@type': 'WebPage',
-    '@id': `${pageUrl}#webpage`,
-    name: 'Julegaver | Utekos',
-    description: pageDescription,
-    url: pageUrl,
+  const url = absoluteUrl(campaign.route)
+  // Product pages own current prices, stock and individual variant offers.
+  const jsonLd: WithContext<CollectionPage> = {
+    ...buildLandingPageJsonLd({ ...campaign, url }),
+    '@type': 'CollectionPage',
     mainEntity: {
-      '@type': 'Product',
-      '@id': `${productUrl}#product`,
-      name: campaign.techDown.name,
-      description:
-        'Et allsidig 3-i-1-komfortplagg for hytta, bobilen og terrassen.',
-      image: absoluteUrl(productImage.src),
-      url: productUrl,
-      productID: campaign.techDown.productId.replace(
-        'gid://shopify/Product/',
-        '',
-      ),
-      brand: {
-        '@type': 'Brand',
-        name: 'Utekos',
-      },
-      color: campaign.techDown.color,
-      offers: {
-        '@type': 'Offer',
-        url: productUrl,
-        price: campaign.techDown.price.amount,
-        priceCurrency: campaign.techDown.price.currencyCode,
-      },
+      '@type': 'ItemList',
+      '@id': `${url}#gifts`,
+      itemListElement: [campaign.techDown, campaign.giftCard].map(({ name, path }, index) => ({
+        '@type': 'ListItem' as const,
+        position: index + 1,
+        name,
+        url: absoluteUrl(path),
+        item: { '@id': productGroupId(path) },
+      })),
     },
   }
 
