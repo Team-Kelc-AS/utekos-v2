@@ -5,6 +5,7 @@ import Link from 'next/link'
 
 import { campaign } from '../../_data/campaign'
 import { campaignGiftReviews } from '../../_data/giftReviews'
+import ReviewCarousel from '../../_interactive/ReviewCarousel'
 import foundation from '../../_styles/landing.module.css'
 import styles from '../../_styles/techdown.module.css'
 
@@ -24,20 +25,19 @@ export default function CampaignReviews() {
           </h2>
         </header>
 
-        <ul className={styles.reviewGrid} role="list">
-          {campaignGiftReviews.map(review => (
-            <li key={review.author}>
+        <ReviewCarousel
+          cards={campaignGiftReviews.map(review => ({
+            author: review.author,
+            image: (
               <Image
                 src={review.image}
                 alt={`${review.author}, ${review.rating} av 5 stjerner, bekreftet kjøp. ${review.body}`}
-                sizes="(min-width: 1376px) 26rem, (min-width: 1024px) 30vw, calc(100vw - 2rem)"
-                className={styles.reviewCardImage}
+                sizes="(min-width: 1376px) 26rem, (min-width: 1024px) 32vw, 67vw"
+                draggable={false}
               />
-            </li>
-          ))}
-        </ul>
-
-        <footer className={styles.reviewFooter}>
+            ),
+          }))}
+        >
           <Link
             href={`${campaign.techDown.path}#produktomtaler`}
             prefetch={false}
@@ -45,7 +45,7 @@ export default function CampaignReviews() {
           >
             Les alle kundeomtalene
           </Link>
-        </footer>
+        </ReviewCarousel>
       </div>
     </section>
   )

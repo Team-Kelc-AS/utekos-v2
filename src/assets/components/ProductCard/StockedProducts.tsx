@@ -11,11 +11,11 @@ import {
   type ProductCardData,
 } from "@/lib/shopify/getProductCards";
 import { googleSansFlex } from "@/lib/fonts";
-import { homeProducts } from "@/lib/catalog/homeProducts";
+import { frontpageProducts, homeProducts } from "@/lib/catalog/homeProducts";
 import { productVariantVideo } from "@/lib/products/variantVideos";
 import stapperImage from "@public/images/kunnskap/stapper_45.webp";
-import techdownLitenImage from "@public/images/products/techdown_liten_in_hammock_915x1188.webp";
-import comfyrobeXlImage from "@public/images/products/comfyrobe/cards/comfy-img-3.webp";
+import techdownLitenImage from "@public/images/products/techdown-liten-gave.webp";
+import comfyrobeGiftImage from "@public/images/products/comfyrobe/cards/comfyrobe-as-gift.webp";
 import comfyrobeMImage from "@public/images/products/comfyrobe/cards/comfy-m-4x5.webp";
 import styles from "@/components/ProductCard/ProductCarousel.module.css";
 
@@ -29,6 +29,7 @@ type StockedProductsProps = {
   excludeProductHandle?: string;
   includeStapper?: boolean;
   introduction?: ReactNode;
+  renderBeforeProducts?: (cards: ProductCardData[]) => ReactNode;
 };
 
 export async function StockedProducts({
@@ -39,21 +40,23 @@ export async function StockedProducts({
   excludeProductHandle,
   includeStapper = false,
   introduction,
+  renderBeforeProducts,
 }: StockedProductsProps) {
   // The seconds cache is request-time content. Make that boundary explicit to
   // avoid Next 16.3.8's cache-warming miss during the final prerender pass.
   // io() preserves prefetching and does not change inventory cache lifetimes.
   await io();
-  let cards: ProductCardData[];
+  let stocked: ProductCardData[];
+  let cards: (ProductCardData & { imageClassName?: string })[];
   try {
-    cards = homeProducts(
-      await getProductCards(),
-      excludeProductHandle,
-      includeStapper,
-    ).map((card) => {
+    stocked = await getProductCards();
+    const ordered = route === "/"
+      ? frontpageProducts(stocked)
+      : homeProducts(stocked, excludeProductHandle, includeStapper);
+    cards = ordered.map((card) => {
       const comfyrobeImage = card.variant.selectedOptions.some(
         (option) => ["Størrelse", "Size", "Str"].includes(option.name) && option.value === "M",
-      ) ? comfyrobeMImage : comfyrobeXlImage;
+      ) ? comfyrobeMImage : comfyrobeGiftImage;
       return card.product.handle === "utekos-stapper"
         ? {
             ...card,
@@ -83,7 +86,7 @@ export async function StockedProducts({
                   height: comfyrobeImage.height,
                   altText: comfyrobeImage === comfyrobeMImage
                     ? "Mann i marineblå Comfyrobe vist fra siden med hetten nede."
-                    : "Mann i marineblå Comfyrobe som lener seg mot en dørkarm.",
+                    : "Marineblå Comfyrobe™ i en åpen gaveeske med kobberfarget gavebånd.",
                 },
               },
             }
@@ -94,13 +97,14 @@ export async function StockedProducts({
             )
           ? {
               ...card,
+              imageClassName: "bg-(image:--signature-copper)",
               variant: {
                 ...card.variant,
                 image: {
                   url: techdownLitenImage.src,
                   width: techdownLitenImage.width,
                   height: techdownLitenImage.height,
-                  altText: "To personer i mørkeblå Utekos TechDown™ i en hengekøye i skogen.",
+                  altText: "Utekos TechDown™ Liten i marineblå kompresjonspose med kobberfarget gavebånd.",
                 },
               },
             }
@@ -128,36 +132,35 @@ export async function StockedProducts({
   }
 
   return (
-    <section
-      className={sectionClassName}
-      aria-labelledby={headingId}
-      data-tracking-route={route}
-      data-tracking-list={listId}
-      data-tracking-list-name={title}
-    >
-      <h2 id={headingId}>{title}</h2>
-      {introduction}
-      {cards.length ? (
-        <ProductCarousel mobileFirstIndex={route === "/" ? cards.findIndex(card =>
-          card.product.handle === "comfyrobe" && card.variant.selectedOptions.some(
-            option => ["Størrelse", "Size", "Str"].includes(option.name) && option.value === "XL",
-          ),
-        ) : undefined}>
-          {cards.map((card) => (
-            <ProductCard
-              key={card.variant.id}
-              {...card}
-              video={productVariantVideo(card.product.handle, card.variant)}
-              showKlarnaExpress={route === "/"}
-            />
-          ))}
-        </ProductCarousel>
-      ) : (
-        <p className={styles.message}>
-          Ingen produktvarianter er på lager akkurat nå.{" "}
-          <Link href="/produkter">Se alle produkter</Link>
-        </p>
-      )}
-    </section>
+    <>
+      {renderBeforeProducts?.(stocked)}
+      <section
+        className={sectionClassName}
+        aria-labelledby={headingId}
+        data-tracking-route={route}
+        data-tracking-list={listId}
+        data-tracking-list-name={title}
+      >
+        <h2 id={headingId}>{title}</h2>
+        {introduction}
+        {cards.length ? (
+          <ProductCarousel>
+            {cards.map((card) => (
+              <ProductCard
+                key={card.variant.id}
+                {...card}
+                video={productVariantVideo(card.product.handle, card.variant)}
+                showKlarnaExpress={route === "/"}
+              />
+            ))}
+          </ProductCarousel>
+        ) : (
+          <p className={styles.message}>
+            Ingen produktvarianter er på lager akkurat nå.{" "}
+            <Link href="/produkter">Se alle produkter</Link>
+          </p>
+        )}
+      </section>
+    </>
   );
 }

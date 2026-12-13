@@ -1,24 +1,7 @@
 .hero {
-  display: grid;
-  min-inline-size: 0;
-  background-color: var(--campaign-background);
-  background-image: var(--campaign-quiet-luxury);
+  --hero-header-height: var(--campaign-header-height);
+  --hero-content-max: var(--campaign-content-max);
   color: var(--campaign-foreground);
-}
-
-.media {
-  position: relative;
-  block-size: clamp(14rem, calc((100svh - var(--campaign-header-height)) * 0.44), 30rem);
-  overflow: hidden;
-  background-color: var(--campaign-background);
-}
-
-.image {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-  object-position: 50% 22%;
 }
 
 .content {
@@ -66,13 +49,6 @@
   color: #08080c;
 }
 
-@media (width < 640px) {
-  .media {
-    block-size: auto;
-    aspect-ratio: 4 / 5;
-  }
-}
-
 @media (min-width: 640px) {
   .actions {
     grid-template-columns: repeat(
@@ -82,42 +58,38 @@
   }
 }
 
-@media (min-width: 1024px) {
-  .hero {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: center;
-    gap: var(--campaign-grid-gap);
-
-    inline-size: 100%;
-
-    padding-block: 2.5rem;
-    padding-inline: max(var(--campaign-gutter), calc((100% - var(--campaign-content-max)) / 2));
-  }
-
-  .media {
-    block-size: auto;
-    aspect-ratio: 4 / 5;
-    max-block-size: max(16rem, calc(100svh - var(--campaign-header-height) - 5rem));
-    max-inline-size: 100%;
-    justify-self: center;
-    border-radius: var(--campaign-radius);
-  }
-
-  .image {
-    object-position: center;
-  }
-
+@media (min-width: 768px) and (orientation: landscape) {
   .content {
     gap: var(--campaign-space-lg);
     padding: 0;
   }
 
   .title {
-    font-size: var(--campaign-display-size);
+    font-size: clamp(2rem, 4vw, var(--campaign-display-size));
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 540px) {
+  .content {
+    gap: .5rem;
+  }
+
+  .title {
+    font-size: 1.875rem;
+  }
+
+  .actions {
+    margin-block-start: 0;
+  }
+
+  .actions a {
+    min-block-size: 2.75rem;
+    padding: .625rem 1rem;
+    font-size: 1rem;
   }
 }

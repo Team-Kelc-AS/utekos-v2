@@ -2,12 +2,7 @@
 
 import Image from 'next/image'
 import { useState } from 'react'
-
-const images = [
-  { color: 'kobber', src: '/images/gaveguide/gavekort-kobber.webp', alt: 'Utekos kobbergavekort med skoggrønn sløyfe' },
-  { color: 'marinebla', src: '/images/gaveguide/gavekort-marinebla.webp', alt: 'Utekos gavekort i mørk marineblå' },
-  { color: 'skogsgronn', src: '/images/gaveguide/gavekort-skogsgronn.webp', alt: 'Utekos gavekort i skogsgrønt med kobberfolie' },
-] as const
+import { giftCardArtwork as images } from '@/lib/catalog/giftCardArtwork'
 
 export default function GiftCardGallery() {
   const [selected, setSelected] = useState(0)

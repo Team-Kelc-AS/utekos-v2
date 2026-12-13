@@ -1,0 +1,128 @@
+.section {
+  padding: clamp(2.5rem, 5vw, 5rem) 0 1rem;
+  color: #f0eee9;
+  font-family: var(--font-google-sans-flex), sans-serif;
+}
+
+.intro {
+  text-align: center;
+  padding-inline: 1rem;
+  text-wrap: balance;
+}
+
+.intro h2 {
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  line-height: 1.05;
+  font-weight: 800;
+}
+
+.offer {
+  display: inline-block;
+  margin-top: .5rem;
+  padding-block: .375rem;
+  font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+  line-height: 1.35;
+}
+
+.offer strong {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.offer:hover { text-decoration: underline; text-underline-offset: .2em; }
+.offer:focus-visible, .card:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.carousel { max-width: 90rem; margin-inline: auto; }
+.carousel .rail {
+  margin: 0;
+  padding-block: clamp(1.5rem, 3vw, 2.5rem) .5rem;
+  touch-action: pan-y pinch-zoom;
+}
+
+.rail .slide { padding: 0; flex-basis: 64.1%; }
+.card { display: block; border-radius: .75rem; }
+.card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
+}
+
+.card > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  padding-top: 1.375rem;
+  font-size: clamp(1rem, 1.5vw, 1.375rem);
+  font-weight: 700;
+}
+
+.card:hover svg { color: #f19a5a; }
+
+@media (width < 768px) {
+  .offer strong { display: block; width: fit-content; margin-inline: auto; }
+  /* Center the initial card before Embla takes over, as in the reviews. */
+  .rail:not([style]) { transform: translateX(17.95%); }
+  .rail[data-start="1"]:not([style]) { transform: translateX(-46.15%); }
+  .slide .card img {
+    transform: scale(.88);
+    filter: brightness(.75);
+    box-shadow: 0 4px 10px -5px #0006;
+  }
+
+  .slide[data-current="true"] img {
+    transform: translateY(-.375rem) scale(1.04);
+    filter: none;
+    box-shadow: 0 14px 26px -5px #0009;
+  }
+
+  .slide[data-current="false"] .card > span { opacity: 0; }
+
+  .controls {
+    position: absolute;
+    bottom: 0;
+    inset-inline: 4%;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .controls button {
+    position: static;
+    width: 44px;
+    height: 44px;
+    translate: none;
+    border: 1px solid #f0eee960;
+    background: #012622;
+    color: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .controls button:hover { background: var(--signature-copper); }
+}
+
+@media (width < 768px) and (prefers-reduced-motion: no-preference) {
+  .card img { transition: transform .3s ease, box-shadow .3s ease, filter .3s ease; }
+  .card > span { transition: opacity .2s; }
+}
+
+@media (min-width: 768px) {
+  .carousel { padding-inline: clamp(2rem, 4vw, 3rem); }
+  .carousel .rail {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: clamp(1rem, 2vw, 2rem);
+    padding-inline: .25rem;
+    touch-action: auto;
+  }
+  .controls { display: none; }
+}
+
+@media (width < 768px) and (scripting: none) {
+  .carousel [data-slot="carousel-content"] { overflow-x: auto; }
+  .carousel .rail[data-start] { transform: none; touch-action: auto; }
+  .slide[data-current="false"] .card > span { opacity: 1; }
+  .controls { display: none; }
+}

@@ -7,7 +7,7 @@ import type { KlarnaExpressOrderPayload } from '@/lib/klarna/contracts';
 import { matchesAuthorization, type ExpressQuote } from '@/lib/klarna/quote';
 import { completeKlarnaExpressCheckout, KlarnaCompletionError } from './completeKlarnaExpressCheckout';
 import { loadKlarnaExpressCheckoutSdk, loadKlarnaPublicConfig } from './loadKlarna';
-import type { KlarnaAuthorizationResult, KlarnaAuthorize } from './types';
+import type { KlarnaAuthorizationResult, KlarnaAuthorize, KlarnaButtonShape } from './types';
 import styles from './KlarnaExpressCheckoutButton.module.css';
 
 type Prepared = CartResult & (
@@ -16,6 +16,7 @@ type Prepared = CartResult & (
 );
 type Selection = { handle: string; variantId: string; scope?: never } | { scope: 'cart'; handle?: never; variantId?: never };
 type Props = Selection & {
+  shape?: KlarnaButtonShape;
   disabled?: boolean;
   quote?: ExpressQuote;
   onPurchaseStart?: () => void;
@@ -41,7 +42,7 @@ async function prepare(selection: Selection, onPrepared?: (cart: Cart) => void):
 // Migrated from headless's KlarnaProductExpressCheckout and
 // KlarnaExpressCheckoutButton. Product mode adds the selected variant; cart mode
 // uses the existing lines. Both use the same payment lock and backend bridge.
-export function KlarnaProductExpressCheckout({ handle, variantId, scope, disabled = false, quote, onPrepared, onPurchaseStart }: Props) {
+export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape = 'pill', disabled = false, quote, onPrepared, onPurchaseStart }: Props) {
   const suffix = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const containerId = `klarna-express-checkout-${suffix}`;
   const hostRef = useRef<HTMLDivElement>(null);
@@ -158,7 +159,7 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, disable
         if (disposed || initialized.current || !window.Klarna?.Payments.Buttons) return;
         initialized.current = true;
         window.Klarna.Payments.Buttons.init({ client_id: config.client_id }).load({
-          container: `#${containerId}`, theme: 'light', shape: 'pill', locale: 'nb-NO',
+          container: `#${containerId}`, theme: 'light', shape, locale: 'nb-NO',
           on_click: authorize => { void authorizePurchase(authorize); },
         }, result => {
           if (disposed) return;
@@ -190,7 +191,7 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, disable
       initialized.current = false;
       container?.replaceChildren();
     };
-  }, [containerId, standardCheckout, retry]);
+  }, [containerId, standardCheckout, retry, shape]);
 
   return (
     <div className="w-full min-w-0 font-sans">

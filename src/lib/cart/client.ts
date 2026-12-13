@@ -41,9 +41,6 @@ function subscribe(listener: () => void) {
     listeners.delete(listener);
   };
 }
-export function seedCart(cart: Cart) {
-  if (!state.cart && !state.pending) publish({ cart });
-}
 async function responseData(response: Response): Promise<CartResult> {
   const data = await response.json();
   if (!response.ok)
@@ -68,12 +65,17 @@ export async function refreshCart() {
       publish({ ...data, error: null });
     })
     .catch(() => {
-      publish({ error: "Handlekurven kunne ikke lastes. Prøv igjen." });
+      if (!state.pending) {
+        publish({ error: "Handlekurven kunne ikke lastes. Prøv igjen." });
+      }
     })
     .finally(() => {
       loading = undefined;
     });
   return loading;
+}
+export function initializeCart() {
+  if (state.cart === null) return refreshCart();
 }
 export function openCart() {
   publish({ open: true });

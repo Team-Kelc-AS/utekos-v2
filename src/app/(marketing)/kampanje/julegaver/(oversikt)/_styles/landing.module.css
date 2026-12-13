@@ -51,31 +51,8 @@
     #131c2b
   );
 
-  --campaign-signature-copper: linear-gradient(
-    90deg,
-    #4a1c00,
-    #732c00,
-    #963900,
-    #b94700,
-    #df661a,
-    #b94700,
-    #963900,
-    #732c00,
-    #4a1c00
-  );
-
-  --campaign-frosted-champagne: linear-gradient(
-    90deg,
-    #8c877d,
-    #aba599,
-    #cbc6b8,
-    #e3dfd6,
-    #f0eee9,
-    #e3dfd6,
-    #cbc6b8,
-    #aba599,
-    #8c877d
-  );
+  --campaign-signature-copper: var(--signature-copper);
+  --campaign-frosted-champagne: var(--frosted-champagne);
 
   --campaign-utekos: linear-gradient(
     90deg,

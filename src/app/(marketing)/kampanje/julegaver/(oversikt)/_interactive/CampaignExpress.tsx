@@ -70,6 +70,7 @@ export default function CampaignExpress({ handle, variantId }: { handle: string;
       : <p role="status">Laster Klarna …</p>
   }
   return <KlarnaProductExpressCheckout
+    shape="default"
     {...(useExisting ? { scope: 'cart' } as const : { handle, variantId, onPurchaseStart: rememberTarget, onPrepared: rememberAddition })}
     quote={snapshot.quote}
     disabled={pending || snapshot.cart !== cart || snapshot.useExisting !== useExisting}

@@ -1,0 +1,120 @@
+.viewport {
+  margin-inline: calc(-1 * var(--campaign-gutter));
+  overflow: hidden;
+  cursor: grab;
+}
+
+.viewport:active {
+  cursor: grabbing;
+}
+
+.track {
+  display: flex;
+  align-items: center;
+  padding: 2rem 0 2.25rem;
+  margin: 0;
+  list-style: none;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+
+/* Match the first centered snap while Embla loads. */
+.track:not([style]) {
+  transform: translateX(-46.15%);
+}
+
+.track li {
+  --focus: 0;
+  flex: 0 0 64.1%;
+  min-inline-size: 0;
+}
+
+.track li:nth-child(2) {
+  --focus: 1;
+}
+
+.track img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--campaign-radius);
+  transform: translateY(calc(-0.375rem * var(--focus))) scale(calc(0.88 + 0.16 * var(--focus)));
+  box-shadow: 0 calc(4px + 10px * var(--focus)) calc(10px + 16px * var(--focus))
+    -5px rgb(24 15 8 / calc(0.25 + 0.17 * var(--focus)));
+}
+
+.footer,
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.footer {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.controls {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: none;
+}
+
+.controls button {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 1px solid var(--campaign-control-border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .controls button:hover {
+    background-color: var(--campaign-surface);
+  }
+}
+
+@media (max-width: 639px) {
+  .footer {
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .footer {
+    flex-direction: column;
+  }
+}
+
+@media (min-width: 1024px) {
+  .viewport {
+    margin-inline: 0;
+  }
+
+  .track:not([style]) {
+    transform: none;
+  }
+
+  .track li {
+    flex-basis: 30.9%;
+  }
+}
+
+@media (scripting: none) {
+  .viewport {
+    overflow-x: auto;
+  }
+
+  .track:not([style]) {
+    transform: none;
+  }
+
+  .track li[aria-hidden],
+  .controls {
+    display: none;
+  }
+}

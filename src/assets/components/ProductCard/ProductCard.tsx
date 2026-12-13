@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { WishlistButton } from "@/components/wishlist/WishlistButton";
+import { cn } from "@/lib/utils";
 import { productTitle } from "@/lib/catalog/productTitle";
 import { optionParam, variantHref } from "@/lib/products/variants";
 import { productVariantColorSheet } from "@/lib/products/variantColorSheets";
@@ -23,9 +24,10 @@ import styles from "./ProductCard.module.css";
 export function ProductCard({
   product,
   variant,
+  imageClassName,
   video,
   showKlarnaExpress = false,
-}: ProductCardData & { video?: ProductCardVideoSource; showKlarnaExpress?: boolean }) {
+}: ProductCardData & { imageClassName?: string; video?: ProductCardVideoSource; showKlarnaExpress?: boolean }) {
   const title = productTitle(product);
   const href = variantHref(product.handle, variant, product.variants.nodes);
   const options = variant.selectedOptions.filter(
@@ -54,7 +56,7 @@ export function ProductCard({
             width={variant.image.width}
             height={variant.image.height}
             sizes="(min-width: 1280px) 25vw, (min-width: 768px) 40vw, 67vw"
-            className="block h-auto w-full rounded-t-xl"
+            className={cn("block h-auto w-full rounded-t-xl", imageClassName)}
           />
         )}
       </Link>

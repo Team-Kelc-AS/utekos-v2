@@ -17,6 +17,7 @@ const address = { street_address: 'Testveien 1', postal_code: '5000', city: 'Ber
 
 const sdk = `window.Klarna = { Payments: { Buttons: { init: () => ({ load(options, ready) {
   const button = document.createElement('button');
+  button.dataset.shape = options.shape;
   button.textContent = 'Betal med Klarna';
   button.onclick = () => {
     let insideClick = true;
@@ -89,6 +90,17 @@ for (const [name, engine, scenario] of [
       }
       const button = page.getByRole('button', { name: 'Betal med Klarna' });
       await button.waitFor();
+      assert.equal(await button.getAttribute('data-shape'), 'default');
+      const add = page.getByRole('button', { name: 'Legg i handlekurv', exact: true });
+      const dimensions = element => {
+        const { x, width, height } = element.getBoundingClientRect();
+        return { x, width, height };
+      };
+      assert.deepEqual(await add.evaluate(dimensions), await button.evaluate(dimensions));
+      assert.deepEqual(await add.evaluate(element => {
+        const style = getComputedStyle(element);
+        return [style.borderRadius, style.borderWidth, style.backgroundImage.includes('linear-gradient')];
+      }), ['8px', '0px', true]);
       assert.deepEqual(preparations, []);
       assert.equal(quotes.at(-1).variantId, variantId);
       await button.click();

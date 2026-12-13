@@ -7,7 +7,7 @@
   align-items: stretch;
   justify-content: center;
   overflow: hidden;
-  border-radius: 9999px;
+  border-radius: var(--klarna-button-radius, 9999px);
 }
 
 .host :is(div, button, iframe, a, span) {
@@ -25,7 +25,7 @@
   width: 100%;
   min-height: var(--klarna-button-height, 48px);
   border: 1px solid currentColor;
-  border-radius: 9999px;
+  border-radius: var(--klarna-button-radius, 9999px);
   font-weight: 700;
 }
 

@@ -88,7 +88,7 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         assert.ok(Math.abs(geometry.bottom - height) <= 2);
         assert.equal(geometry.gap, '12px');
         assert.equal(geometry.padding, '16px');
-        assert.equal(geometry.buttonHeight, 54);
+        assert.equal(geometry.buttonHeight, 48);
         assert.equal(geometry.amount, '69900');
         assert.equal(geometry.theme, 'dark');
         assert.equal(geometry.overflow, false);

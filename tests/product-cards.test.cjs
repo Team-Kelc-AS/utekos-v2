@@ -70,7 +70,22 @@ test('an empty catalogue stays empty; failed reads and stalled cursors are not d
   ]).getProductCards(), /pagination did not advance/);
 });
 
-test('homepage excludes retired Svale and orders TechDown, Mikrofiber and Comfyrobe', () => {
+test('front page leads with stocked TechDown sizes, then the Comfyrobe gift card', () => {
+  const { frontpageProducts } = loadTypeScript('lib/catalog/homeProducts.ts');
+  const card = (handle, value) => ({ product: { handle }, variant: { selectedOptions: [{ name: 'Size', value }] } });
+  const sizes = cards => Array.from(frontpageProducts(cards), item => item.variant.selectedOptions[0].value);
+  const cards = [
+    card('comfyrobe', 'XS'), card('utekos-techdown', 'Større'), card('utekos-mikrofiber', 'Large'),
+    card('utekos-techdown', 'Stor'), card('utekos-techdown', 'Middels'), card('comfyrobe', 'XL'),
+    card('utekos-techdown', 'Liten'),
+  ];
+  const before = cards.slice();
+  assert.deepEqual(sizes(cards), ['Liten', 'Middels', 'Stor', 'Større', 'XL', 'Large', 'XS']);
+  assert.deepEqual(sizes(cards.slice(0, -2)), ['Middels', 'Stor', 'Større', 'Large', 'XS']);
+  assert.deepEqual(cards, before);
+});
+
+test('shared carousel excludes retired Svale and orders TechDown, Mikrofiber and Comfyrobe', () => {
   const { homeProducts } = loadTypeScript('lib/catalog/homeProducts.ts');
   const card = (handle, size) => ({ product: { handle }, variant: variant(1, { selectedOptions: [{ name: 'Størrelse', value: size }] }) });
   const cards = [

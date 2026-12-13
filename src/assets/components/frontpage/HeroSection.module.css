@@ -1,385 +1,81 @@
 .hero {
-  isolation: isolate;
-  width: 100%;
-  padding: 1.25rem 1.25rem 0;
-  background: #001a18;
   color: #f0eee9;
   font-family: var(--font-google-sans-flex), sans-serif;
-  /* Google Sans Flex v4.005 STAT names opsz 120 as the 120pt variant. */
   font-optical-sizing: none;
   font-variation-settings: "opsz" 120;
   font-weight: 500;
 }
 
-.visual {
-  position: relative;
-  width: 100%;
-  max-width: 24rem;
-  margin-inline: auto;
-  overflow: hidden;
-  border: 1px solid #f0eee91f;
-  border-radius: 1rem;
-}
-
-.visual picture,
-.image {
-  display: block;
-  width: 100%;
-}
-
-.image {
-  height: auto;
-}
-
-.overlay {
-  display: none;
-}
-
 .content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 3rem 1rem;
-  /* Preserve the source Hero's centered heading below the full-width image. */
+  display: grid;
+  gap: clamp(.75rem, 2dvh, 1.25rem);
+  justify-items: center;
+  padding: clamp(1rem, 3dvh, 2rem) 1rem max(3dvh, env(safe-area-inset-bottom));
   text-align: center;
 }
 
 .heading {
-  max-width: 48rem;
   margin: 0;
-  font-size: 2.25rem;
+  font-size: min(8.5vw, 3.5rem);
   font-weight: 800;
-  line-height: 1.15;
-  text-wrap: balance;
+  line-height: 1;
+  letter-spacing: -.035em;
 }
 
-.subheading {
-  display: none;
+.lead {
+  max-width: 34rem;
   margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.4;
+  font-size: clamp(1rem, 1.8vw, 1.625rem);
+  line-height: 1.3;
+  letter-spacing: -.02em;
   text-wrap: balance;
 }
 
-@media (min-width: 640px) {
-  .hero { padding: .75rem .75rem 0; }
-  .visual { max-width: none; }
+.actions {
+  display: flex;
+  gap: clamp(.75rem, 1.5vw, 1.5rem);
+  width: min(100%, 26rem);
+}
 
-  .overlay {
-    position: absolute;
-    top: 25%;
-    left: 50%;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.25rem;
-    width: max-content;
-    padding-inline: 1rem;
-    transform: translate(-50%, -50%);
-  }
+.actions a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(3rem, 4vw, 4rem);
+  padding: .75rem .5rem;
+  border-radius: .5rem;
+  background: var(--signature-copper);
+  color: #fff;
+  font-size: clamp(1rem, 1.35vw, 1.25rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
 
-  .tagline {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    font-size: 2.25rem;
-    font-weight: 800;
-    line-height: 1;
-    text-shadow: 0 1px 2px #010b0ab8;
-  }
+.actions a + a {
+  background: var(--frosted-champagne);
+  color: #08080c;
+}
 
-  .accent { color: #b44701; }
+.actions a:hover { filter: brightness(1.12); }
+.actions a:focus-visible { outline: 2px solid #f0eee9; outline-offset: 4px; }
 
-  .explore {
-    display: inline-flex;
-    min-height: 2.75rem;
-    align-items: center;
+@media (orientation: landscape) {
+  .lead { max-width: 90vw; }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .content {
     gap: .5rem;
-    margin-top: .25rem;
-    padding: .75rem 1.5rem;
-    border-radius: 999px;
-    background: #b44701;
-    color: #f0eee9;
-    font-size: .875rem;
-    line-height: 1;
-    text-decoration: none;
+    padding-block: .75rem;
   }
 
-  .explore:focus-visible {
-    outline: 2px solid #f0eee9;
-    outline-offset: 4px;
+  .heading {
+    font-size: 1.625rem;
   }
 
-  .explore:hover {
-    text-decoration: underline;
-    text-underline-offset: .25em;
-  }
-
-  .content { gap: 2rem; padding: 3.5rem 0; }
-  .heading { font-size: 3rem; }
-  .subheading { display: block; }
-}
-
-@media (min-width: 768px) {
-  .tagline { font-size: 3rem; }
-  .subheading { font-size: 1.875rem; }
-  .explore { padding: 1rem 1.75rem; }
-}
-
-@media (min-width: 1024px) {
-  .hero { padding: 0; border-radius: 0; }
-  .visual { border: 0; border-radius: 0; }
-  .tagline,
-  .heading { font-size: 3.75rem; }
-  .content { padding-block: 4rem; }
-  .explore { font-size: 1rem; }
-}
-
-@media (min-width: 1280px) {
-  .tagline { font-size: 4.5rem; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .arrow { transition: transform 200ms ease; }
-
-  .explore:hover .arrow,
-  .explore:focus-visible .arrow { transform: translateX(.25rem); }
-}
-
-.desktopFrame {
-  --hero-paper-background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23808080' opacity='.09' filter='url(%23grain)' d='M0 0h180v180H0z'/%3E%3C/svg%3E"),
-    radial-gradient(ellipse 70% 55% at 50% -15%, rgb(184 185 180 / 9%), rgb(184 185 180 / 0%) 70%),
-    radial-gradient(ellipse 55% 55% at 42% 55%, rgb(245 245 240 / 60%), rgb(245 245 240 / 0%) 70%),
-    linear-gradient(90deg, rgb(244 244 239 / 0%), rgb(244 244 239 / 42%) 24%, rgb(244 244 239 / 86%) 52%, rgb(244 244 239 / 95%) 76%, rgb(244 244 239 / 64%)),
-    linear-gradient(180deg, #e0e0dc, #e0e0dc 24%, #b8b8b6);
-}
-
-@media (max-width: 639px) {
-  .desktopHero {
-    display: flex;
-    height: calc(100dvh - 72px);
-    min-height: 28rem;
-    padding: 12px 0 0;
-  }
-
-  .desktopFrame {
-    container-type: inline-size;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    border-radius: 24px;
-    background-color: #e0e0dc;
-    background-image: var(--hero-paper-background);
-    background-size: 180px 180px, auto, auto, auto, auto;
-    background-blend-mode: soft-light, normal, normal, normal, normal;
-  }
-
-  .desktopContent {
-    position: static;
-    width: 100%;
-    align-items: flex-start;
-    padding: 20px 20px 0;
-  }
-
-  .desktopHeading {
-    width: 100%;
-    max-width: none;
-    color: #010b0a;
-    font-size: 21cqi;
-    font-weight: 800;
-    line-height: 0.9;
-    letter-spacing: -0.035em;
-    text-align: left;
-  }
-
-  .desktopCopy { display: block; }
-  .desktopHeading .desktopCopy > span { display: block; }
-  .desktopAccent { color: #b44701; }
-  .mobileOnly { display: none; }
-
-  .desktopLead {
-    margin: 12px 0 0;
-    color: #010b0a;
-    font-size: clamp(1rem, 4.5cqi, 1.125rem);
-    font-weight: 500;
-    line-height: 1.35;
-    letter-spacing: -0.02em;
-    text-align: left;
-  }
-
-  .desktopActions {
-    display: grid;
-    width: 100%;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
-    gap: 12px;
-    margin-top: 16px;
-  }
-
-  .desktopPrimary,
-  .desktopSecondary {
-    display: flex;
-    min-height: 48px;
-    align-items: center;
-    justify-content: center;
-    border-radius: 6px;
-    padding: 12px 8px;
-    color: #f0eee9;
-    font-size: 1rem;
-    font-weight: 800;
-    line-height: 1.2;
-    text-align: center;
-    text-decoration: none;
-  }
-
-  .desktopPrimary { background: #b44701; }
-  .desktopSecondary { background: #010b0a; }
-  .desktopActions a:focus-visible { outline: 2px solid #010b0a; outline-offset: 4px; }
-
-  .desktopPicture {
-    display: flex;
-    flex: 1 1 0;
-    min-height: 0;
-    align-items: flex-end;
-    justify-content: flex-end;
-    container-type: size;
-    width: 100%;
-    margin-left: auto;
-  }
-
-  .desktopPicture img {
-    width: min(100%, calc(100cqh * 1372 / 1362));
-    height: auto;
-  }
-}
-
-@media (max-width: 639px) and (max-height: 740px) {
-  .desktopActions {
-    position: absolute;
-    right: 20px;
-    bottom: 16px;
-    left: 20px;
-    width: auto;
-    margin-top: 0;
-  }
-
-  .desktopActions a:focus-visible { outline-color: #f0eee9; }
-}
-
-@media (min-width: 1024px) and (pointer: fine),
-  (min-width: 1024px) and (pointer: none) {
-  .desktopHero {
-    padding: 1.5rem;
-  }
-
-  .desktopFrame {
-    container-type: inline-size;
-    aspect-ratio: 2918 / 1362;
-    border-radius: clamp(24px, 2.4vw, 70px);
-    background-color: #e0e0dc;
-    background-image: var(--hero-paper-background);
-    background-size: 180px 180px, auto, auto, auto, auto;
-    background-blend-mode: soft-light, normal, normal, normal, normal;
-  }
-
-  .desktopPicture {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 47.0185%;
-  }
-
-  .desktopContent {
-    inset: 6.8% auto 7.6% 3.4%;
-    width: 45%;
-    align-items: flex-start;
-    justify-content: space-between;
-    padding: 0;
-  }
-
-  .desktopHeading {
-    max-width: none;
-    color: #010b0a;
-    font-size: 10.3cqi;
-    font-weight: 800;
-    line-height: 0.87;
-    letter-spacing: -0.025em;
-    text-align: left;
-  }
-
-  .desktopCopy { display: block; }
-  .mobileOnly { display: none; }
-  .desktopAccent { color: #b44701; }
-
-  .desktopLead {
-    max-width: none;
-    margin: 0;
-    color: #010b0a;
-    font-size: 1.8cqi;
-    font-weight: 500;
-    line-height: 1.17;
-    letter-spacing: -0.025em;
-    text-align: left;
-  }
-
-  .desktopActions {
-    display: flex;
-    gap: 1.5cqi;
-  }
-
-  .desktopPrimary,
-  .desktopSecondary {
-    display: inline-flex;
-    width: 10.6cqi;
-    min-height: max(44px, 4cqi);
-    align-items: center;
-    justify-content: center;
-    border-radius: 1.8cqi;
-    padding: 0.75cqi 1cqi;
-    color: #f0eee9;
-    font-size: 1.5cqi;
-    font-weight: 800;
-    line-height: 1.2;
-    text-align: center;
-    text-decoration: none;
-    transition: filter 160ms ease;
-  }
-
-  .desktopPrimary { background: #b44701; }
-  .desktopSecondary { background: #010b0a; }
-  .desktopActions a:hover { filter: brightness(1.1); }
-  .desktopActions a:focus-visible { outline: 2px solid #010b0a; outline-offset: 4px; }
-}
-
-/* Tablet (incl. iPad landscape): 4:5 Christmas image with copy over the gifts. */
-@media (min-width: 640px) and (max-width: 1023px),
-  (min-width: 640px) and (pointer: coarse) {
-  .desktopFrame::after {
-    position: absolute;
-    inset: auto 0 0;
-    z-index: 1;
-    height: 52%;
-    background: linear-gradient(180deg, rgb(1 11 10 / 0%), rgb(1 11 10 / 58%) 38%, rgb(1 11 10 / 84%));
-    content: "";
-    pointer-events: none;
-  }
-
-  .desktopContent {
-    top: auto;
-    bottom: 7%;
-  }
-
-  .desktopHeading .mobileOnly {
-    text-wrap: balance;
-  }
-
-  .desktopLead .mobileOnly {
-    display: block;
-    max-width: 34rem;
-    color: #f0eee9;
-    font-weight: 300;
-    text-wrap: balance;
-  }
+  .lead { font-size: .9375rem; }
+  .actions a { min-height: 2.75rem; }
 }

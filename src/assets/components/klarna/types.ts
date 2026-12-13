@@ -2,6 +2,8 @@ import type { DetailedHTMLProps, HTMLAttributes } from "react";
 import type { KlarnaCollectedShippingAddress } from '@/lib/klarna/contracts';
 import type { AuthorizationPayload } from '@/lib/klarna/quote';
 
+export type KlarnaButtonShape = 'default' | 'pill' | 'rect';
+
 export type KlarnaAuthorizationResult = {
   approved?: boolean;
   authorization_token?: string;
@@ -28,7 +30,7 @@ declare global {
               config: {
                 container: string;
                 theme: 'default' | 'light';
-                shape: 'pill';
+                shape: KlarnaButtonShape;
                 locale: 'nb-NO';
                 on_click: (authorize: KlarnaAuthorize) => void;
               },

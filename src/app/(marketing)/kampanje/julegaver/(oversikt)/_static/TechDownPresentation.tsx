@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { PackageCheck, Timer, Truck } from 'lucide-react'
+import { Box, ChevronDown, PackageCheck, Timer, Truck } from 'lucide-react'
 import { cacheLife, cacheTag } from 'next/cache'
 import Image, { getImageProps } from 'next/image'
 import Link from 'next/link'
@@ -131,15 +131,34 @@ export default async function TechDownPresentation() {
         </div>
 
         <div className={styles.details}>
-          <details>
-            <summary className="cursor-pointer py-2 font-bold">
-              Opplev en ny standard for utendørs komfort.
-            </summary>
-            <p className="mt-2 font-bold">
-              Utekos TechDown™ er et innovativt og modulært komfortplagg designet for å gi deg skreddersydd varme og uforstyrret utendørs velvære. Kjernen i konseptet er de raffinerte løsningene som gjør det enkelt å tilpasse passformen etter behov, regulere ventilasjon og veksle mellom ulike funksjonelle moduser. Bruk eksempelvis i fullengde, som parkas, jakke eller oppjustert modus.{' '}
-              <a href="#techdown-3d-heading" className={styles.textLink}>Prøv 3D modellen</a>.
+          <section className={styles.description} aria-label="Produktbeskrivelse">
+            <p>
+              I full lengde varmer TechDown™ helt ned til føttene når du sitter ute.
+              Heis opp plagget eller gjør det om til en parkas før du går.
             </p>
-          </details>
+            <details>
+              <summary>
+                <span className={styles.readMore}>Les mer</span>
+                <span className={styles.readLess}>Les mindre</span>
+                <ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" />
+              </summary>
+              <div className={styles.descriptionBody}>
+                <p>
+                  Skal du hente mer kaffe? Trekk i snoren i livet for å heise
+                  nederkanten opp til anklene.
+                </p>
+                <p>
+                  Vil du gå en tur, kan du brette den nederste delen innover
+                  og stramme snoren. Da får du en knelang parkas. De to glidelåsene
+                  foran lar deg lufte uten å åpne hele plagget.
+                </p>
+                <a href="#techdown-3d-heading" className={styles.textLink}>
+                  <Box size={18} strokeWidth={1.5} aria-hidden="true" />
+                  Se alle tre lengdene i 3D
+                </a>
+              </div>
+            </details>
+          </section>
 
           <div className={styles.decision}>
             <TechDownPurchase
@@ -202,16 +221,23 @@ export default async function TechDownPresentation() {
                   />
                 </li>
 
-                <li>Mastercard</li>
-                <li>Google Pay</li>
-                <li>Apple Pay</li>
-                <li>Visa</li>
+                {[
+                  ['mastercard', 'Mastercard'],
+                  ['google-pay', 'Google Pay'],
+                  ['apple-pay', 'Apple Pay'],
+                  ['visa', 'Visa'],
+                ].map(([icon, name]) => (
+                  <li key={icon}>
+                    <Image
+                      src={`/assets/payments/${icon}.svg`}
+                      alt={name}
+                      width={60}
+                      height={40}
+                      unoptimized
+                    />
+                  </li>
+                ))}
               </ul>
-
-              <p className={styles.paymentNote}>
-                Tilgjengelige betalingsmetoder vises
-                i kassen.
-              </p>
             </div>
 
           </div>

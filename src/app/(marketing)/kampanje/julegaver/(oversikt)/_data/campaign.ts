@@ -45,9 +45,9 @@ export const campaign = {
   trust: {
     shippingLabel: 'Gratis frakt',
     deliveryLabel:
-      'Over 90 % av bestillingene er levert innen 2 virkedager',
+      '> 90 % av alle ordre er levert innen 2 virkedager',
     returnLabel:
-      'Bare 1 av 100 bestillinger har ført til retur eller refusjon',
+      'Bare 1.72% av alle bestillinger har ført til retur eller refusjon etter levering',
     exchangeDeadline: '15. januar 2027',
   },
 

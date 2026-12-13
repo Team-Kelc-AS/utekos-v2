@@ -2,7 +2,8 @@ import 'server-only'
 
 import oddBergesen from '@public/images/gaveguide/techdown-omtale-odd-bergesen.webp'
 import perErikSkei from '@public/images/gaveguide/techdown-omtale-per-erik-skei.webp'
-import anonymous from '@public/images/gaveguide/techdown-omtale-anonym.webp'
+import lenaSjodal from '@public/images/gaveguide/techdown-omtale-lena-sjodal.webp'
+import arildRosnes from '@public/images/gaveguide/techdown-omtale-arild-rosnes.webp'
 
 export const campaignGiftReviews = [
   {
@@ -18,9 +19,15 @@ export const campaignGiftReviews = [
     body: 'Gave til fruen: Tilbakemeldingen var meget bra, og hun anbefalte at jeg også bestilte en til meg selv. Kommer til å bestille én til.',
   },
   {
-    image: anonymous,
-    author: 'Anonym',
+    image: lenaSjodal,
+    author: 'Lena Sjødal',
     rating: 5,
     body: 'God passform og normal i str. Nydelig kvalitet',
+  },
+  {
+    image: arildRosnes,
+    author: 'Arild Rosnes',
+    rating: 5,
+    body: 'Kjapp tid fra bestilling til levering. Anbefales',
   },
 ] as const

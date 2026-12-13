@@ -40,6 +40,32 @@ if (typeof vercelAdapter?.onBuildComplete !== "function") {
 
 const adapter = {
   ...vercelAdapter,
+  async onBuildComplete(context) {
+    // The Christmas page has static metadata and ensureStatic = 'navigation'.
+    // Complete outputs have no resume step, so they cannot hit the mismatch
+    // above. Keep POST, Server Action and all other bypass conditions intact.
+    for (const output of context.outputs?.prerenders ?? []) {
+      if (
+        output.route !== "/kampanje/julegaver" ||
+        output.routeType !== "page" ||
+        output.compute !== "static" ||
+        output.response !== "complete" ||
+        !output.fallback?.filePath ||
+        output.fallback.postponedState ||
+        !output.config.bypassFor
+      ) continue;
+
+      output.config = {
+        ...output.config,
+        bypassFor: output.config.bypassFor.filter(condition => !(
+          condition.type === "header" &&
+          condition.key.toLowerCase() === "user-agent" &&
+          condition.value === ".*(?:.*).*"
+        )),
+      };
+    }
+    return vercelAdapter.onBuildComplete(context);
+  },
   getCapabilities(context) {
     const capabilities = vercelAdapter.getCapabilities?.call(vercelAdapter, context) ?? {};
     return { ...capabilities, supportsHtmlLimitedBotPrerenders: false };
