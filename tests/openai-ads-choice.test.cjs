@@ -15,6 +15,8 @@ async function fixture() {
       'process.env.NEXT_PUBLIC_TRACKING_QA_ENABLED': '"false"',
       'process.env.NEXT_PUBLIC_TRACKING_ENABLED': '"true"',
       'process.env.NEXT_PUBLIC_OPENAI_ADS_CHOICE_ENABLED': '"true"',
+      'process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ENABLED': '"true"',
+      'process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID': '"synthetic-pixel"',
       'process.env.NEXT_PUBLIC_VERCEL_ENV': '"production"',
       'process.env.VERCEL_ENV': '"production"'
     }
@@ -36,6 +38,9 @@ for (const [browser, width] of [[chromium, 1440], [webkit, 390]]) {
         const data = req.postDataJSON()
         submissions.push(data)
         const choice = data.decision === 'granted' ? 'yes' : 'no'
+        if (choice === 'yes') await page.context().addCookies([{
+          name: '__Host-utekos_oa_pixel', value: Date.now() + '.' + crypto.randomUUID(), url: 'https://utekos.no/', secure: true
+        }])
         return route.fulfill({ status: 200, headers: {
           'Set-Cookie': '__Host-utekos_oa_choice=' + choice + '; Secure; Path=/; SameSite=Lax'
         }, body: JSON.stringify({ decision: data.decision }) })
@@ -65,9 +70,9 @@ for (const [browser, width] of [[chromium, 1440], [webkit, 390]]) {
     await page.getByRole('button', { name: /Trekk tilbake/ }).click()
     await page.getByText('Endre valg for OpenAI-måling').waitFor()
     assert.deepEqual(submissions, [
-      { version: 1, decision: 'denied' },
-      { version: 1, decision: 'granted', oppref: 'Keep%2B+AbC=' },
-      { version: 1, decision: 'denied' }
+      { version: 2, decision: 'denied' },
+      { version: 2, decision: 'granted', oppref: 'Keep%2B+AbC=' },
+      { version: 2, decision: 'denied' }
     ])
   })
 }

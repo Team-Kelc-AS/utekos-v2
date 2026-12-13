@@ -2,7 +2,13 @@
 
 ## Produksjonsoppsett 13. desember 2026
 
-Fem hendelser bruker Conversions API via eksisterende outbox på tracking-backend. Nettleserpikselen er avslått. Automatisk matching på UtekosPixel ville ellers kunne hente kontaktdata fra siden. Vi bruker ingen slik matching. En dedikert CAPI-nøkkel ble opprettet i riktig konto og lagret som en sensitiv produksjonsvariabel. OpenAI svarte med fem aksepterte hendelser under `validate_only`. Det bekrefter format og tilgang. Faktisk mottak og attribusjon må måles separat.
+Fem hendelser bruker Conversions API via eksisterende outbox på tracking-backend. En dedikert CAPI-nøkkel er lagret som en sensitiv produksjonsvariabel. OpenAI svarte med fem aksepterte hendelser under `validate_only`. Det bekrefter format og tilgang. Faktisk mottak og attribusjon må måles separat.
+
+Alle ni mål er lest tilbake fra Ads Manager på UtekosPixel med 30 dagers attribusjonsvindu. Nettleserpikselen bruker samme kilde, navn og hendelses-ID som serveren for `page_viewed`, `contents_viewed`, `items_added` og `checkout_started`. Bare serveren sender `order_created` etter bekreftet betaling.
+
+Pikselen sender `custom` med `interact_with_accordion` ved åpning av en produktseksjon, `size_guide_view` fra dialog, størrelsestrekkspill eller guideside og `size_selected` ved bekreftet størrelsesendring. Størrelsestrekkspillet teller kun som guide. Tre ulike handlinger i samme samtykkeperiode på samme nettleser gir én `lead_created` i OpenAI Ads. Rekkefølge og produkt er uten betydning. Dette er Utekos' mål på interesse. Det utløser ingen kontaktforespørsel eller CRM-registrering.
+
+Bare samtykkeversjon 2 omfatter Pixel og automatisk kundematch. SDK-en kan sende SHA-256-hashverdier av kontaktopplysninger. Verifiser innstillingen i Ads Manager og SDK-konfigurasjonen. Sett `NEXT_PUBLIC_OPENAI_ADS_PIXEL_ENABLED=true`, `NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID` og `NEXT_PUBLIC_OPENAI_ADS_CATALOG_VARIANT_IDS` kun i produksjon. Ved stopp av pikselen settes bryteren til false før ny bygging. Behold tilbaketrekking. Eldre notater nedenfor beskriver tilstanden før aktivering.
 
 På offentlige landingssider med én `oppref` kan besøkende velge ja eller nei til OpenAI-måling. Kjente roboter og interne besøk er utelatt. Bare ja sender klikkverdien til Utekos via OIDC-broen. Serveren utsteder en tilfeldig HttpOnly-kapsel og husker valget i en separat kapsel i opptil 30 dager. Backend lagrer tidspunkt, kildeversjon og klikk-ID i Redis bak en hash av kvitteringen. En ny annonse med eksisterende ja skriver ikke over det første klikket. Tilbaketrekking via bunnteksten sletter oppslaget. Kjøp og hendelser som allerede er sendt blir ikke automatisk slettet. Dersom besøket starter før samtykke, etterleveres ikke den første sidevisningen.
 

@@ -3,9 +3,8 @@
 import { useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { useBrowserTrackingEnabled } from './useBrowserTrackingEnabled'
+import { choice, choiceChange as changes, pixelConfigured, pixelGrant, withdrawPixel } from './openAiAdsGrant'
 import styles from './OpenAiAdsChoice.module.css'
-
-const changes = 'utekos:openai-choice'
 
 function subscribe(refresh: () => void) {
   window.addEventListener(changes, refresh)
@@ -16,10 +15,6 @@ function subscribe(refresh: () => void) {
     window.removeEventListener('pageshow', refresh)
     window.removeEventListener('focus', refresh)
   }
-}
-
-function choice() {
-  return document.cookie.match(/(?:^|;\s*)__Host-utekos_oa_choice=(yes|no)(?:;|$)/)?.[1] ?? ''
 }
 
 function landingReference() {
@@ -33,6 +28,7 @@ function landingReference() {
 export default function OpenAiAdsChoice() {
   const enabled = useBrowserTrackingEnabled()
   const stored = useSyncExternalStore(subscribe, choice, () => '')
+  const hasPixel = useSyncExternalStore(subscribe, () => !!pixelGrant(), () => false)
   const reference = useSyncExternalStore(subscribe, landingReference, () => undefined)
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -41,10 +37,11 @@ export default function OpenAiAdsChoice() {
     setPending(true)
     setFailed(false)
     try {
+      if (decision === 'denied') withdrawPixel()
       const response = await fetch('/api/observability/openai-choice', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store', keepalive: true,
         referrerPolicy: 'origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ version: 1, decision, ...(decision === 'granted' ? { oppref: reference } : {}) }),
+        body: JSON.stringify({ version: pixelConfigured ? 2 : 1, decision, ...(decision === 'granted' ? { oppref: reference } : {}) }),
         signal: AbortSignal.timeout(10000)
       })
       // WebKit can expose Set-Cookie after the fetch promise resolves.
@@ -52,10 +49,11 @@ export default function OpenAiAdsChoice() {
       if (response.status !== 200 || (await response.json()).decision !== decision) {
         throw new Error('choice_not_saved')
       }
-      for (let attempt = 0; attempt < 12 && choice() !== expected; attempt++) {
+      const confirmed = () => choice() === expected && (expected === 'no' || !pixelConfigured || !!pixelGrant())
+      for (let attempt = 0; attempt < 12 && !confirmed(); attempt++) {
         await new Promise(resolve => setTimeout(resolve, 50))
       }
-      if (choice() !== expected) {
+      if (!confirmed()) {
         throw new Error('choice_not_confirmed')
       }
       setReview(false)
@@ -67,7 +65,7 @@ export default function OpenAiAdsChoice() {
     }
   }
 
-  if (stored === 'yes') return (
+  if (stored === 'yes' && (pending || failed || !enabled || !reference || !pixelConfigured || hasPixel)) return (
     <div className={styles.settings}>
       <button disabled={pending} type="button" onClick={() => save('denied')}>Trekk tilbake samtykke til OpenAI-måling</button>
       {failed && <p role="alert">Vi fikk ikke bekreftet endringen. Prøv igjen.</p>}
@@ -83,7 +81,8 @@ export default function OpenAiAdsChoice() {
   return createPortal(
     <aside className={styles.notice} aria-labelledby="openai-ads-title">
       <h2 id="openai-ads-title">Kan vi måle effekten av annonsen?</h2>
-      <p>Med ditt samtykke lagrer Utekos klikk-ID og informasjonskapsler i opptil 30 dager. Vi måler effekten av ChatGPT-annonser hos Utekos og deler klikk-ID, sidevisninger, produktvalg, handlekurv, kassestart og kjøpsbeløp med OpenAI.</p>
+      <p>Med ditt samtykke deler Utekos klikk-ID, sidevisninger, produktvalg, handlekurv, kassestart og kjøpsbeløp med OpenAI for å måle ChatGPT-annonser. Vi lagrer valget og kobler besøk i opptil 30 dager.</p>
+      {pixelConfigured && <p>OpenAIs piksel måler også åpning av produktdetaljer og størrelsesguide. Den kan automatisk sende hashverdier av blant annet e-postadresse og telefonnummer til OpenAI for kundematch. Pikselens nettleser-ID kan lagres i opptil 365 dager.</p>}
       <p>Du kan trekke tilbake samtykket nederst på siden. <a href="/personvern#cookies" target="_blank" rel="noreferrer">Les om personvern</a></p>
       {failed && <p role="alert">Valget ble ikke bekreftet. Prøv igjen.</p>}
       <div className={styles.actions}>

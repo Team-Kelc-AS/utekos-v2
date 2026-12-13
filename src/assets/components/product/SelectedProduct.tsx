@@ -167,6 +167,7 @@ export async function SelectedProduct({
                               href={value.href}
                               scroll={false}
                               data-variant
+                              data-variant-option={optionParam(option.name)}
                               aria-current={value.selected ? "true" : undefined}
                               data-available={value.available}
                               className={`${styles.option} rounded-lg`}
