@@ -14,19 +14,21 @@ const sdkFixture = `
   for (const args of queue) window.oaiq(...args);
 `
 
-async function bundle(environment = 'production', aamDisabled = true, pixelEnabled = true) {
+async function bundle(environment = 'production', choiceEnabled = true, pixelEnabled = true) {
   const result = await build({
     stdin: {
       contents: `
         export { measureOpenAiAdsEvent, syncOpenAiAdsPixelConsent } from './src/lib/tracking/openAiAdsPixel';
         export { withoutOpenAiAdsReference } from './src/lib/analytics/withoutOpenAiAdsReference';
+        export { recordVariantIntent, getVariantIntent } from './src/lib/tracking/variant-selection';
+        export { withdrawPixel } from './src/lib/tracking/openAiAdsGrant';
       `,
       resolveDir: root
     },
     bundle: true, write: false, platform: 'browser', format: 'iife', globalName: 'uut',
     define: {
       'process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ENABLED': JSON.stringify(String(pixelEnabled)),
-      'process.env.NEXT_PUBLIC_OPENAI_ADS_AUTOMATIC_MATCHING_DISABLED': JSON.stringify(String(aamDisabled)),
+      'process.env.NEXT_PUBLIC_OPENAI_ADS_CHOICE_ENABLED': JSON.stringify(String(choiceEnabled)),
       'process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID': '"synthetic-pixel"',
       'process.env.NEXT_PUBLIC_OPENAI_ADS_CATALOG_VARIANT_IDS': '"10"',
       'process.env.NEXT_PUBLIC_TRACKING_ENABLED': '"true"',
@@ -65,13 +67,15 @@ async function fixture(t, browser, built, { sdkResponse, ...context } = {}) {
     window.calls = []
     window.makeEvent = (event_name = 'page_view', extra = {}) => ({
       event_id: crypto.randomUUID(), event_name, event_time: new Date().toISOString(),
-      source: 'web', environment: 'production',
+      source: 'web', environment: 'production', page_url: location.href,
       consent: { source: 'operator_policy', marketing: 'granted', analytics: 'granted', preferences: 'granted' },
       ...extra
     })
     window.cmp = (marketing, method = 'explicit') => {
-      window.Cookiebot = { hasResponse: true, consent: { marketing, method } }
-      dispatchEvent(new Event(marketing ? 'CookiebotOnAccept' : 'CookiebotOnDecline'))
+      document.cookie = '__Host-utekos_oa_choice=' + (marketing ? 'yes' : 'no') + '; Path=/; Secure'
+      if (!marketing) return uut.withdrawPixel()
+      if (method === 'explicit') document.cookie = '__Host-utekos_oa_pixel=' + Date.now() + '.' + crypto.randomUUID() + '; Path=/; Secure'
+      dispatchEvent(new Event('utekos:openai-choice'))
     }
     uut.syncOpenAiAdsPixelConsent()
   })
@@ -168,17 +172,19 @@ test('withdrawal during SDK loading drops queued events and regrant permits only
   assert.ok(!JSON.stringify(calls).includes(old))
 })
 
-test('preview, disabled config, advanced matching and crawlers never load the SDK', async t => {
+test('preview, disabled config, internal traffic and crawlers never load the SDK', async t => {
   const browser = await chromium.launch()
   t.after(() => browser.close())
   for (const [built, options] of [
     [await bundle('preview'), {}],
     [await bundle('production', false), {}],
     [await bundle('production', true, false), {}],
-    [await bundle(), { userAgent: 'OAI-SearchBot/1.0' }]
+    [await bundle(), { userAgent: 'OAI-SearchBot/1.0' }],
+    [await bundle(), { userAgent: 'internal-browser' }]
   ]) {
     const { page, fetches } = await fixture(t, browser, built, options)
     const count = await page.evaluate(() => {
+      if (navigator.userAgent === 'internal-browser') document.cookie = 'utekos_internal=1; Path=/'
       cmp(true)
       uut.measureOpenAiAdsEvent(makeEvent())
       return document.querySelectorAll('script[src*="bzrcdn.openai.com"]').length
@@ -187,3 +193,57 @@ test('preview, disabled config, advanced matching and crawlers never load the SD
     assert.equal(fetches(), 0)
   }
 })
+
+for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]]) {
+  test(name + ' counts three distinct actions across pages once per grant', async t => {
+    const browser = await type.launch()
+    t.after(() => browser.close())
+    const { page, fetches } = await fixture(t, browser, await bundle())
+    await page.evaluate(() => cmp(true, 'legacy'))
+    assert.equal(fetches(), 0)
+    await page.evaluate(() => cmp(true))
+    await page.waitForFunction(() => calls.some(call => call[0] === 'init'))
+    await page.evaluate(() => {
+      const send = (name, data) => uut.measureOpenAiAdsEvent(makeEvent(name, { custom_data: data }))
+      send('interact_with_accordion', { interaction_type: 'open', accordion_id: 'storrelser' })
+      send('size_guide_view', { guide_id: 'product-size-guide' })
+      send('interact_with_accordion', { interaction_type: 'close', accordion_id: 'info' })
+      uut.recordVariantIntent(location.href, 'a', 'farge')
+      send('variant_select', { interaction_id: uut.getVariantIntent().interactionId })
+      history.pushState({}, '', '/handlehjelp/storrelsesguide')
+      send('size_guide_view', { guide_id: 'storrelsesguide' })
+    })
+    const measured = () => page.evaluate(() => calls.filter(x => x[0] === 'measure'))
+    assert.deepEqual((await measured()).map(x => x[3].custom_event_name), ['size_guide_view', 'size_guide_view'])
+    await page.goto(landing)
+    await page.evaluate(() => {
+      window.calls = []
+      uut.syncOpenAiAdsPixelConsent()
+      window.send = (event_name, custom_data) => uut.measureOpenAiAdsEvent({
+        event_name, event_id: crypto.randomUUID(), event_time: new Date().toISOString(), page_url: location.href,
+        environment: 'production', source: 'web', consent: { marketing: 'granted' }, custom_data
+      })
+      uut.recordVariantIntent(location.href, 'a', 'storrelse')
+      send('variant_select', { interaction_id: uut.getVariantIntent().interactionId })
+    })
+    await page.waitForFunction(() => calls.some(call => call[0] === 'measure'))
+    assert.deepEqual((await measured()).map(x => x[3].custom_event_name), ['size_selected'])
+    await page.evaluate(() => {
+      for (let i = 0; i < 2; i++) send('interact_with_accordion', { interaction_type: 'open', accordion_id: 'info' })
+      send('size_guide_view', { guide_id: 'product-size-guide' })
+    })
+    const events = await measured()
+    assert.deepEqual(events.map(x => x[3].custom_event_name || x[1]), [
+      'size_selected', 'interact_with_accordion', 'lead_created', 'interact_with_accordion', 'size_guide_view'
+    ])
+    assert.equal(events[2][2].type, 'customer_action')
+    assert.ok(events.every(x => x[3].opt_out === true))
+    assert.equal(new Set(events.map(x => x[3].event_id)).size, 5)
+    await page.evaluate(() => {
+      uut.withdrawPixel()
+      send('size_guide_view', { guide_id: 'product-size-guide' })
+    })
+    assert.equal((await measured()).length, 5)
+    assert.doesNotMatch(await page.evaluate(() => document.cookie), /oa_(?!choice)/)
+  })
+}

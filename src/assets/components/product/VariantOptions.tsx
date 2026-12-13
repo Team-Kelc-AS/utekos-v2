@@ -25,7 +25,7 @@ export function VariantOptions({ children, selectedId }: { children: ReactNode; 
     const href = link.getAttribute('href') as ReturnType<typeof variantHref> | null;
     if (!href) return;
     destination.current = href;
-    recordVariantIntent(href, selectedId);
+    recordVariantIntent(href, selectedId, link.dataset.variantOption);
     startTransition(() => router.push(href, { scroll: false }));
   }
   return <div ref={ref} onClickCapture={navigate} aria-busy={pending} className={styles.options}>
