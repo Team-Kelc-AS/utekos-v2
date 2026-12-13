@@ -82,6 +82,9 @@ export function observeStorefront() {
   const contexts = new WeakMap<Element, Element>();
   const dwell = new Map<Element, ReturnType<typeof setTimeout>>();
   const openCounts = new WeakMap<Element, number>();
+  const pendingOpens = new WeakSet<Element>();
+  const accordionSelector =
+    '[data-tracking-accordion-trigger], [data-slot="accordion-trigger"]';
   const videoMilestones = new WeakMap<Element, Set<number>>();
   const lists = new Map<
     string,
@@ -414,11 +417,9 @@ export function observeStorefront() {
           open_sequence: sequence,
         });
       }
-      if (
-        !element.matches(
-          '[data-tracking-accordion-trigger], [data-slot="accordion-trigger"]',
-        )
-      )
+      // Only a trusted activation followed by a closed-to-open transition counts.
+      if (!element.matches(accordionSelector) || record.oldValue !== "false" ||
+          !pendingOpens.delete(element))
         continue;
       const value = currentProduct();
       if (!value) continue;
@@ -451,6 +452,11 @@ export function observeStorefront() {
   });
   const click = (event: MouseEvent) => {
     if (!(event.target instanceof Element)) return;
+    const trigger = event.target.closest(accordionSelector);
+    if (event.isTrusted && trigger?.getAttribute("aria-expanded") === "false") {
+      pendingOpens.add(trigger);
+      requestAnimationFrame(() => pendingOpens.delete(trigger));
+    }
     if (event.defaultPrevented) return;
     const action = event.target.closest<HTMLElement>("[data-tracking-cta]");
     if (action && !(action instanceof HTMLButtonElement && action.disabled)) {
@@ -661,6 +667,7 @@ export function observeStorefront() {
     subtree: true,
     childList: true,
     attributes: true,
+    attributeOldValue: true,
     attributeFilter: [
       "aria-expanded",
       "data-tracking-commerce",
