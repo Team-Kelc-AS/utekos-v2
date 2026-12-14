@@ -11,6 +11,7 @@ with paid as (
      and e.payload ->> 'journey_link_reason' = 'linked'
      and a.provider = 'openai_ads' and a.skip_reason is null
      and a.status <> 'skipped_unqualified'
+     and (a.response ->> 'clickReferencePresent')::boolean is true
 ), browser as (
   select c.anonymous_id, p.paid_at
     from paid p join marketing.event_ledger c on c.event_id::text = p.checkout
