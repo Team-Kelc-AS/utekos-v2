@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useReportWebVitals } from 'next/web-vitals';
 import { attachCommerceTracking, browserTrackingEnabled, createBrowserEvent, reportNavigation } from './runtime';
+import { previewTrackingEnabled } from './environment';
 import { observeTrackedPage } from './dom-observers';
 import { canonicalWebVitalSchema, buildWebVitalCustomData, buildWebVitalDataLayerEvent } from '@/lib/analytics/webVitalEvent';
 import { webVitalMetricNameSchema } from '@/lib/analytics/webVitalMetricName';
@@ -47,7 +48,8 @@ export default function TrackingRuntime() {
   useEffect(() => {
     if (!browserTrackingEnabled()) return;
     syncOpenAiAdsPixelConsent();
-    void syncShopifyTrackingConsent();
+    // Preview QA never registers consent in the live shop or its shared root-domain cookie.
+    if (!previewTrackingEnabled()) void syncShopifyTrackingConsent();
     primeCustomerMatching();
     reportNavigation();
     const stopCommerce = attachCommerceTracking();

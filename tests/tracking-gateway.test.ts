@@ -496,7 +496,7 @@ test('production document proxy captures genuine URL click once and retains brow
     const scriptModule = { exports: {} as { StapeScripts: () => { props: { children: { props: { dangerouslySetInnerHTML: { __html: string } } }[] } } } }
     const dependencies: Record<string, unknown> = {
       'server-only': {}, 'next/script': () => null, 'react/jsx-runtime': jsxRuntime,
-      './environment': { productionTrackingEnabled: () => true }, './webCrawler': webCrawler,
+      './environment': { productionTrackingEnabled: () => true, previewTrackingEnabled: () => false }, './webCrawler': webCrawler,
       './googleTagManagerBootstrap': { GOOGLE_TAG_MANAGER_BOOTSTRAP }, './stapeCustomLoader': { STAPE_CUSTOM_LOADER },
       './internalTrafficCookie': { INTERNAL_TRAFFIC_COOKIE: 'utekos_internal' },
     }
@@ -516,16 +516,20 @@ test('production document proxy captures genuine URL click once and retains brow
       assert.equal(scripts.length, webCrawler.isWebCrawler(userAgent) ? 0 : 1)
       assert.equal(window.dataLayer.length > 0, !webCrawler.isWebCrawler(userAgent))
     }
-    // A Utekos-internal browser loads neither GTM nor the Stape loader.
-    for (const cookie of ['utekos_internal=1', '_ga=GA1.1.1.1; utekos_internal=1']) {
+    // A Utekos-internal browser loads neither GTM nor the Stape loader. Only the
+    // exact marker counts: a look-alike cookie must not switch measurement off.
+    for (const [cookie, internal] of [
+      ['utekos_internal=1', true], ['_ga=GA1.1.1.1; utekos_internal=1', true], ['utekos_internal=1; _ga=GA1.1.1.1', true],
+      ['utekos_internal=0', false], ['utekos_internal=10', false], ['not_utekos_internal=1', false], ['_ga=utekos_internal=1', false],
+    ] as const) {
       const scripts: string[] = []
       const window = { location: { origin: 'https://utekos.no', href: 'https://utekos.no/produkter' }, dataLayer: [] }
       const context = vm.createContext({ window, URL, navigator: { userAgent: 'Fixture browser' }, console,
         document: { cookie, getElementsByTagName: () => [{ parentNode: { insertBefore: (element: { src: string }) => scripts.push(element.src) } }], createElement: () => ({ src: '', async: false }) },
       })
       for (const child of scriptModule.exports.StapeScripts().props.children) vm.runInContext(child.props.dangerouslySetInnerHTML.__html, context)
-      assert.equal(scripts.length, 0)
-      assert.equal(window.dataLayer.length, 0)
+      assert.equal(scripts.length, internal ? 0 : 1, cookie)
+      assert.equal(window.dataLayer.length > 0, !internal, cookie)
     }
     const response = await proxy(new NextRequest('https://utekos.no/?fbclid=fixture-click-id', { headers: { accept: 'text/html' } }))
     const fbc = response.cookies.get('_fbc')?.value
