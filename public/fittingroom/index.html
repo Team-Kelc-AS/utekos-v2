@@ -113,12 +113,22 @@
           <button id="bodyOnly" aria-pressed="false">Min figur</button>
           <button id="dressed" aria-pressed="true">Med TechDown</button>
         </div>
-        <p>Velg en startform eller tilpass omkretsene med målebånd. Mål rundt brystet, midjen og den bredeste delen av hoftene.</p>
+        <div class="row"><span>Kjønn</span><div id="gender" role="group" aria-label="Kjønn">
+          <button data-gender="woman" aria-pressed="true">Kvinne</button>
+          <button data-gender="man" aria-pressed="false">Mann</button>
+        </div></div>
+        <p>Mål rundt brystet, midjen og den bredeste delen av hoftene.</p>
         <div class="row"><span>Startform</span><div id="build" role="group" aria-label="Startform">
           <button data-shape="0.88" aria-pressed="false">Smal</button>
           <button data-shape="1" aria-pressed="true">Middels</button>
           <button data-shape="1.12" aria-pressed="false">Bred</button></div></div>
         <div id="bodyMeasures"></div>
+        <div class="adjust" id="projectionRow">
+          <label for="projection">Bryststørrelse</label><output id="profileValue" for="projection"></output>
+          <input type="range" id="projection" min="0" max="10" step="1" aria-describedby="profileInfo">
+          <div class="ends"><span>Flatere</span><span>Fyldigere</span></div>
+          <p id="profileInfo">Juster hvor mye brystet bygger foran. Brystomkretsen er den samme.</p>
+        </div>
         <p id="fitLimit" role="status" hidden></p>
         <div class="row"><span>Hudtone</span><div id="tones" role="group" aria-label="Hudtone"></div></div>
         <p>Velg «Med TechDown» for å se passformen mens du justerer. Målene blir bare i denne fanen.</p>
@@ -182,6 +192,6 @@
     <figure><img id="photo" alt=""><figcaption id="caption" aria-live="polite"></figcaption></figure>
     <div id="thumbnails" role="group" aria-label="Velg produktbilde"></div>
   </dialog>
-  <script type="module" src="/fittingroom/app-W3HXKMH4.js"></script>
+  <script type="module" src="/fittingroom/app-GP3LSTDD.js"></script>
 </body>
 </html>

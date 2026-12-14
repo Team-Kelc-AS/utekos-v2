@@ -13,6 +13,7 @@ import { InfoDialogButton } from './InfoDialogButton';
 import { ProductCarousel } from '@/components/ProductCard/ProductCarousel';
 import { ModelProductCard } from './ModelProductCard';
 import { CategoryNavigation } from './CategoryNavigation';
+import { CampingScene } from './CampingScene';
 import styles from './camping.module.css';
 
 const categoryKey = 'camping-og-bobil';
@@ -28,7 +29,9 @@ export async function CampingPage({ searchParams }: CategoryPageProps) {
       <Breadcrumbs items={[{ label: 'Forsiden', href: '/' }, { label: 'Produkter', href: '/produkter' }, { label: category.label }]} />
       <header className={styles.hero}>
         <h1>{category.title}</h1>
-        <Image src="/images/products/bobil-camping.webp" alt="Bobil med campingstoler, bord og tent bålpanne ved en fjord i solnedgang" width={2017} height={807} sizes="(min-width: 1280px) 1184px, (min-width: 1200px) calc(100vw - 96px), 92vw" className={styles.heroImage} loading="eager" fetchPriority="high" />
+        <CampingScene>
+          <Image src="/images/products/bobil-camping.webp" alt="Bobil med campingstoler, bord og tent bålpanne ved en fjord i solnedgang" width={2017} height={807} sizes="(min-width: 1280px) 1184px, (min-width: 1200px) calc(100vw - 96px), 92vw" className={styles.heroImage} loading="eager" fetchPriority="high" />
+        </CampingScene>
         <div><p>{category.intro}</p><a href="#camping-products" className={styles.heroLink}>Finn ditt varmeplagg <span aria-hidden="true">↓</span></a></div>
       </header>
       <section id="camping-products" aria-labelledby="camping-products-title" data-tracking-category={categoryKey}
