@@ -2,7 +2,6 @@
 
 import { useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { KlarnaLogo } from '@/components/payments/KlarnaLogo'
 
 import {
   changeCart,
@@ -151,17 +150,12 @@ export default function TechDownPurchase({
             variantId={selected.id}
           />
         ) : (
-          <button
-            type="button"
-            className={styles.expressHint}
-            disabled={pending}
-            onClick={() => {
+          <KlarnaExpress
+            onSelectSize={() => {
               sizes.current?.querySelector('input')?.focus({ preventScroll: true })
               sizes.current?.scrollIntoView({ block: 'center' })
             }}
-          >
-            Velg størrelse for <KlarnaLogo role="img" aria-label="Klarna" />
-          </button>
+          />
         )}
       </div>
     </div>

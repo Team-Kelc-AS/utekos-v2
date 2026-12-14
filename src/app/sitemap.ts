@@ -13,9 +13,10 @@ import { editorialSitemapImages, productSitemapImages, sitemapImages } from "@/l
 import { encodeSitemapEntry } from "@/lib/seo/sitemapXml";
 import { homeSitemapVideos, getProductSitemapVideos } from "@/lib/seo/videoMedia";
 import { retailers, retailerPath } from "@/lib/retailers";
-import desktopHeroImage from "../../public/TechDown_32.jpg";
-import tabletHeroImage from "../../public/Hero-iPad.webp";
-import mobileHeroImage from "../../public/TechDown_1.webp";
+import techDownHero from "@public/images/gaveguide/techdown-pa-henger.webp";
+import { TECHDOWN_PRODUCT_GALLERY_IMAGES } from "@/lib/products/gallery/techdown/productGalleryImages";
+import { giftCardArtwork } from "@/lib/catalog/giftCardArtwork";
+import { campaign } from "./(marketing)/kampanje/julegaver/(oversikt)/_data/campaign";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Check current publication on every crawl; draft products must not remain
@@ -43,11 +44,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     {
       url: absoluteUrl("/"),
-      images: sitemapImages([
-        desktopHeroImage.src, tabletHeroImage.src, mobileHeroImage.src,
-        ...editorialSitemapImages["/"],
-      ]),
+      images: sitemapImages([techDownHero.src, ...editorialSitemapImages["/"]]),
       videos: homeSitemapVideos,
+    },
+    {
+      url: absoluteUrl(campaign.route),
+      images: sitemapImages([
+        techDownHero.src,
+        ...TECHDOWN_PRODUCT_GALLERY_IMAGES.map(image => image.url),
+        ...giftCardArtwork.map(image => image.src),
+      ]),
     },
     { url: absoluteUrl(supportPages.contact.path) },
     { url: absoluteUrl("/forhandlere"), images: sitemapImages(retailers.map((retailer) => retailer.image.src)) },

@@ -8,3 +8,7 @@ export function absoluteUrl(path: string): string {
 export function productPath(handle: string) {
   return `/produkter/${encodeURIComponent(handle)}` as const;
 }
+
+export function productGroupId(path: string) {
+  return `${absoluteUrl(path)}#product-group`;
+}

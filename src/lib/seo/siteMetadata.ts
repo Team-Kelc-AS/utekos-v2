@@ -30,7 +30,7 @@ export function buildWebsiteSocialMetadata(
   title: string,
   description: string,
   url?: string,
-  image: SocialImage = siteSocialImage,
+  image: SocialImage | "file" = siteSocialImage,
 ): Pick<Metadata, "openGraph" | "twitter"> {
   return {
     openGraph: {
@@ -39,14 +39,14 @@ export function buildWebsiteSocialMetadata(
       locale: "nb_NO",
       title,
       description,
-      images: [{ ...image }],
+      ...(image !== "file" && { images: [{ ...image }] }),
       ...(url && { url }),
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [{ url: image.url, alt: image.alt }],
+      ...(image !== "file" && { images: [{ url: image.url, alt: image.alt }] }),
     },
   };
 }
@@ -78,12 +78,18 @@ export function buildRootMetadata(): Metadata {
   };
 }
 
+export const homePage = {
+  title: "Utekos | TechDown™, varmeplagg og gavekort",
+  description: "Finn varmeplagg til hytta, campingturen og terrassen. Se Utekos TechDown™ i tre lengder, utforsk julegaver eller velg et gavekort fra Utekos.",
+  url: siteIdentity.url,
+};
+
 export function buildHomeMetadata(): Metadata {
-  const title = "Utekos | Skreddersy varmen";
+  const { title, description, url } = homePage;
   return {
     title: { absolute: title },
-    description: SITE_DESCRIPTION,
-    alternates: { canonical: siteIdentity.url },
-    ...buildWebsiteSocialMetadata(title, SITE_DESCRIPTION, siteIdentity.url),
+    description,
+    alternates: { canonical: url },
+    ...buildWebsiteSocialMetadata(title, description, url),
   };
 }

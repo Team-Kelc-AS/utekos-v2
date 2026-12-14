@@ -352,6 +352,18 @@ test('size guide dialog reports each opening without counting closing or other d
   assert.deepEqual(sizeGuideCalls.map(call => call[3].open_sequence), [1, 2]);
 });
 
+test('automatic and scripted accordion openings are not product interactions', async t => {
+  const api = await fixture(t);
+  await api.waitFor('view_item');
+  await api.page.evaluate(() => UtekosTrackingHarness.mountProductAccordion());
+  const trigger = api.page.getByRole('button', { name: 'Materialer', exact: true });
+  await trigger.evaluate(button => button.setAttribute('aria-expanded', 'true'));
+  await trigger.evaluate(button => button.setAttribute('aria-expanded', 'false'));
+  await trigger.evaluate(button => button.click());
+  await api.page.waitForTimeout(150);
+  assert.equal(api.events('interact_with_accordion').length, 0);
+});
+
 test('an accordion item without its own id reports a stable title-based accordion_id', async t => {
   const api = await fixture(t);
   await api.waitFor('view_item');

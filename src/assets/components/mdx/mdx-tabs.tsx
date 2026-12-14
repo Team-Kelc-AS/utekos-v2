@@ -19,7 +19,7 @@ export function MdxTabs({
           <TabsTrigger
             key={item.value}
             value={item.value}
-            className="rounded-lg px-4 py-2.5 text-sm font-extrabold text-muted-foreground transition-all data-active:bg-primary data-active:text-primary-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            className="rounded-lg px-4 py-2.5 text-sm font-extrabold text-muted-foreground transition-all data-active:bg-(image:--signature-copper) data-active:text-primary-foreground data-[state=active]:bg-(image:--signature-copper) data-[state=active]:text-primary-foreground"
           >
             {item.label}
           </TabsTrigger>

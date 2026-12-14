@@ -1,5 +1,5 @@
 import "./globals.css";
-import Image from "next/image";
+import Header from "@/components/header/Header";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { googleSansFlex } from "@/lib/fonts";
@@ -22,17 +22,13 @@ export default function GlobalNotFound() {
       <body className="min-h-full bg-[#001a18] text-[#f0eee9]">
         <StapeScripts />
         <Suspense fallback={null}><Tracking /><Telemetry /></Suspense>
-        <header className="mx-auto max-w-5xl px-6 py-8">
-          <a href="/" aria-label="Utekos – til forsiden" className="inline-flex min-h-11 items-center">
-            <Image src="/WordmarkWhite.svg" alt="" width={1280} height={311} className="h-auto w-40" priority />
-          </a>
-        </header>
+        <Header />
         <main className="mx-auto max-w-5xl px-6 py-12 sm:py-20">
           <p className="mb-4 font-medium">404</p>
           <h1 className="text-3xl font-extrabold sm:text-5xl">Denne siden finnes ikke</h1>
           <p className="mt-6 max-w-xl text-lg font-medium">Lenken kan være utdatert eller adressen feil. Du finner alle Utekos-produktene i produktoversikten.</p>
           <nav aria-label="Finn veien videre" className="mt-8 flex flex-wrap gap-4">
-            <a href="/produkter" className="inline-flex min-h-12 items-center rounded-full bg-[#b44701] px-6 py-3 font-medium">Se alle produkter</a>
+            <a href="/produkter" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 py-3 font-medium">Se alle produkter</a>
             <a href="/kontaktskjema" className="inline-flex min-h-12 items-center px-4 py-3 font-medium underline underline-offset-4">Kontakt oss</a>
           </nav>
         </main>

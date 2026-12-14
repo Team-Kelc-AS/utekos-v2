@@ -407,7 +407,7 @@ export function ModelCareSelector() {
             <TabsTrigger
               key={model.id}
               value={model.id}
-              className="rounded-lg px-4 py-2.5 text-sm font-extrabold text-[#f0eee9]/70 transition-all data-[state=active]:bg-[#b44701] data-[state=active]:text-[#f0eee9] data-[state=active]:shadow-sm"
+              className="rounded-lg px-4 py-2.5 text-sm font-extrabold text-[#f0eee9]/70 transition-all data-[state=active]:bg-(image:--signature-copper) data-[state=active]:text-[#f0eee9] data-[state=active]:shadow-sm"
             >
               {model.name}
             </TabsTrigger>

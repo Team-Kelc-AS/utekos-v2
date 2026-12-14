@@ -317,9 +317,9 @@ inspirert av isolerte ytterklær og merkets sirkulære logomerke.
 
 ### Knapper (Buttons)
 
-- **Primary**: Bakgrunn i `##b94700`, tekst i `#f0eee9`, radius
-  10–12px. Ved hover forskyves fargen mykt til `#c85a17`. Skal
-  kun brukes én gang per synsfelt for primær konvertering.
+- Bruk SignatureCopper (`--signature-copper`) som bakgrunn på primærknapper
+  og alle oransje handlingsknapper. Behold gradienten ved hover. Primærknappen
+  har lys tekst (#f0eee9) og radius 10–12px. Bruk én primær konvertering per synsfelt.
 - **Secondary**: Bakgrunn i `#003740` eller transparent med 1px
   kantlinje (`#033b37`), tekst i `#f0eee9`. Subtil heving til
   `#02252a` ved hover.

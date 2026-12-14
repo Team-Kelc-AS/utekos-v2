@@ -45,6 +45,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/fittingroom/:file([a-z]+-[0-9a-f]{12}\\.(?:glb|bin))",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         source: "/kampanje/julegaver",
         headers: [{ key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" }],
       },

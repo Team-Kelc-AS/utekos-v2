@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import styles from "./TechDownModelSection.module.css";
 import {
+  TECHDOWN_DETAILS,
   TECHDOWN_MODEL,
   TECHDOWN_MODES,
   TECHDOWN_VIEWS,
@@ -21,7 +22,6 @@ type Props = {
   thumbs: Record<TechDownModeId, ReactNode>;
 };
 
-const SWAP_MS = 140;
 const TURN_STEP = 45;
 
 const modeById = (id: TechDownModeId) =>
@@ -36,9 +36,6 @@ function nearestView(azimuth: number) {
   }
   return null;
 }
-
-const wait = (ms: number) =>
-  new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
 function Chevron({ direction }: { direction: "left" | "right" }) {
   return (
@@ -68,6 +65,7 @@ export function TechDownExplorer({ posters, thumbs }: Props) {
   const [status, setStatus] = useState<Status>("poster");
   const [mode, setMode] = useState<TechDownModeId>(TECHDOWN_MODES[0].id);
   const [swapping, setSwapping] = useState(false);
+  const [detail, setDetail] = useState(0);
   const [hint, setHint] = useState(true);
   const [active, setActive] = useState<number | null>(
     TECHDOWN_MODEL.camera.azimuth,
@@ -85,34 +83,27 @@ export function TechDownExplorer({ posters, thumbs }: Props) {
     let shown: TechDownModeId | null = null;
 
     const fail = () => {
+      if (controller.signal.aborted) return;
       viewerRef.current?.dispose();
       viewerRef.current = null;
-      if (!controller.signal.aborted) setStatus("failed");
+      setSwapping(false);
+      setStatus("failed");
     };
 
-    // Viser valgt modus i 3D. Kanvaset tones kort ned mens modellen byttes.
     const apply = (id: TechDownModeId) => {
       const viewer = viewerRef.current;
-      if (!viewer || shown === id) return;
+      if (!viewer) return;
+      setSwapping(shown !== id);
+      if (shown === id) return;
       const model = modeById(id);
-      viewer
-        .prepare(model)
-        .then(async () => {
-          if (modeRef.current !== id || viewerRef.current !== viewer) return;
-          const still = window.matchMedia(
-            "(prefers-reduced-motion: reduce)",
-          ).matches;
-          if (!still) {
-            setSwapping(true);
-            await wait(SWAP_MS);
-          }
-          if (viewerRef.current !== viewer) return;
-          viewer.show(model);
-          shown = id;
-          setSwapping(false);
-          if (modeRef.current !== id) apply(modeRef.current);
-        })
-        .catch(fail);
+      viewer.prepare(model).then(() => {
+        if (modeRef.current !== id || viewerRef.current !== viewer) return;
+        viewer.show(model);
+        shown = id;
+        setSwapping(false);
+      }).catch(() => {
+        if (modeRef.current === id && viewerRef.current === viewer) fail();
+      });
     };
     applyRef.current = apply;
 
@@ -121,10 +112,15 @@ export function TechDownExplorer({ posters, thumbs }: Props) {
       started = true;
       setStatus("loading");
       const first = modeRef.current;
-      import("./techdown-model")
-        .then(({ mountTechDownViewer }) =>
+      const model = modeById(first);
+      Promise.all([
+        import("./techdown-model"),
+        fetch(model.url, { signal: controller.signal }),
+      ])
+        .then(([{ mountTechDownViewer }, response]) =>
           mountTechDownViewer(canvas, {
-            model: modeById(first),
+            model,
+            response,
             signal: controller.signal,
             onAzimuth: (azimuth) => setActive(nearestView(azimuth)),
             onInteract: () => setHint(false),
@@ -173,7 +169,7 @@ export function TechDownExplorer({ posters, thumbs }: Props) {
         const connection = (
           navigator as Navigator & { connection?: Connection }
         ).connection;
-        if (connection?.saveData) {
+        if (!started && connection?.saveData) {
           observer.disconnect();
           gate.abort();
           setStatus("manual");
@@ -235,7 +231,7 @@ export function TechDownExplorer({ posters, thumbs }: Props) {
     viewerRef.current?.rotateBy(degrees);
   };
 
-  const ready = status === "ready";
+  const ready = status === "ready" && !swapping;
   const current = modeById(mode);
 
   return (
@@ -265,6 +261,23 @@ export function TechDownExplorer({ posters, thumbs }: Props) {
             className={styles.canvas}
             aria-hidden="true"
           />
+          {ready && (
+            <select
+              className={styles.detail}
+              aria-label="Velg nærbilde"
+              value={detail}
+              onChange={(event) => {
+                const index = event.target.selectedIndex;
+                setHint(false);
+                setDetail(index);
+                viewerRef.current?.focusDetail(TECHDOWN_DETAILS[index]);
+              }}
+            >
+              {TECHDOWN_DETAILS.map(({ label }, index) => (
+                <option key={label} value={index}>{label}</option>
+              ))}
+            </select>
+          )}
           <p className={styles.colour}>
             <span className={styles.swatch} aria-hidden="true" />
             <span className={styles.colourPrefix}>Farge: </span>
@@ -332,7 +345,9 @@ export function TechDownExplorer({ posters, thumbs }: Props) {
           ))}
         </div>
         <p className={styles.status} role="status">
-          {status === "loading"
+          {status === "failed"
+            ? "Viser stillbilder. 3D er utilgjengelig."
+            : status === "loading" || swapping
             ? "Laster 3D-visningen"
             : ready
               ? "3D-visningen er klar"
@@ -354,17 +369,11 @@ export function TechDownExplorer({ posters, thumbs }: Props) {
               />
               <span className={styles.modeCard}>
                 <span className={styles.modeThumb}>{thumbs[item.id]}</span>
-                <span className={styles.modeText}>
-                  <span className={styles.modeLabel}>{item.label}</span>
-                  <span className={styles.modePurpose}>{item.purpose}</span>
-                </span>
+                <span className={styles.modeLabel}>{item.label}</span>
               </span>
             </label>
           ))}
         </div>
-        <p className={styles.modeDetail} aria-live="polite">
-          {current.detail}
-        </p>
       </fieldset>
     </>
   );

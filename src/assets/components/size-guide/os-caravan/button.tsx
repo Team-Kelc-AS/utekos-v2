@@ -19,7 +19,7 @@ const buttonVariants = cva(
         'commerce-secondary':
           'border-commerce-secondary bg-commerce-secondary text-commerce-secondary-foreground hover:bg-commerce-secondary-hover hover:text-commerce-secondary-hover-foreground',
         'default':
-          'hover:bg-primary-hover bg-primary text-primary-foreground',
+          'hover:brightness-110 bg-primary text-primary-foreground',
         'outline':
           'border-input bg-background hover:bg-accent hover:text-accent-foreground',
         'seeProduct':

@@ -37,14 +37,6 @@
   font-weight: 500;
 }
 
-/* Match the footer only while the overview is the visible route. */
-:global(body):has(
-  > main .overview:not([style*="display: none"], [style*="display: none"] *)
-) > :global(header) {
-  background-color: #001211;
-  background-image: var(--background-gradient);
-}
-
 .contentWidth {
   width: min(100% - 3rem, 76rem);
   margin-inline: auto;
@@ -89,7 +81,8 @@
   padding: 0.875rem 1.75rem;
   border: 0;
   border-radius: 999px;
-  background: #b44701;
+  background: var(--signature-copper);
+  text-shadow: var(--signature-copper-shadow);
   color: #f0eee9;
   font: inherit;
   font-size: 1rem;
@@ -162,7 +155,8 @@
   min-height: 44px;
   text-underline-offset: 0.25em;
   padding-inline: 1rem;
-  background: #b44701;
+  background: var(--signature-copper);
+  text-shadow: var(--signature-copper-shadow);
   border-radius: 12px;
 }
 .sectionTitle {
@@ -329,7 +323,8 @@
   padding: 0.75rem 2rem;
   border: 0;
   border-radius: 12px;
-  background: #b44701;
+  background: var(--signature-copper);
+  text-shadow: var(--signature-copper-shadow);
   color: #f0eee9;
   font: inherit;
   font-weight: 800;

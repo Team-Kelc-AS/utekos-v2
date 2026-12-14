@@ -58,6 +58,10 @@
   border-top: 1px solid #f0eee930;
   padding-top: 1.25rem;
 }
+.primary {
+  background: var(--signature-copper);
+  text-shadow: var(--signature-copper-shadow);
+}
 .primary,
 .secondary,
 .trigger {
@@ -65,7 +69,6 @@
   border: 1px solid transparent;
   border-radius: 0.5rem;
   padding: 0.625rem 1.25rem;
-  background: #b44701;
   color: #f0eee9;
   font: inherit;
   font-weight: 500;

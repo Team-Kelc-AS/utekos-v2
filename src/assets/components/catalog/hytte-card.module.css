@@ -91,7 +91,8 @@
   min-height: 44px;
   border-radius: 0.75rem;
   padding: 0.625rem 1rem 0.625rem 2.5rem;
-  background: #b44701;
+  background: var(--signature-copper);
+  text-shadow: var(--signature-copper-shadow);
   color: #f0eee9;
   font-size: 0.875rem;
   font-weight: 500;

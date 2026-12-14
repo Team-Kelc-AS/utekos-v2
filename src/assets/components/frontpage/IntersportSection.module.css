@@ -45,7 +45,7 @@
 .content h2 { font-size: 1.875rem; font-weight: 800; line-height: 1.25; }
 .content p { width: 100%; max-width: 56rem; font-size: 1.25rem; line-height: 1.375; }
 .content strong { font-weight: 600; }
-.directions { display: inline-flex; max-width: 24rem; min-height: 3rem; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.5rem; border-radius: 1.5rem; background: #b44701; color: #f0eee9; padding: 0.75rem 2rem; font-size: 1rem; line-height: 1.25; text-decoration: none; }
+.directions { display: inline-flex; max-width: 24rem; min-height: 3rem; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.5rem; border-radius: 1.5rem; background: var(--signature-copper); text-shadow: var(--signature-copper-shadow); color: #f0eee9; padding: 0.75rem 2rem; font-size: 1rem; line-height: 1.25; text-decoration: none; }
 .directions:hover { box-shadow: 0 0 0 2px #f0eee9; }
 .directions:focus-visible { outline: 2px solid #f0eee9; outline-offset: 4px; }
 .arrow { display: inline-flex; flex-shrink: 0; animation: inviting-arrow 1.85s cubic-bezier(0.45, 0, 0.55, 1) infinite; }

@@ -1,6 +1,6 @@
 // 3D-visningen av TechDown™ for landingssider. Lastes bare med import() fra TechDownExplorer, så three.js
 // og modellene aldri er med i sidens første last. Lyssettingen er den samme som i hele 3D-visningen
-// (utekos-techdown/web/viewer.js): RoomEnvironment, to retningslys, ACES og eksponering 0,65.
+// (utekos-techdown/web/viewer.js): RoomEnvironment, to retningslys, ACES og eksponering 0,48.
 import {
   ACESFilmicToneMapping,
   Box3,
@@ -23,13 +23,14 @@ import {
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { TECHDOWN_MODEL } from "./techdown-model-config";
+import { TECHDOWN_DETAILS, TECHDOWN_MODEL, type TechDownDetail } from "./techdown-model-config";
 
-export type TechDownModel = { url: string; floor: number };
+export type TechDownModel = { url: string; floor: number; hemY?: number };
 
 export type TechDownViewer = {
   readonly azimuth: number;
   setAzimuth(degrees: number): void;
+  focusDetail(detail: TechDownDetail): void;
   rotateBy(degrees: number): void;
   /** Henter og klargjør en modus uten å vise den. Trygt å kalle flere ganger. */
   prepare(model: TechDownModel): Promise<void>;
@@ -42,6 +43,7 @@ export type TechDownViewer = {
 
 type Options = {
   model: TechDownModel;
+  response?: Response;
   signal?: AbortSignal;
   /** Kalles når brukeren eller en knapp har dreid modellen (grader, 0 = forfra). */
   onAzimuth?: (degrees: number) => void;
@@ -101,7 +103,7 @@ export async function mountTechDownViewer(
 ): Promise<TechDownViewer> {
   const { signal, onAzimuth, onInteract, onLost } = options;
   const { camera: view, exposure, floorY } = TECHDOWN_MODEL;
-  const first = await fetch(options.model.url, { signal });
+  const first = options.response ?? await fetch(options.model.url, { signal });
   if (!first.ok)
     throw new Error(`3D-modellen kunne ikke lastes (${first.status})`);
   const firstBytes = await first.arrayBuffer();
@@ -187,12 +189,29 @@ export async function mountTechDownViewer(
     }
 
     let current: Object3D | undefined;
+    let detail: TechDownDetail = TECHDOWN_DETAILS[0];
+    let activeModel = options.model;
+
+    function focusDetail(next: TechDownDetail) {
+      detail = next;
+      // Hetten og midjen følger kroppen når føttene senkes til gulvet.
+      const offset = floorY - activeModel.floor;
+      target.y = next === TECHDOWN_DETAILS[3]
+        ? activeModel.hemY ?? next.y
+        : next.y + (next === TECHDOWN_DETAILS[0] ? 0 : offset);
+      camera.zoom = next.zoom;
+      camera.updateProjectionMatrix();
+      invalidate();
+    }
+
     function show(model: TechDownModel) {
       const next = models.get(model.url);
       if (!next || next === current) return;
       if (current) scene.remove(current);
       scene.add(next);
       current = next;
+      activeModel = model;
+      focusDetail(detail);
       const [x, z] = next.userData.footprint as [number, number];
       shadow!.scale.set(x, z, 1);
       invalidate();
@@ -363,6 +382,7 @@ export async function mountTechDownViewer(
       get azimuth() {
         return normalize(azimuth);
       },
+      focusDetail,
       setAzimuth,
       rotateBy(degrees) {
         // Fra der en pågående dreiing skal ende, så to raske trykk gir to steg.

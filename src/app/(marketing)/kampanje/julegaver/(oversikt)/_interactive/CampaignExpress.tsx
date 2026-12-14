@@ -10,9 +10,16 @@ function quantityIn(cart: Cart | null, variantId: string) {
   return cart?.lines.reduce((quantity, line) => quantity + (line.variantId === variantId ? line.quantity : 0), 0) ?? 0
 }
 
+export default function CampaignExpress(props: { handle: string; variantId: string } | { onSelectSize: () => void }) {
+  if ('onSelectSize' in props) {
+    return <KlarnaProductExpressCheckout scope="select-size" shape="default" onSelectSize={props.onSelectSize} />
+  }
+  return <QuotedExpress {...props} />
+}
+
 // The parent keys this component by size, so a late quote for a previous
 // selection can never become clickable for the next one.
-export default function CampaignExpress({ handle, variantId }: { handle: string; variantId: string }) {
+function QuotedExpress({ handle, variantId }: { handle: string; variantId: string }) {
   const { cart, pending } = useCartState()
   const [added, setAdded] = useState<{ id: string | null; quantity: number }>()
   const [snapshot, setSnapshot] = useState<{ quote: ExpressQuote; cart: Cart | null; useExisting: boolean }>()

@@ -17,6 +17,7 @@ const address = { street_address: 'Testveien 1', postal_code: '5000', city: 'Ber
 
 const sdk = `window.Klarna = { Payments: { Buttons: { init: () => ({ load(options, ready) {
   const button = document.createElement('button');
+  button.style.cssText = 'box-sizing:border-box;width:100%;height:100%';
   button.dataset.shape = options.shape;
   button.textContent = 'Betal med Klarna';
   button.onclick = () => {
@@ -27,9 +28,42 @@ const sdk = `window.Klarna = { Payments: { Buttons: { init: () => ({ load(option
     });
     insideClick = false;
   };
-  document.querySelector(options.container).replaceChildren(button);
+  const host = document.querySelector(options.container);
+  const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
+  root.append(button);
   ready({show_form:true});
 } }) } } }; window.klarnaAsyncCallback();`;
+
+test('one Klarna button per home product after repeated back navigation', { skip: !base, timeout: 90000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 900 }, reducedMotion: 'reduce' });
+    await page.route('**/*', route => {
+      const request = route.request(), url = new URL(request.url());
+      if (url.href === 'https://x.klarnacdn.net/kp/lib/v1/api.js') return route.fulfill({ contentType: 'application/javascript', body: sdk });
+      if (url.origin !== new URL(base).origin || request.method() !== 'GET') return route.fulfill({ status: 204 });
+      if (url.pathname === '/api/klarna/client-config') return route.fulfill({ json: { client_id: 'klarna_live_client_fixture', environment: 'production' } });
+      return route.continue();
+    });
+    await page.goto(base, { waitUntil: 'domcontentloaded' });
+    const cards = page.locator('[data-tracking-list="home-products"] [id^="klarna-express-checkout-"]');
+    for (let visit = 0; visit < 3; visit++) {
+      if (visit) {
+        await page.getByRole('link', { name: 'Se julegaver', exact: true }).click();
+        await page.waitForURL('**/kampanje/julegaver');
+        await page.goBack();
+      }
+      await cards.first().scrollIntoViewIfNeeded();
+      for (let i = 0; i < 4; i++) {
+        const buttons = cards.nth(i).getByRole('button', { name: 'Betal med Klarna' });
+        await buttons.first().waitFor();
+        assert.equal(await buttons.count(), 1);
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
 
 for (const [name, engine, scenario] of [
   ['Chromium', chromium, 'cancel and retry'],
@@ -79,6 +113,12 @@ for (const [name, engine, scenario] of [
         const input = document.querySelector('input[name=variant]');
         return input && Object.keys(input).some(key => key.startsWith('__reactFiber$'));
       });
+      await page.locator('#bestselgere [id^="klarna-express-checkout-"]').scrollIntoViewIfNeeded();
+      await page.getByRole('button', { name: 'Betal med Klarna' }).click();
+      assert.equal(await page.locator('input[name=variant]:focus').count(), 1);
+      assert.equal(await page.locator('input[name=variant]:checked').count(), 0);
+      assert.equal(await page.evaluate(() => window.authorization), undefined);
+      assert.deepEqual([quotes, preparations, orders], [[], [], []]);
       await size.check();
       if (standard) {
         await page.getByRole('button', { name: 'Fortsett til kassen' }).click();

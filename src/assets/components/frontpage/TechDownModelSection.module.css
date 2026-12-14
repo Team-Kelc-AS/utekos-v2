@@ -2,12 +2,10 @@
    UtekosGradient (seksjonens bakgrunn), FrostedChampagne (scenen, overskriften og valgt modus)
    og QuietLuxury (kontrollene på den lyse scenen og fargeprøven for Havdyp). */
 .section {
-  --model-deep: #001a18;
-  --model-card: #012622;
-  --model-line: #033b37;
+  --model-line: #44465b;
   --model-mist: #f0eee9;
-  --model-muted: #96a5a3;
-  --model-focus: #75dbd3;
+  --model-muted: #cbc6bd;
+  --model-focus: #fff3cd;
   --model-ghost: rgb(240 238 233 / 0.12);
   --model-ghost-strong: rgb(240 238 233 / 0.24);
   --champagne: linear-gradient(
@@ -131,20 +129,6 @@
   }
 }
 
-.lead {
-  max-width: 46ch;
-  margin-top: 1.25rem;
-  font-size: 1.125rem;
-  line-height: 1.5;
-}
-
-@media (min-width: 1024px) {
-  .lead {
-    font-size: 1.1875rem;
-  }
-}
-
-/* Modusvelgeren: tre kort med bilde, navn og bruk. Ekte radioknapper, så tastatur og skjermleser virker. */
 .modes {
   grid-area: modes;
   min-width: 0;
@@ -163,8 +147,8 @@
 .modeList {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.625rem;
-  margin-top: 0.75rem;
+  gap: clamp(0.625rem, 2vw, 1rem);
+  margin-top: 0.875rem;
 }
 
 .mode {
@@ -185,101 +169,89 @@
 }
 
 .modeCard {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  align-items: center;
-  height: 100%;
-  padding: 0.75rem 0.5rem 0.875rem;
-  border: 1px solid var(--model-ghost);
-  border-radius: 0.75rem;
-  background: var(--model-card);
-  text-align: center;
-  transition:
-    border-color 160ms ease,
-    background-color 160ms ease;
+  display: grid;
+  justify-items: center;
+  padding: 0.375rem 0 0.75rem;
+  border-radius: 1rem;
+  color: #27293d;
+  background: radial-gradient(ellipse at 50% 60%, #faf9f6, #d7d4cd);
+  transition: box-shadow 160ms ease;
 }
 
 .mode:hover .modeCard {
-  border-color: var(--model-ghost-strong);
+  box-shadow: 0 0 0 2px #aba599;
 }
 
 .mode input:checked + .modeCard {
-  border-color: #e3dfd6;
-  background: linear-gradient(
-    180deg,
-    rgb(240 238 233 / 0.12),
-    rgb(240 238 233 / 0.04)
-  );
-  box-shadow: inset 0 0 0 1px #e3dfd6;
+  background: #f6f3eb;
+  box-shadow: 0 0 0 2px #1f2131, 0 0 0 4px #e3dfd6;
+}
+
+.modeCard::before {
+  content: "";
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 1px solid #777780;
+  border-radius: 50%;
+}
+
+.mode input:checked + .modeCard::before {
+  background: #27293d;
+  border-color: #27293d;
+}
+
+.mode input:checked + .modeCard::after {
+  content: "";
+  position: absolute;
+  right: 0.87rem;
+  top: 0.74rem;
+  width: 0.35rem;
+  height: 0.6rem;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 
 .mode input:focus-visible + .modeCard {
-  outline: 1px solid var(--model-focus);
-  outline-offset: 3px;
+  outline: 2px solid var(--model-focus);
+  outline-offset: 6px;
 }
 
 .modeThumb {
-  position: relative;
-  flex: none;
-  width: 3rem;
-  height: 5rem;
-  overflow: hidden;
-  border-radius: 0.5rem;
-  background: radial-gradient(ellipse 90% 70% at 50% 60%, #f0eee9, #cbc6b8 75%, #aba599);
+  display: block;
+  height: clamp(6.25rem, 27vw, 9rem);
+  width: 100%;
 }
 
 .thumb {
-  position: absolute;
-  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-}
-
-.modeText {
-  display: grid;
-  gap: 0.125rem;
+  object-fit: contain;
 }
 
 .modeLabel {
-  font-size: 1.0625rem;
+  font-size: clamp(0.8125rem, 3.6vw, 1.0625rem);
   font-weight: 700;
   line-height: 1.25;
 }
 
-.modePurpose {
-  color: var(--model-muted);
-  font-size: 0.9375rem;
-  line-height: 1.35;
-}
-
-@media (min-width: 640px) {
-  .modeCard {
-    flex-direction: row;
-    gap: 0.875rem;
-    padding: 0.75rem 0.875rem;
-    text-align: left;
-  }
-
-  .modePurpose {
-    font-size: 1rem;
-  }
-}
-
-/* Plass til tre linjer, så knappene under ikke flytter seg når modusen byttes. */
-.modeDetail {
-  max-width: 52ch;
-  min-height: 4.65em;
-  margin-top: 1rem;
-  font-size: 1.0625rem;
-  line-height: 1.55;
-}
-
-@media (max-width: 639px) {
-  .modeDetail {
-    min-height: 6.2em;
-  }
+.detail {
+  position: absolute;
+  top: 0.625rem;
+  right: 0.625rem;
+  max-width: 47%;
+  padding: 0 0.375rem;
+  height: 2.75rem;
+  border-radius: 2rem;
+  border: 1px solid #ffffff50;
+  background: #27293d;
+  color: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
 }
 
 .actions {
@@ -305,15 +277,16 @@
   min-height: 3.25rem;
   padding: 0 1.5rem;
   border-radius: 0.75rem;
-  background: var(--primary, #b44701);
+  background: var(--signature-copper);
+  text-shadow: var(--signature-copper-shadow);
   color: var(--primary-foreground, #f0eee9);
   font-size: 1.125rem;
   font-weight: 700;
-  transition: background-color 160ms ease;
+  transition: filter 160ms ease;
 }
 
 .primary:hover {
-  background: #c85a17;
+  filter: brightness(1.1);
 }
 
 .ghost {
@@ -515,13 +488,14 @@ p.rating span {
   pointer-events: auto;
 }
 
-.model[data-state="ready"] .posterSlot {
+.model[data-state="ready"]:not([data-swapping]) .posterSlot {
   opacity: 0;
 }
 
 /* Kort uttoning mens en annen modus settes inn. */
 .model[data-state="ready"][data-swapping] .canvas {
   opacity: 0;
+  pointer-events: none;
   transition-duration: 140ms;
 }
 
@@ -550,6 +524,10 @@ p.rating span {
   pointer-events: none;
 }
 
+.colourPrefix {
+  margin-right: 0.25em;
+}
+
 .colour {
   gap: 0;
 }
@@ -563,7 +541,7 @@ p.rating span {
   box-shadow: inset 0 0 0 1px rgb(240 238 233 / 0.5);
 }
 
-/* Øverst til høyre, der scenen er tom: nederst ville de dekket plaggets nederkant. */
+
 .hint,
 .load {
   top: 0.75rem;
@@ -576,6 +554,8 @@ p.rating span {
 }
 
 .hint {
+  top: auto;
+  bottom: 0.75rem;
   pointer-events: none;
   animation: hint-in 320ms ease 400ms both;
 }
@@ -646,7 +626,7 @@ p.rating span {
   padding: 0 1rem;
   border: 1px solid var(--model-ghost);
   border-radius: 9999px;
-  background: #02252a;
+  background: #27293d;
   color: var(--model-mist);
   font: inherit;
   font-size: 1rem;
@@ -708,13 +688,6 @@ p.rating span {
     padding: 0 0.625rem;
   }
 
-  .modePurpose {
-    display: none;
-  }
-
-  .modeLabel {
-    font-size: 1rem;
-  }
 }
 
 @media (max-width: 340px) {

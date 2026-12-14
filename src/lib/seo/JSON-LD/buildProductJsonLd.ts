@@ -9,7 +9,7 @@ import { productGallery } from '@/lib/products/gallery';
 import { productAvailability } from '@/lib/products/availability';
 import { giftCardValueLabel, isGiftCardProduct } from '@/lib/products/giftCard';
 import { productBreadcrumbs } from '@/lib/seo/productBreadcrumbs';
-import { absoluteUrl, productPath } from '@/lib/seo/site';
+import { absoluteUrl, productGroupId, productPath } from '@/lib/seo/site';
 import { SITE_ORGANIZATION_ID } from '@/lib/seo/siteIdentity';
 import { serializeJsonLd } from './serializeJsonLd';
 import { productOfferPolicies } from './productPolicies';
@@ -93,7 +93,7 @@ function offerFor(handle: string, variant: ProductVariant, url: string): OfferNo
 export function buildProductJsonLd(product: ShopifyProduct, reviews: JudgeMeReviews | null): WithContext<Product | ProductGroup> | null {
   if (product.variants.nodes.length === 0) return null;
   const canonical = absoluteUrl(productPath(product.handle));
-  const groupId = `${canonical}#product-group`;
+  const groupId = productGroupId(canonical);
   const definition = definitions.get(product.handle);
   const name = productTitle(product);
   const description = getProductPageDescriptionText(product.handle) || product.description;
