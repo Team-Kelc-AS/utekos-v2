@@ -3,10 +3,12 @@
 import { useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 
+import type { CanonicalCommerceValue } from '@/lib/analytics/canonicalCommerceItem'
 import {
   changeCart,
   useCartState,
 } from '@/lib/cart/client'
+import { emitStorefrontAction } from '@/lib/tracking/browser-events'
 
 import foundation from '../_styles/landing.module.css'
 import styles from '../_styles/techdown.module.css'
@@ -28,6 +30,11 @@ type Props = {
   productPath: string
   sizeGuide: React.ReactNode
   reassurance: React.ReactNode
+  /** Mangler når Shopify ikke svarte da siden ble bygget. */
+  tracking: {
+    previewVariantId: string
+    variants: Record<string, CanonicalCommerceValue>
+  } | undefined
 
   variants: readonly {
     id: string
@@ -42,6 +49,7 @@ export default function TechDownPurchase({
   variants,
   sizeGuide,
   reassurance,
+  tracking,
 }: Props) {
   const { pending } = useCartState()
   const sizes = useRef<HTMLFieldSetElement>(null)
@@ -51,6 +59,27 @@ export default function TechDownPurchase({
   const selected = variants.find(
     variant => variant.id === selectedId
   )
+  // Før størrelsen er valgt, beskrives produktet med varianten produktsiden åpner med.
+  const commerce = tracking?.variants[
+    selected?.id ?? tracking.previewVariantId
+  ]
+
+  function selectSize(id: string) {
+    if (id === selectedId) return
+    setSelectedId(id)
+
+    const item = tracking?.variants[id]?.items[0]
+    if (!item) return
+
+    emitStorefrontAction('utekos:variant-selection-confirmed', {
+      interaction_id: crypto.randomUUID(),
+      product_id: item.product_id,
+      variant_id: item.variant_id,
+      item_id: item.item_id,
+      item_variant: item.item_variant ?? item.variant_id,
+      availability: item.available_for_sale ? 'available' : 'unavailable',
+    })
+  }
 
   function addToCart(
     event: React.FormEvent<HTMLFormElement>
@@ -76,7 +105,10 @@ export default function TechDownPurchase({
   }
 
   return (
-    <div className={styles.purchase}>
+    <div
+      className={styles.purchase}
+      data-tracking-commerce={commerce ? JSON.stringify(commerce) : undefined}
+    >
       <form
         className={styles.purchase}
         action={productPath}
@@ -104,7 +136,7 @@ export default function TechDownPurchase({
                   name="variant"
                   value={variant.id}
                   checked={selectedId === variant.id}
-                  onChange={() => setSelectedId(variant.id)}
+                  onChange={() => selectSize(variant.id)}
                   required
                 />
 
