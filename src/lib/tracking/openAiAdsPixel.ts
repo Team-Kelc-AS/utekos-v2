@@ -2,6 +2,8 @@ import * as z from '@/lib/validation/zodMini'
 import type { CanonicalEventEnvelope } from '@/lib/analytics/canonicalEventEnvelope'
 import { isTrackingOrigin, productionTrackingEnabled } from './environment'
 import { browserHasInternalTrafficCookie } from './internalTrafficCookie'
+import { choiceChange, completeAction, ensurePixelGrant, pixelConfigured, type ProductAction } from './openAiAdsGrant'
+import { hasSizeIntent } from './variant-selection'
 
 const eventNames = {
   page_view: 'page_viewed',
@@ -10,20 +12,20 @@ const eventNames = {
   begin_checkout: 'checkout_started'
 } as const
 
-type EventName = typeof eventNames[keyof typeof eventNames]
+type EventName = typeof eventNames[keyof typeof eventNames] | 'custom' | 'lead_created'
 type Content = { id?: string; group_id?: string; quantity: number; amount?: number; content_type: 'product' }
 type Measurement = {
   id: string
   name: EventName
-  data: { type: 'contents'; amount?: number; currency?: 'NOK'; contents?: Content[] }
+  data: { type: 'contents'; amount?: number; currency?: 'NOK'; contents?: Content[] } | { type: 'custom' | 'customer_action' }
+  action?: ProductAction
 }
 type Pixel = {
   (command: 'consent', allowed: boolean): void
   (command: 'init', options: { pixelId: string }): void
-  (command: 'measure', name: EventName, data: Measurement['data'], options: { event_id: string }): void
+  (command: 'measure', name: EventName, data: Measurement['data'], options: { event_id: string; opt_out: true; custom_event_name?: ProductAction }): void
 }
 type PixelWindow = Window & {
-  Cookiebot?: { hasResponse?: boolean; consent?: { marketing?: boolean; method?: string } }
   oaiq?: Pixel
 }
 
@@ -63,12 +65,31 @@ function nokMinorUnits(value: number) {
 
 type CanonicalPixelInput = CanonicalEventEnvelope & { custom_data?: unknown }
 
+function productAction(event: CanonicalPixelInput): ProductAction | undefined {
+  const data = event.custom_data
+  if (!data || typeof data !== 'object' || !event.page_url || !isTrackingOrigin(event.page_url)) return
+  const path = new URL(event.page_url).pathname
+  const product = path.startsWith('/produkter/')
+  if (event.event_name === 'size_guide_view' && 'guide_id' in data &&
+      ((product && data.guide_id === 'product-size-guide') ||
+       (path === '/handlehjelp/storrelsesguide' && data.guide_id === 'storrelsesguide'))) return 'size_guide_view'
+  if (!product) return
+  if (event.event_name === 'interact_with_accordion' && 'interaction_type' in data &&
+      data.interaction_type === 'open' && 'accordion_id' in data && data.accordion_id !== 'storrelser') return 'interact_with_accordion'
+  if (event.event_name === 'variant_select' && 'interaction_id' in data &&
+      typeof data.interaction_id === 'string' && hasSizeIntent(data.interaction_id)) return 'size_selected'
+}
+
 export function projectOpenAiAdsPixelEvent(event: CanonicalPixelInput): Measurement | undefined {
   const name = event.event_name
   if (name === 'page_view') {
     return { id: event.event_id, name: eventNames[name], data: { type: 'contents' } }
   }
-  if (name !== 'view_item' && name !== 'add_to_cart' && name !== 'begin_checkout') return
+  if (name !== 'view_item' && name !== 'add_to_cart' && name !== 'begin_checkout') {
+    const action = productAction(event)
+    if (action) return { id: event.event_id, name: 'custom', data: { type: 'custom' }, action }
+    return
+  }
   const parsed = commerceSchema.safeParse(event.custom_data)
   if (!parsed.success) return
   const commerce = parsed.data
@@ -94,9 +115,9 @@ export function projectOpenAiAdsPixelEvent(event: CanonicalPixelInput): Measurem
   }
 }
 
-const CMP_EVENTS = ['CookiebotOnConsentReady', 'CookiebotOnAccept', 'CookiebotOnDecline']
+const CMP_EVENTS = [choiceChange, 'pageshow', 'focus', 'visibilitychange']
 const PUBLIC_PATH = /^(?:\/$|\/(?:produkter|kampanje|uteguiden|kategori|handlekurv|handlehjelp)(?:\/|$))/
-const PRIVATE_PATH = /(?:^|\/)(?:identity|account|konto|kunde|ordre|order|checkout)(?:\/|$)/i
+const PRIVATE_PATH = /(?:^|\/)(?:identity|account|konto|kunde|ordre|order|checkout|preferanser)(?:\/|$)/i
 const MAX_PENDING_EVENTS = 32
 const MAX_TRACKED_EVENTS = 512
 const pending = new Map<string, Measurement>()
@@ -104,16 +125,16 @@ const sent = new Set<string>()
 let ownedPixel: Pixel | undefined
 let initialized = false
 let consentEnabled = false
-let grantedSince = Infinity
 let loading = false
 let listening = false
+let activeGrant: string | undefined
+let expiryTimer: number | undefined
 
 function allowed(window: PixelWindow) {
   return productionTrackingEnabled() && isTrackingOrigin(window.location.href) &&
     !browserHasInternalTrafficCookie(window.document.cookie) &&
     !/\b(?:OAI-SearchBot|GPTBot|ChatGPT-User)\b/i.test(window.navigator.userAgent) &&
-    window.Cookiebot?.hasResponse === true && window.Cookiebot.consent?.method === 'explicit' &&
-    window.Cookiebot.consent.marketing === true
+    isPublicPath(window)
 }
 
 function isPublicPath(window: PixelWindow) {
@@ -121,10 +142,17 @@ function isPublicPath(window: PixelWindow) {
 }
 
 function refreshConsent(window: PixelWindow) {
-  const current = allowed(window)
-  if (current && grantedSince === Infinity) grantedSince = Date.now()
-  if (!current) grantedSince = Infinity
-  if (!current || !isPublicPath(window)) pending.clear()
+  const grant = allowed(window) ? ensurePixelGrant() : undefined
+  const current = !!grant
+  if (activeGrant !== grant?.leadId) {
+    pending.clear()
+    activeGrant = grant?.leadId
+    window.clearTimeout(expiryTimer)
+  }
+  if (grant) {
+    window.clearTimeout(expiryTimer)
+    expiryTimer = window.setTimeout(() => refreshConsent(window), Math.min(2147483647, grant.expires - Date.now()))
+  }
   if (ownedPixel && initialized && consentEnabled !== current) {
     ownedPixel('consent', current)
     consentEnabled = current
@@ -136,15 +164,19 @@ function flush(window: PixelWindow, pixelId: string) {
   const pixel = ownedPixel
   if (!pixel || !refreshConsent(window) || !isPublicPath(window)) return
   if (!initialized) {
-    pixel('init', { pixelId })
     pixel('consent', true)
+    pixel('init', { pixelId })
     initialized = true
     consentEnabled = true
   }
   for (const [key, event] of pending) {
     pending.delete(key)
-    pixel('measure', event.name, event.data, { event_id: event.id })
+    pixel('measure', event.name, event.data, {
+      event_id: event.id, opt_out: true, ...(event.action ? { custom_event_name: event.action } : {})
+    })
     sent.add(key)
+    const lead = event.action && completeAction(event.action)
+    if (lead) pixel('measure', 'lead_created', { type: 'customer_action' }, { event_id: lead, opt_out: true })
     if (sent.size > MAX_TRACKED_EVENTS) {
       const oldest = sent.values().next().value
       if (oldest) sent.delete(oldest)
@@ -152,32 +184,28 @@ function flush(window: PixelWindow, pixelId: string) {
   }
 }
 
-function enabled() {
-  return process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ENABLED === 'true' &&
-    process.env.NEXT_PUBLIC_OPENAI_ADS_AUTOMATIC_MATCHING_DISABLED === 'true'
-}
-
 export function syncOpenAiAdsPixelConsent() {
-  if (!enabled() || typeof window === 'undefined' || !productionTrackingEnabled()) return
+  if (!pixelConfigured || typeof window === 'undefined' || !productionTrackingEnabled()) return
   const browser: PixelWindow = window
   if (!listening) {
     for (const eventName of CMP_EVENTS) {
-      browser.addEventListener(eventName, () => refreshConsent(browser))
+      browser.addEventListener(eventName, syncOpenAiAdsPixelConsent)
     }
     listening = true
   }
-  refreshConsent(browser)
+  const pixelId = process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID?.trim()
+  if (pixelId && refreshConsent(browser)) loadPixel(browser, pixelId)
 }
 
 export function measureOpenAiAdsEvent(event: CanonicalPixelInput) {
-  if (!enabled() || typeof window === 'undefined' ||
+  if (!pixelConfigured || typeof window === 'undefined' ||
       event.environment !== 'production' || event.source !== 'web' ||
       event.consent.marketing !== 'granted') return
   const pixelId = process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID?.trim()
   const browser: PixelWindow = window
   const occurredAt = Date.parse(event.event_time)
   if (!pixelId || !refreshConsent(browser) || !isPublicPath(browser) ||
-      !Number.isFinite(occurredAt) || occurredAt < grantedSince) return
+      !Number.isFinite(occurredAt)) return
   const measurement = projectOpenAiAdsPixelEvent(event)
   if (!measurement) return
   const key = `${measurement.name}:${measurement.id}`
@@ -185,6 +213,11 @@ export function measureOpenAiAdsEvent(event: CanonicalPixelInput) {
   // Another integration owns this SDK when it is already present.
   if (browser.oaiq && !ownedPixel && !loading) return
   pending.set(key, measurement)
+  loadPixel(browser, pixelId)
+}
+
+function loadPixel(browser: PixelWindow, pixelId: string) {
+  if (browser.oaiq && !ownedPixel && !loading) return
   if (ownedPixel) {
     flush(browser, pixelId)
     return
@@ -201,7 +234,6 @@ export function measureOpenAiAdsEvent(event: CanonicalPixelInput) {
   const sdk = browser.document.createElement('script')
   sdk.async = true
   sdk.src = 'https://bzrcdn.openai.com/sdk/oaiq.min.js'
-  bootstrap('consent', false)
   browser.oaiq = bootstrap
   sdk.onload = () => {
     loading = false
@@ -211,6 +243,10 @@ export function measureOpenAiAdsEvent(event: CanonicalPixelInput) {
       return
     }
     ownedPixel = browser.oaiq
+    if (!refreshConsent(browser)) {
+      ownedPixel('consent', false)
+      return
+    }
     flush(browser, pixelId)
   }
   sdk.onerror = () => {

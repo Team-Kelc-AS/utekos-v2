@@ -1,9 +1,11 @@
 'use client';
 import { syncOpenAiAdsPixelConsent } from './openAiAdsPixel';
+import { captureOpenAiAdsReference } from './openAiAdsReference';
 import { useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useReportWebVitals } from 'next/web-vitals';
 import { attachCommerceTracking, browserTrackingEnabled, createBrowserEvent, reportNavigation } from './runtime';
+import { previewTrackingEnabled } from './environment';
 import { observeTrackedPage } from './dom-observers';
 import { canonicalWebVitalSchema, buildWebVitalCustomData, buildWebVitalDataLayerEvent } from '@/lib/analytics/webVitalEvent';
 import { webVitalMetricNameSchema } from '@/lib/analytics/webVitalMetricName';
@@ -12,6 +14,9 @@ import { enrichCanonicalBrowserJourneyContext } from '@/lib/analytics/internalJo
 import { deliverCanonicalEvent } from './delivery';
 import { summarizeVitalEntries, vitalDocumentPath } from './web-vital-diagnostics';
 import { primeCustomerMatching } from '@/lib/analytics/customerMatching';
+import { syncShopifyTrackingConsent } from './shopifyConsentSync';
+import { applyMetaClickHandoff } from './metaClickHandoff';
+import { searchWithoutMetaClickHandoff } from '@/lib/analytics/metaClickHandoff';
 
 const metricVersions = new Set<string>();
 const reportVital: Parameters<typeof useReportWebVitals>[0] = metric => {
@@ -37,11 +42,14 @@ const reportVital: Parameters<typeof useReportWebVitals>[0] = metric => {
 };
 export default function TrackingRuntime() {
   const pathname = usePathname();
-  const search = useSearchParams().toString();
+  // The in-app click handoff key is not a navigation (see metaClickHandoff).
+  const search = searchWithoutMetaClickHandoff(useSearchParams().toString());
   useReportWebVitals(reportVital);
   useEffect(() => {
     if (!browserTrackingEnabled()) return;
     syncOpenAiAdsPixelConsent();
+    // Preview QA never registers consent in the live shop or its shared root-domain cookie.
+    if (!previewTrackingEnabled()) void syncShopifyTrackingConsent();
     primeCustomerMatching();
     reportNavigation();
     const stopCommerce = attachCommerceTracking();
@@ -51,6 +59,8 @@ export default function TrackingRuntime() {
     if (!browserTrackingEnabled()) return;
     reportNavigation();
     syncOpenAiAdsPixelConsent();
+    captureOpenAiAdsReference();
+    applyMetaClickHandoff();
     return observeTrackedPage();
   }, [pathname, search]);
   return null;

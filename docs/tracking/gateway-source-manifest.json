@@ -39,7 +39,9 @@
       "source": "src/components/analytics/googleTagManagerBootstrap.ts",
       "target": "src/lib/tracking/googleTagManagerBootstrap.ts",
       "sourceSha256": "42a55c4f9bd03217e08abc8c1066f090512289aa0229fd4cc9e9ff45d5ebd010",
-      "adapted": false
+      "adapted": false,
+      "reviewedTargetSha256": "155cf2d1234c900a69380afaa6d36835bfa4bbdf337e439ee5f3927ba0af1db7",
+      "reason": "Reviewed 2026-12-13. Commit 91c8b67 strips the internal utk_fbclid handoff from GTM page_location."
     },
     {
       "source": "src/components/analytics/stapeCustomLoader.ts",
@@ -73,8 +75,8 @@
       "target": "src/lib/analytics/canonicalEventEnvelope.ts",
       "sourceSha256": "39b735b0f1a7e7f84c437ab9094bd28e82d3f79651e6acfa70b3e02dadfe347b",
       "adapted": false,
-      "reviewedTargetSha256": "ea92fcc61e78c3a58039fd6da8d5623979a4153010a9db8bd00739131a0501a5",
-      "reason": " Reviewed 2026-11-01: optional consented Klarna hashes, including provider-specific email/phone and optional ge/db. Missing values remain absent."
+      "reviewedTargetSha256": "1240d3d3c7003c952a56b7425c6f23997ccb01799e37bd7f831bd0c0b78a8294",
+      "reason": "Reviewed 2026-12-13. Keeps optional consented Klarna hashes and adds the validated first-party browser_external_id alongside a matched external_id in 15e5218."
     },
     {
       "source": "src/lib/analytics/canonicalSignalContract.ts",

@@ -16,6 +16,7 @@ import { readBrowserMetaAudience } from './browserMetaAudience'
 import type { MetaAudience } from './metaAudience'
 import { withoutOpenAiAdsReference } from './withoutOpenAiAdsReference'
 import { withoutTrackingQuery } from './withoutTrackingQuery'
+import { withoutMetaClickHandoff } from './metaClickHandoff'
 import type {
   ConsentSnapshot,
   TrackingEnvironment
@@ -53,7 +54,7 @@ export function readBrowserReporterContext(
   { includeViewport = true }: BrowserReporterContextOptions = {}
 ): BrowserReporterContext | null {
   if (!hasBrowserCollectionConsent()) return null
-  pageUrl = withoutOpenAiAdsReference(pageUrl ?? window.location.href)
+  pageUrl = withoutOpenAiAdsReference(withoutMetaClickHandoff(pageUrl ?? window.location.href))
   const consent = getConsentSnapshot()
   const metaAudience = readBrowserMetaAudience(consent)
   const browserId = extractBrowserIds(document.cookie, consent, pageUrl)

@@ -25,6 +25,7 @@ async function buildHarness(environment) {
       export {emitStorefrontAction} from './src/lib/tracking/browser-events';
       export {createCanonicalGenerateLead,buildGenerateLeadDataLayerEvent} from './src/lib/analytics/generateLeadEvent';
       export {recordVariantIntent} from './src/lib/tracking/variant-selection';
+      export {applyMetaClickHandoff} from './src/lib/tracking/metaClickHandoff';
       import {createElement,useEffect} from 'react';
       import {createRoot,hydrateRoot} from 'react-dom/client';
       import {Accordion,AccordionItem,AccordionTrigger,AccordionContent} from './src/assets/components/ui/Accordion';
@@ -169,6 +170,19 @@ function content(url, { longJourney = false } = {}) {
         <button id="dealer-submit" type="submit" data-tracking-cta="${isPdf ? 'dealer_pdf_submit' : 'dealer_web_submit'}"><span>Send henvendelsen</span></button>
         <button id="dealer-disabled" type="button" data-tracking-cta="dealer_disabled" disabled>Venter</button>
       </form></main>`;
+  }
+  if (parsed.pathname === '/kampanje/julegaver') {
+    // Same attributes as the static Christmas campaign: a purchase module and a gift card, each in its own list.
+    return `<main data-tracking-route="${parsed.pathname}"><h1>Julegaver</h1>
+      <section id="bestselgere" data-tracking-list="julegaver-techdown" data-tracking-list-name="Julegaver – Utekos TechDown™">
+        <div id="purchase" data-tracking-commerce="${attr(commerce())}" style="height:300px;width:300px">
+          <div data-tracking-size-guide><button id="campaign-size-guide" type="button" aria-haspopup="dialog" aria-expanded="false">Størrelsesguide</button></div>
+        </div>
+      </section>
+      <div data-tracking-size-guide><button id="loose-size-guide" type="button" aria-haspopup="dialog" aria-expanded="false">Guide uten produkt</button></div>
+      <section id="gavekort" data-tracking-list="julegaver-gavekort" data-tracking-list-name="Julegaver – gavekort" style="margin-top:1500px">
+        <div id="gift-card" data-tracking-commerce="${attr(commerce('9'))}" style="height:200px;width:300px"><a id="gift-card-link" href="/produkter/gavekort" onclick="event.preventDefault()">Kjøp gavekort</a></div>
+      </section></main>`;
   }
   if (parsed.pathname.startsWith('/produkter/test-product')) {
     const id = parsed.searchParams.get('variant') || '1';
@@ -344,6 +358,23 @@ test('size guide dialog reports each opening without counting closing or other d
   assert.equal(api.events('size_guide_view').length, 2);
   assert.deepEqual(api.events('size_guide_view').map(event => event.custom_data.open_sequence), [1, 2]);
   assert.equal(api.events('interact_with_accordion').length, 0);
+  const sizeGuideCalls = await api.page.evaluate(() => window.__pixelCalls.filter(call => call[2] === 'SizeGuideView'));
+  assert.deepEqual(sizeGuideCalls.map(call => call[0]), ['trackSingleCustom', 'trackSingleCustom']);
+  assert.deepEqual(sizeGuideCalls.map(call => call[4].eventID), api.events('size_guide_view').map(event => event.event_id));
+  assert.equal(sizeGuideCalls[0][3].guide_id, api.events('size_guide_view')[0].custom_data.guide_id);
+  assert.deepEqual(sizeGuideCalls.map(call => call[3].open_sequence), [1, 2]);
+});
+
+test('automatic and scripted accordion openings are not product interactions', async t => {
+  const api = await fixture(t);
+  await api.waitFor('view_item');
+  await api.page.evaluate(() => UtekosTrackingHarness.mountProductAccordion());
+  const trigger = api.page.getByRole('button', { name: 'Materialer', exact: true });
+  await trigger.evaluate(button => button.setAttribute('aria-expanded', 'true'));
+  await trigger.evaluate(button => button.setAttribute('aria-expanded', 'false'));
+  await trigger.evaluate(button => button.click());
+  await api.page.waitForTimeout(150);
+  assert.equal(api.events('interact_with_accordion').length, 0);
 });
 
 test('an accordion item without its own id reports a stable title-based accordion_id', async t => {
@@ -410,6 +441,35 @@ test('Pixel browser signal and collector retain identical canonical identity wit
   assert.equal(browserEvent.event_time, pages[0].event_time);
   assert.equal(pages[0].consent.source, 'operator_policy');
   assert.equal(pages[0].browser_id.ga_client_id, '123.456');
+});
+
+const facebookInAppUserAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/24A446 [FBAN/FBIOS;FBAV/503.0.0.56.104;FBDV/iPhone14,8;FBMD/iPhone;FBSN/iOS;IABMV/1]';
+
+test('in-app browser keeps the click in the URL for another browser without a second PageView', async t => {
+  const created = Date.now() - 60_000;
+  const fbc = `fb.1.${created}.HandoffClick_aem_x.AQQCAQMC`;
+  const fbp = `fb.1.${created}.HandoffBrowser`;
+  const api = await fixture(t, undefined, { metaCookie: fbc, metaFbpCookie: fbp, userAgent: facebookInAppUserAgent });
+  await api.waitFor('page_view');
+  await api.page.evaluate(() => UtekosTrackingHarness.applyMetaClickHandoff());
+  assert.equal(await api.page.evaluate(() => new URL(location.href).searchParams.get('utk_fbclid')), 'HandoffClick_aem_x');
+  await api.page.evaluate(() => UtekosTrackingHarness.reportNavigation());
+  await api.page.waitForTimeout(150);
+  assert.equal(api.events('page_view').length, 1, 'the handoff key is not a navigation');
+  for (const event of api.events('page_view')) assert.doesNotMatch(event.page_url, /utk_fbclid/);
+});
+
+test('no handoff outside the in-app browser or for a click older than 24 hours', async t => {
+  const fresh = await fixture(t, undefined, { metaCookie: `fb.1.${Date.now() - 60_000}.FreshClick.AQQCAQMC` });
+  await fresh.waitFor('page_view');
+  await fresh.page.evaluate(() => UtekosTrackingHarness.applyMetaClickHandoff());
+  assert.doesNotMatch(await fresh.page.evaluate(() => location.href), /utk_fbclid/);
+  const old = await fixture(t, undefined, {
+    metaCookie: `fb.1.${Date.now() - 25 * 60 * 60 * 1000}.OldClick.AQQCAQMC`, userAgent: facebookInAppUserAgent,
+  });
+  await old.waitFor('page_view');
+  await old.page.evaluate(() => UtekosTrackingHarness.applyMetaClickHandoff());
+  assert.doesNotMatch(await old.page.evaluate(() => location.href), /utk_fbclid/);
 });
 
 test('Pixel waits for SDK config before sending the original click', async t => {
@@ -1666,6 +1726,62 @@ test(`Meta pending first PageView survives actual document navigation once (webk
 });
 }
 
+test('the Christmas campaign reports its purchase module, size choice, size guide and gift card without a product page', async t => {
+  const api = await fixture(t, 'https://utekos.no/kampanje/julegaver?utm_source=fixture');
+  await api.waitFor('page_view');
+  await api.waitFor('view_item_list');
+  const shown = api.events('view_item_list');
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].custom_data.item_list_id, 'julegaver-techdown');
+  assert.equal(shown[0].custom_data.total_item_count, 1);
+  assert.deepEqual(shown[0].custom_data.items.map(item => item.variant_id), [commerce().items[0].variant_id]);
+
+  await api.page.evaluate(() => {
+    for (const id of ['campaign-size-guide', 'loose-size-guide']) {
+      document.getElementById(id).onclick = event => event.currentTarget.setAttribute('aria-expanded', 'true');
+    }
+  });
+  // A guide outside the purchase module names no product and is not a product interaction.
+  await api.page.locator('#loose-size-guide').click();
+  await api.page.waitForTimeout(100);
+  assert.equal(api.events('size_guide_view').length, 0);
+  await api.page.locator('#campaign-size-guide').click();
+  await api.waitFor('size_guide_view');
+  assert.equal(api.events('size_guide_view').length, 1);
+  assert.deepEqual(api.events('size_guide_view')[0].custom_data, { guide_id: 'product-size-guide', open_sequence: 1 });
+
+  // What TechDownPurchase does when the customer picks a size.
+  const chosen = commerce('2');
+  await api.page.evaluate(value => {
+    const item = value.items[0];
+    document.getElementById('purchase').setAttribute('data-tracking-commerce', JSON.stringify(value));
+    UtekosTrackingHarness.emitStorefrontAction('utekos:variant-selection-confirmed', {
+      interaction_id: crypto.randomUUID(), product_id: item.product_id, variant_id: item.variant_id,
+      item_id: item.item_id, item_variant: item.item_variant, availability: 'available',
+    });
+  }, chosen);
+  await api.waitFor('variant_select');
+  await api.waitFor('view_item_list', 2);
+  assert.equal(api.events('variant_select').length, 1);
+  assert.equal(api.events('variant_select')[0].custom_data.variant_id, chosen.items[0].variant_id);
+  assert.equal(new URL(api.events('variant_select')[0].page_url).pathname, '/kampanje/julegaver');
+  assert.deepEqual(api.events('view_item_list')[1].custom_data.items.map(item => item.variant_id), [chosen.items[0].variant_id]);
+
+  await api.page.locator('#gift-card').scrollIntoViewIfNeeded();
+  await api.waitFor('view_item_list', 3);
+  assert.equal(api.events('view_item_list')[2].custom_data.item_list_id, 'julegaver-gavekort');
+  await api.page.locator('#gift-card-link').click();
+  await api.waitFor('select_item');
+  assert.equal(api.events('select_item')[0].custom_data.item_list_id, 'julegaver-gavekort');
+  assert.equal(new URL(api.events('select_item')[0].custom_data.destination_url).pathname, '/produkter/gavekort');
+
+  // The campaign is not a product page: no product view is claimed for it.
+  assert.equal(api.events('view_item').length, 0);
+  const pixelNames = await api.page.evaluate(() => window.__pixelCalls.map(call => call[2]));
+  for (const name of ['ViewItemList', 'SizeGuideView', 'VariantSelect', 'SelectItem']) assert.ok(pixelNames.includes(name), name);
+  assert.ok(!pixelNames.includes('ViewContent'));
+});
+
 test('delayed RSC variant commits only the selected merchandise after navigation', async t => {
   const api = await fixture(t);
   await api.waitFor('view_item');
@@ -1687,6 +1803,37 @@ test('delayed RSC variant commits only the selected merchandise after navigation
   assert.equal(api.events('variant_select').length, 1);
   assert.equal(api.events('variant_select')[0].custom_data.variant_id, 'gid://shopify/ProductVariant/2');
   assert.equal(api.events('view_item')[1].custom_data.items[0].variant_id, 'gid://shopify/ProductVariant/2');
+  const variantCalls = await api.page.evaluate(() => window.__pixelCalls.filter(call => call[2] === 'VariantSelect'));
+  assert.equal(variantCalls.length, 1);
+  assert.equal(variantCalls[0][0], 'trackSingleCustom');
+  assert.equal(variantCalls[0][4].eventID, api.events('variant_select')[0].event_id);
+  assert.deepEqual(variantCalls[0][3].content_ids, ['2']);
+  assert.equal(variantCalls[0][3].content_type, 'product');
+  assert.equal(variantCalls[0][3].item_variant, api.events('variant_select')[0].custom_data.item_variant);
+});
+
+test('video milestones reach Meta Pixel as VideoProgress with the collector event ID', async t => {
+  const api = await fixture(t);
+  await api.waitFor('page_view');
+  await api.page.evaluate(() => {
+    const video = document.createElement('video');
+    video.setAttribute('data-tracking-video', 'fixture-video');
+    video.setAttribute('aria-label', 'Fixture video');
+    Object.defineProperty(video, 'duration', { value: 20 });
+    Object.defineProperty(video, 'currentTime', { value: 5.2, writable: true });
+    document.body.append(video);
+    video.dispatchEvent(new Event('timeupdate', { bubbles: true }));
+  });
+  await api.waitFor('video_progress', 2);
+  const events = api.events('video_progress');
+  assert.deepEqual(events.map(event => event.custom_data.milestone), [10, 25]);
+  const calls = await api.page.evaluate(() => window.__pixelCalls.filter(call => call[2] === 'VideoProgress'));
+  assert.deepEqual(calls.map(call => call[0]), ['trackSingleCustom', 'trackSingleCustom']);
+  assert.deepEqual(calls.map(call => call[4].eventID), events.map(event => event.event_id));
+  assert.deepEqual(calls.map(call => call[3].milestone), [10, 25]);
+  assert.equal(calls[0][3].video_id, 'fixture-video');
+  assert.equal(calls[0][3].video_title, 'Fixture video');
+  assert.equal(calls[0][3].video_duration, 20);
 });
 
 test('replayed confirmed cart action emits once, while genuine navigation back and reload get new page IDs', async t => {
