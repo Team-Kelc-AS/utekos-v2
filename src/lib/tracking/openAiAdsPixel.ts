@@ -2,7 +2,7 @@ import * as z from '@/lib/validation/zodMini'
 import type { CanonicalEventEnvelope } from '@/lib/analytics/canonicalEventEnvelope'
 import { isTrackingOrigin, productionTrackingEnabled } from './environment'
 import { browserHasInternalTrafficCookie } from './internalTrafficCookie'
-import { choiceChange, completeAction, pixelConfigured, pixelGrant, type ProductAction } from './openAiAdsGrant'
+import { choiceChange, completeAction, ensurePixelGrant, pixelConfigured, type ProductAction } from './openAiAdsGrant'
 import { hasSizeIntent } from './variant-selection'
 
 const eventNames = {
@@ -125,7 +125,6 @@ const sent = new Set<string>()
 let ownedPixel: Pixel | undefined
 let initialized = false
 let consentEnabled = false
-let grantedSince = Infinity
 let loading = false
 let listening = false
 let activeGrant: string | undefined
@@ -143,12 +142,11 @@ function isPublicPath(window: PixelWindow) {
 }
 
 function refreshConsent(window: PixelWindow) {
-  const grant = allowed(window) ? pixelGrant() : undefined
+  const grant = allowed(window) ? ensurePixelGrant() : undefined
   const current = !!grant
   if (activeGrant !== grant?.leadId) {
     pending.clear()
     activeGrant = grant?.leadId
-    grantedSince = current ? Date.now() : Infinity
     window.clearTimeout(expiryTimer)
   }
   if (grant) {
@@ -207,7 +205,7 @@ export function measureOpenAiAdsEvent(event: CanonicalPixelInput) {
   const browser: PixelWindow = window
   const occurredAt = Date.parse(event.event_time)
   if (!pixelId || !refreshConsent(browser) || !isPublicPath(browser) ||
-      !Number.isFinite(occurredAt) || occurredAt < grantedSince) return
+      !Number.isFinite(occurredAt)) return
   const measurement = projectOpenAiAdsPixelEvent(event)
   if (!measurement) return
   const key = `${measurement.name}:${measurement.id}`

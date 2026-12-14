@@ -14,21 +14,19 @@ const sdkFixture = `
   for (const args of queue) window.oaiq(...args);
 `
 
-async function bundle(environment = 'production', choiceEnabled = true, pixelEnabled = true) {
+async function bundle(environment = 'production', pixelEnabled = true) {
   const result = await build({
     stdin: {
       contents: `
         export { measureOpenAiAdsEvent, syncOpenAiAdsPixelConsent } from './src/lib/tracking/openAiAdsPixel';
         export { withoutOpenAiAdsReference } from './src/lib/analytics/withoutOpenAiAdsReference';
         export { recordVariantIntent, getVariantIntent, recoverSizeIntent } from './src/lib/tracking/variant-selection';
-        export { withdrawPixel } from './src/lib/tracking/openAiAdsGrant';
       `,
       resolveDir: root
     },
     bundle: true, write: false, platform: 'browser', format: 'iife', globalName: 'uut',
     define: {
       'process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ENABLED': JSON.stringify(String(pixelEnabled)),
-      'process.env.NEXT_PUBLIC_OPENAI_ADS_CHOICE_ENABLED': JSON.stringify(String(choiceEnabled)),
       'process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID': '"synthetic-pixel"',
       'process.env.NEXT_PUBLIC_OPENAI_ADS_CATALOG_VARIANT_IDS': '"10"',
       'process.env.NEXT_PUBLIC_TRACKING_ENABLED': '"true"',
@@ -40,13 +38,13 @@ async function bundle(environment = 'production', choiceEnabled = true, pixelEna
   return result.outputFiles[0].text
 }
 
-async function fixture(t, browser, built, { sdkResponse, ...context } = {}) {
+async function fixture(t, browser, built, { sdkResponse, start = landing, ...context } = {}) {
   const page = await browser.newPage(context)
   t.after(() => page.close())
   let fetches = 0
   await page.route('**/*', route => {
     const url = route.request().url()
-    if (url === landing || url === landing + '&storrelse=liten') {
+    if (url.startsWith('https://utekos.no/produkter/synthetic')) {
       return route.fulfill({
         contentType: 'text/html',
         headers: { 'content-security-policy': "default-src 'self'; script-src 'self' https://bzrcdn.openai.com; connect-src 'self' https://bzr.openai.com https://bzrcdn.openai.com; img-src 'self' https://bzr.openai.com" },
@@ -62,7 +60,7 @@ async function fixture(t, browser, built, { sdkResponse, ...context } = {}) {
     }
     return route.abort()
   })
-  await page.goto(landing)
+  await page.goto(start)
   await page.evaluate(() => {
     window.calls = []
     window.makeEvent = (event_name = 'page_view', extra = {}) => ({
@@ -71,10 +69,9 @@ async function fixture(t, browser, built, { sdkResponse, ...context } = {}) {
       consent: { source: 'operator_policy', marketing: 'granted', analytics: 'granted', preferences: 'granted' },
       ...extra
     })
-    window.cmp = (marketing, method = 'explicit') => {
-      document.cookie = '__Host-utekos_oa_choice=' + (marketing ? 'yes' : 'no') + '; Path=/; Secure'
-      if (!marketing) return uut.withdrawPixel()
-      if (method === 'explicit') document.cookie = '__Host-utekos_oa_pixel=' + Date.now() + '.' + crypto.randomUUID() + '; Path=/; Secure'
+    // Internal traffic is the remaining browser-side exclusion; no ad-specific choice exists.
+    window.internal = on => {
+      document.cookie = 'utekos_internal=' + (on ? '1; Path=/' : '; Max-Age=0; Path=/')
       dispatchEvent(new Event('utekos:openai-choice'))
     }
     uut.syncOpenAiAdsPixelConsent()
@@ -83,25 +80,24 @@ async function fixture(t, browser, built, { sdkResponse, ...context } = {}) {
 }
 
 for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]]) {
-  test(`${name} respects consent, canonical identity, commerce mapping and navigation`, async t => {
+  test(`${name} measures every authorized visit with canonical identity, commerce mapping and navigation`, async t => {
     const browser = await type.launch()
     t.after(() => browser.close())
     const { page, fetches } = await fixture(t, browser, await bundle(), {
-      viewport: { width: 390, height: 844 }
+      viewport: { width: 390, height: 844 }, start: 'https://utekos.no/produkter/synthetic'
     })
     const ids = await page.evaluate(async () => {
-      const beforeConsent = makeEvent('page_view', { event_time: '2026-01-01T00:00:00.000Z' })
-      uut.measureOpenAiAdsEvent(beforeConsent)
-      cmp(true, 'implied')
-      uut.measureOpenAiAdsEvent(makeEvent())
-      cmp(true)
-      uut.measureOpenAiAdsEvent(beforeConsent)
+      const denied = makeEvent('page_view', {
+        consent: { source: 'operator_policy', marketing: 'denied', analytics: 'granted', preferences: 'granted' }
+      })
+      uut.measureOpenAiAdsEvent(denied)
       const pageView = makeEvent()
       uut.measureOpenAiAdsEvent(pageView)
       uut.measureOpenAiAdsEvent(pageView)
-      return { before: beforeConsent.event_id, page: pageView.event_id }
+      return { denied: denied.event_id, page: pageView.event_id }
     })
     await page.waitForFunction(() => calls.some(call => call[0] === 'measure'))
+    assert.match(await page.evaluate(() => document.cookie), /__Host-utekos_oa_browser=\d{13}\.[\da-f-]{36}/)
     const [click, view, cart, checkout] = await page.evaluate(() => {
       const click = uut.withoutOpenAiAdsReference(
         'https://utekos.no/?fbclid=a%2Fb%20c&%6Fppref=Oh!&z=%2f#here'
@@ -125,7 +121,7 @@ for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]]) {
     assert.deepEqual(measured.map(call => [call[1], call[3].event_id]), [
       ['page_viewed', ids.page], ['contents_viewed', view], ['items_added', cart], ['checkout_started', checkout]
     ])
-    assert.ok(!JSON.stringify(calls).includes(ids.before))
+    assert.ok(!JSON.stringify(calls).includes(ids.denied))
     assert.deepEqual(measured[1][2], {
       type: 'contents', amount: 199000, currency: 'NOK',
       contents: [{ id: '10', group_id: '20', quantity: 2, amount: 99500, content_type: 'product' }]
@@ -134,22 +130,20 @@ for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]]) {
       history.pushState({}, '', '/klarna/identity/synthetic')
       uut.syncOpenAiAdsPixelConsent()
       uut.measureOpenAiAdsEvent(makeEvent())
-      cmp(false)
+      internal(true)
       uut.measureOpenAiAdsEvent(makeEvent())
     })
+    assert.equal((await page.evaluate(() => window.calls)).filter(call => call[0] === 'measure').length, 4)
     assert.deepEqual(await page.evaluate(() => window.calls.at(-1)), ['consent', false])
   })
 }
 
-test('a full navigation can confirm one size choice in the same tab and grant only', async t => {
+test('a full navigation can confirm one size choice in the same tab and measurement window only', async t => {
   const browser = await chromium.launch()
   t.after(() => browser.close())
   const { page } = await fixture(t, browser, await bundle())
   const next = landing + '&storrelse=liten'
   const id = await page.evaluate(next => {
-    uut.recordVariantIntent(next, 'large', 'storrelse')
-    if (sessionStorage.length) throw Error('stored before consent')
-    cmp(true)
     uut.recordVariantIntent(next, 'large', 'storrelse')
     if (JSON.stringify(sessionStorage).includes('oppref')) throw Error('stored click')
     return uut.getVariantIntent().interactionId
@@ -162,32 +156,33 @@ test('a full navigation can confirm one size choice in the same tab and grant on
   assert.equal(await page.evaluate(() => uut.recoverSizeIntent('small')), undefined)
   await page.evaluate(next => {
     uut.recordVariantIntent(next, 'large', 'storrelse')
-    uut.withdrawPixel()
+    document.cookie = '__Host-utekos_oa_browser=; Max-Age=0; Path=/; Secure'
   }, next)
-  assert.equal(await page.evaluate(() => sessionStorage.length), 0)
+  await page.goto(next)
+  assert.equal(await page.evaluate(() => uut.recoverSizeIntent('small')), undefined)
 })
 
-test('withdrawal during SDK loading drops queued events and regrant permits only new events', async t => {
+test('an internal marker during SDK loading drops queued events and later events still flow', async t => {
   const browser = await chromium.launch()
   t.after(() => browser.close())
   let sdkRoute
+  let requested
+  const sdkRequested = new Promise(resolve => { requested = resolve })
   const { page } = await fixture(t, browser, await bundle(), {
-    sdkResponse: route => { sdkRoute = route }
+    sdkResponse: route => { sdkRoute = route; requested() }
   })
-  const requested = page.waitForRequest(sdk)
   const old = await page.evaluate(() => {
-    cmp(true)
     const event = makeEvent()
     uut.measureOpenAiAdsEvent(event)
     return event.event_id
   })
-  await requested
-  await page.evaluate(() => cmp(false))
+  await sdkRequested
+  await page.evaluate(() => internal(true))
   await sdkRoute.fulfill({ contentType: 'text/javascript', body: sdkFixture })
   await page.waitForFunction(() => calls.length > 0)
   assert.deepEqual(await page.evaluate(() => calls), [['consent', false]])
   const fresh = await page.evaluate(() => {
-    cmp(true)
+    internal(false)
     const event = makeEvent()
     uut.measureOpenAiAdsEvent(event)
     return event.event_id
@@ -204,14 +199,14 @@ test('preview, disabled config, internal traffic and crawlers never load the SDK
   for (const [built, options] of [
     [await bundle('preview'), {}],
     [await bundle('production', false), {}],
-    [await bundle('production', true, false), {}],
     [await bundle(), { userAgent: 'OAI-SearchBot/1.0' }],
-    [await bundle(), { userAgent: 'internal-browser' }]
+    [await bundle(), { storageState: { origins: [], cookies: [{
+      name: 'utekos_internal', value: '1', domain: 'utekos.no', path: '/', expires: -1,
+      httpOnly: false, secure: true, sameSite: 'Lax'
+    }] } }]
   ]) {
     const { page, fetches } = await fixture(t, browser, built, options)
     const count = await page.evaluate(() => {
-      if (navigator.userAgent === 'internal-browser') document.cookie = 'utekos_internal=1; Path=/'
-      cmp(true)
       uut.measureOpenAiAdsEvent(makeEvent())
       return document.querySelectorAll('script[src*="bzrcdn.openai.com"]').length
     })
@@ -221,14 +216,12 @@ test('preview, disabled config, internal traffic and crawlers never load the SDK
 })
 
 for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]]) {
-  test(name + ' counts three distinct actions across pages once per grant', async t => {
+  test(name + ' counts three distinct actions across pages once per measurement window', async t => {
     const browser = await type.launch()
     t.after(() => browser.close())
     const { page, fetches } = await fixture(t, browser, await bundle())
-    await page.evaluate(() => cmp(true, 'legacy'))
-    assert.equal(fetches(), 0)
-    await page.evaluate(() => cmp(true))
     await page.waitForFunction(() => calls.some(call => call[0] === 'init'))
+    assert.equal(fetches(), 1)
     await page.evaluate(() => {
       const send = (name, data) => uut.measureOpenAiAdsEvent(makeEvent(name, { custom_data: data }))
       send('interact_with_accordion', { interaction_type: 'open', accordion_id: 'storrelser' })
@@ -244,6 +237,10 @@ for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]]) {
     await page.goto(landing)
     await page.evaluate(() => {
       window.calls = []
+      window.internal = on => {
+        document.cookie = 'utekos_internal=' + (on ? '1; Path=/' : '; Max-Age=0; Path=/')
+        dispatchEvent(new Event('utekos:openai-choice'))
+      }
       uut.syncOpenAiAdsPixelConsent()
       window.send = (event_name, custom_data) => uut.measureOpenAiAdsEvent({
         event_name, event_id: crypto.randomUUID(), event_time: new Date().toISOString(), page_url: location.href,
@@ -266,10 +263,9 @@ for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]]) {
     assert.ok(events.every(x => x[3].opt_out === true))
     assert.equal(new Set(events.map(x => x[3].event_id)).size, 5)
     await page.evaluate(() => {
-      uut.withdrawPixel()
+      internal(true)
       send('size_guide_view', { guide_id: 'product-size-guide' })
     })
     assert.equal((await measured()).length, 5)
-    assert.doesNotMatch(await page.evaluate(() => document.cookie), /oa_(?!choice)/)
   })
 }
