@@ -90,7 +90,8 @@
   text-decoration: none;
 }
 .primary {
-  background: #b44701;
+  background: var(--signature-copper);
+  text-shadow: var(--signature-copper-shadow);
   color: #f0eee9;
 }
 .secondary {

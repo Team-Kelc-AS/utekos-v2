@@ -10,8 +10,8 @@
 .fields { display: flex; flex-direction: column; gap: .75rem; }
 .input { width: 100%; min-width: 0; height: 3rem; border: 1px solid #f0eee933; border-radius: 999px; padding-inline: 1.25rem; background: #fff; color: #010b0a; font: inherit; text-align: center; }
 .input::placeholder { color: #52605f; opacity: 1; }
-.button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: .75rem; min-height: 3rem; padding: .625rem 1.5rem; border: 0; border-radius: 999px; background: #b44701; color: #f0eee9; font: inherit; font-weight: 800; cursor: pointer; }
-.button:hover { background: #993d01; }
+.button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: .75rem; min-height: 3rem; padding: .625rem 1.5rem; border: 0; border-radius: 999px; background: var(--signature-copper); text-shadow: var(--signature-copper-shadow); color: #f0eee9; font: inherit; font-weight: 800; cursor: pointer; }
+.button:hover { filter: brightness(.9); }
 .button:disabled { cursor: wait; opacity: .7; }
 .input:focus-visible, .button:focus-visible { outline: 2px solid #f0eee9; outline-offset: 4px; }
 .feedback { min-height: 1.5rem; margin-top: .75rem; font-size: .875rem; }

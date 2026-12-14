@@ -355,7 +355,8 @@
   padding: 8px 16px;
   margin-top: 12px;
   border-radius: 8px;
-  background: var(--primary);
+  background: var(--signature-copper);
+  text-shadow: var(--signature-copper-shadow);
   color: var(--primary-foreground);
   font: inherit;
   cursor: pointer;

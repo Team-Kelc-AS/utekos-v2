@@ -56,7 +56,7 @@
 .intro { max-width: 62ch; margin-top: 1.25rem; font-size: clamp(1.125rem, 2vw, 1.3rem); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.75rem; }
 .actions a { min-height: 3rem; padding-inline: 1.25rem; border-radius: .625rem; font-weight: 700; text-decoration: none; }
-.page .actions .primaryLink { background-color: var(--primary); background-image: var(--policy-primary-gradient); color: #f0eee9; }
+.page .actions .primaryLink { background: var(--signature-copper); text-shadow: var(--signature-copper-shadow); color: #f0eee9; }
 .page .actions .secondaryLink { border: 0; background-color: var(--policy-base); background-image: linear-gradient(110deg, var(--policy-base), var(--policy-card)); box-shadow: inset 0 0 0 .5px var(--policy-line); color: #f0eee9; }
 .actions a:hover { text-decoration: underline; text-underline-offset: .25em; }
 

@@ -277,15 +277,16 @@
   min-height: 3.25rem;
   padding: 0 1.5rem;
   border-radius: 0.75rem;
-  background: var(--primary, #b44701);
+  background: var(--signature-copper);
+  text-shadow: var(--signature-copper-shadow);
   color: var(--primary-foreground, #f0eee9);
   font-size: 1.125rem;
   font-weight: 700;
-  transition: background-color 160ms ease;
+  transition: filter 160ms ease;
 }
 
 .primary:hover {
-  background: #c85a17;
+  filter: brightness(1.1);
 }
 
 .ghost {
