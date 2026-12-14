@@ -25,13 +25,13 @@ export async function CampingPage({ searchParams }: CategoryPageProps) {
   const models = await Promise.all(products.map(product => getProduct(product.handle)));
   const cards = campingVariantCards(models.filter(product => product !== null));
   return <div className={styles.page} data-tracking-route={listingPath(categoryKey)}>
+    <CampingScene>
+      <Image src="/images/products/bobil-camping.webp" alt="Bobil med campingstoler, bord og tent bålpanne ved en fjord i solnedgang" width={2017} height={807} sizes="100vw" className={styles.heroImage} loading="eager" fetchPriority="high" />
+    </CampingScene>
     <div className={styles.container}>
       <Breadcrumbs items={[{ label: 'Forsiden', href: '/' }, { label: 'Produkter', href: '/produkter' }, { label: category.label }]} />
       <header className={styles.hero}>
         <h1>{category.title}</h1>
-        <CampingScene>
-          <Image src="/images/products/bobil-camping.webp" alt="Bobil med campingstoler, bord og tent bålpanne ved en fjord i solnedgang" width={2017} height={807} sizes="(min-width: 1280px) 1184px, (min-width: 1200px) calc(100vw - 96px), 92vw" className={styles.heroImage} loading="eager" fetchPriority="high" />
-        </CampingScene>
         <div><p>{category.intro}</p><a href="#camping-products" className={styles.heroLink}>Finn ditt varmeplagg <span aria-hidden="true">↓</span></a></div>
       </header>
       <section id="camping-products" aria-labelledby="camping-products-title" data-tracking-category={categoryKey}
