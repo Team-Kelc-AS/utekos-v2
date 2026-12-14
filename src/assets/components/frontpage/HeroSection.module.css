@@ -356,10 +356,8 @@
 /* Portrait tablets (same media as the tablet <source>): fill the screen below the header. */
 @media (orientation: portrait) and (min-width: 640px) and (pointer: coarse),
   (orientation: portrait) and (min-width: 640px) and (max-width: 1023px) {
-  .desktopHero { --hero-header-height: 72px; }
-
   .desktopFrame {
-    height: calc(100svh - var(--hero-header-height));
+    height: calc(100svh - var(--site-header-height));
     min-height: 32rem;
     overflow: hidden;
   }
@@ -372,10 +370,4 @@
     object-fit: cover;
     object-position: 50% 35%;
   }
-}
-
-/* Header.module.css raises the header to 112px from 768px. */
-@media (orientation: portrait) and (min-width: 768px) and (pointer: coarse),
-  (orientation: portrait) and (min-width: 768px) and (max-width: 1023px) {
-  .desktopHero { --hero-header-height: 112px; }
 }

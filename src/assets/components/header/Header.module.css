@@ -2,6 +2,7 @@
 .menuPanel,
 .searchPanel,
 .categoryPopup {
+  --header-hover: #63290f;
   color: #f0eee9;
   font-family: var(--font-google-sans-flex), sans-serif;
   font-optical-sizing: none;
@@ -15,7 +16,20 @@
   position: relative;
   z-index: 30;
   flex-shrink: 0;
-  background: #001a18;
+  background: #782d07;
+  isolation: isolate;
+
+  /* Stretch the copper between the engraved wordmark and mountain only. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-image-source: url("/assets/header_mobile.webp");
+    border-image-slice: 0 44% 0 43% fill;
+    border-image-width: 0 calc(var(--site-header-height) * 2.369) 0 calc(var(--site-header-height) * 2.315);
+  }
 }
 .container {
   display: flex;
@@ -23,31 +37,33 @@
   align-items: center;
   gap: 0.75rem;
   width: calc(100% - 2rem);
-  min-height: 72px;
+  min-height: var(--site-header-height);
   margin-inline: auto;
-  padding-block: 12px;
+  padding-block: 6px;
 }
 .logo {
+  width: calc(var(--site-header-height) * 2.19 - (100vw - 100%) / 2);
   display: flex;
   align-items: center;
   flex-shrink: 0;
   min-height: 44px;
 }
-.icon {
-  display: block;
-  width: 38px;
-  height: auto;
-}
 .wordmark {
   display: none;
-  width: 128px;
-  height: auto;
+}
+@media (forced-colors: active) {
+  .wordmark {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
 }
 .desktopNavigation {
   display: none;
   margin-left: auto;
 }
 .actions {
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -98,12 +114,12 @@
 }
 .link:active {
   transform: scale(0.985);
-  background: #012622;
+  background: var(--header-hover);
 }
 @media (hover: hover) and (pointer: fine) {
   .link:hover {
-    background: #012622;
-    box-shadow: inset 3px 0 #b44701;
+    background: var(--header-hover);
+    box-shadow: inset 3px 0 #f19a5a;
     transform: translateX(3px);
   }
   .link:hover:active {
@@ -115,8 +131,11 @@
   flex-shrink: 0;
 }
 .control:hover {
-  background-color: var(--product-page-elevated, #012622);
-  background-image: var(--product-page-gradient, none);
+  background: var(--header-hover);
+}
+.control:hover .primaryIcon,
+.link:hover .primaryIcon {
+  color: #fff4e8;
 }
 .logo:focus-visible,
 .link:focus-visible,
@@ -130,21 +149,11 @@
 .primaryIcon {
   color: var(--primary);
 }
+.header .primaryIcon {
+  color: #fff4e8;
+}
 .categoryTrigger[aria-expanded="true"] svg {
   transform: rotate(180deg);
-}
-.headerSearch {
-  position: relative;
-  flex: 0 0 44px;
-  margin-left: auto;
-}
-.headerSearchField {
-  position: relative;
-}
-.headerSearchField .searchInput {
-  display: none;
-  padding: 10px 48px 10px 12px;
-  min-height: 44px;
 }
 .categoryPopup {
   background: #012622;
@@ -152,7 +161,7 @@
   --popover: #012622;
   --popover-foreground: #f0eee9;
   --foreground: #f0eee9;
-  --accent: #001a18;
+  --accent: var(--header-hover);
   --accent-foreground: #f0eee9;
   --muted-foreground: #f0eee9;
 }
@@ -265,7 +274,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .menuLinks > li > .link:hover {
-    background: #012622;
+    background: var(--header-hover);
     border-color: #b447017a;
   }
 }
@@ -341,9 +350,6 @@
   padding-inline: 12px;
   border-radius: 8px;
 }
-.resultLinks .link:hover {
-  background: #012622;
-}
 .retry {
   min-height: 44px;
   padding: 8px 16px;
@@ -363,28 +369,10 @@
   color: #f0eee9;
 }
 @media (max-width: 767px) {
-  /* Kobberplaten bærer ordmerket på mobil. Den skaleres etter bredden og ankres til venstre,
-     så det graverte «Utekos» alltid står der logolenken er. */
-  .header {
-    background: #7a2e08 url("/images/header/utekos-copper-mobile.webp") left center / cover no-repeat;
-  }
-  .icon {
-    display: none;
-  }
-  /* Ordmerket dekker 4–40 % av platens bredde. Under ~390 px styrer høyden skalaen, over styrer bredden. */
-  .logo {
-    width: max(9.5rem, calc(40vw - 1rem));
-  }
-  /* Lyse ikoner med svak skygge holder kontrasten også over de blanke stripene i kobberet. */
-  .header svg[color] {
-    color: #f0eee9;
-    filter: drop-shadow(0 1px 1.5px rgb(36 12 2 / 0.6));
-  }
   .container {
     flex-wrap: nowrap;
     column-gap: 0.25rem;
   }
-  .headerSearchField .control,
   .actions > .control,
   .actions > div > button {
     width: 44px;
@@ -412,27 +400,6 @@
 @media (min-width: 768px) {
   .container {
     width: calc(100% - 4rem);
-    min-height: 112px;
-    padding-block: 16px;
-  }
-  .wordmark {
-    display: block;
-  }
-  .icon {
-    display: none;
-  }
-  .headerSearch {
-    flex: 1 1 220px;
-    max-width: 280px;
-  }
-  .headerSearchField .searchInput {
-    display: block;
-  }
-  .headerSearchField .control {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
   }
   .actions {
     gap: 0.5rem;
@@ -444,10 +411,6 @@
   }
   .desktopNavigation {
     display: block;
-  }
-  .headerSearch {
-    flex: 1 1 200px;
-    max-width: 260px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -471,12 +434,5 @@
   .categoryPopup {
     animation: none !important;
     transition: none;
-  }
-}
-
-/* Uten bakgrunnsbilder (tvungne farger) viser headeren ordmerket som vanlig. */
-@media (forced-colors: active) {
-  .wordmark {
-    display: block;
   }
 }

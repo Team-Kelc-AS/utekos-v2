@@ -6,13 +6,11 @@ import { CloseIcon } from "@/components/utekos-icons/CloseIcon";
 import { GroupIcon } from "@/components/utekos-icons/GroupIcon";
 import { GuideIcon } from "@/components/utekos-icons/GuideIcon";
 import { HeaderMenu } from "./HeaderMenu";
-import { HeaderSearch } from "./HeaderSearch";
 import { HeadsetIcon } from "@/components/utekos-icons/HeadsetIcon";
 import Image from "next/image";
 import { LineHorizontal3Icon } from "@/components/utekos-icons/LineHorizontal3Icon";
 import Link from "next/link";
 import { ProductCategories } from "./ProductCategories";
-import { SearchIcon } from "@/components/utekos-icons/SearchIcon";
 import { googleSansFlex } from "@/lib/fonts";
 import { headerNavigation } from "./navigation";
 import { KlarnaMenuPreferences } from "@/components/klarna/KlarnaPreferencesAccess";
@@ -39,7 +37,6 @@ export default function Header() {
   );
 
   return (
-    <>
     <header className={`${googleSansFlex.variable} ${styles.header}`}>
       <div className={styles.container}>
         <Link
@@ -47,22 +44,7 @@ export default function Header() {
           aria-label="Utekos – til forsiden"
           className={styles.logo}
         >
-          <Image
-            src="/IconWhite.svg"
-            alt=""
-            width={1280}
-            height={1109}
-            loading="eager"
-            className={styles.icon}
-          />
-          <Image
-            src="/WordmarkWhite.svg"
-            alt=""
-            width={1280}
-            height={311}
-            loading="eager"
-            className={styles.wordmark}
-          />
+          <span className={styles.wordmark}>Utekos</span>
         </Link>
         <nav className={styles.desktopNavigation} aria-label="Hovedmeny">
           <ul className={styles.links}>
@@ -87,16 +69,6 @@ export default function Header() {
             {secondaryLinks}
           </ul>
         </nav>
-        <HeaderSearch
-          closeIcon={closeIcon}
-          icon={
-            <SearchIcon
-              size={20}
-              tone="orange"
-              className={`${styles.primaryIcon} ${styles.actionIcon}`}
-            />
-          }
-        />
         <div className={styles.actions}>
           <CartHost />
           <HeaderMenu
@@ -141,6 +113,5 @@ export default function Header() {
         </div>
       </div>
     </header>
-    </>
   );
 }

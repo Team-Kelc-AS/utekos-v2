@@ -36,6 +36,18 @@ try {
         await page.waitForFunction(() => document.body.style.overflow === '', undefined, { timeout: 1000 });
       };
       await page.goto(origin + route, { waitUntil: 'networkidle' });
+      const header = page.locator('body > header');
+      assert.equal(await header.count(), 1);
+      assert.equal(await header.getByRole('link', { name: 'Utekos – til forsiden' }).getAttribute('href'), '/');
+      assert.equal(await header.getByRole('search').count(), 0);
+      assert.equal(await header.getByRole('button', { name: /^Åpne handlekurv/ }).count(), 1);
+      const plate = await header.evaluate(el => ({
+        image: getComputedStyle(el, '::before').borderImageSource,
+        height: el.offsetHeight, width: el.scrollWidth,
+      }));
+      assert.ok(plate.image.includes('/assets/header_mobile.webp'));
+      assert.ok(Math.abs(plate.height - Math.min(96, Math.max(60, width * 0.18575))) <= 1);
+      assert.ok(plate.width <= width);
       await open();
       // Immediately focus a staggered item: neither it nor its ancestor may be transparent.
       const summary = menu.getByRole('button', { name: 'Produkter', exact: true });

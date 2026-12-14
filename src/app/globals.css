@@ -337,6 +337,7 @@
 
 /* Runtime tokens are shared by semantic utilities and CSS Modules. */
 :root {
+  --site-header-height: clamp(60px, 18.575vw, 96px);
   --utekos-gradient: linear-gradient(
     90deg,
     #001211,
@@ -526,14 +527,6 @@
     @apply font-sans;
     font-optical-sizing: none;
     font-variation-settings: "opsz" 120;
-  }
-}
-
-/* På mobil beholder headeren kobberplaten med ordmerket (Header.module.css). */
-@media (min-width: 768px) {
-  body:has(> :where(main) > div[data-homepage]) > header {
-    background-color: var(--background);
-    background-image: var(--background-gradient);
   }
 }
 

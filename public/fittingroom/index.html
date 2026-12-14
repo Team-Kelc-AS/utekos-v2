@@ -25,10 +25,6 @@
     <symbol id="images" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 5"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   </svg>
-  <header>
-    <div class="brand"><img src="/fittingroom/wordmark.svg" width="100" height="24" alt="Utekos"><span>Fittingroom</span></div>
-    <button id="help" aria-haspopup="dialog"><svg><use href="#info"/></svg>Slik fungerer det</button>
-  </header>
   <main>
     <section class="studio" aria-label="Prøv plagget">
       <button id="galleryOpen" aria-haspopup="dialog" aria-label="Se produktbilder"><svg><use href="#images"/></svg><span>Bilder</span></button>
@@ -99,7 +95,9 @@
       <button id="resetStudio"><svg><use href="#reset"/></svg>Tilbakestill kamera og lys</button>
     </section>
     <section class="panel" id="sizing" aria-label="Størrelsesvalg">
-      <div class="intro"><div class="row"><span>Utekos TechDown™</span><span class="color"><i></i>Havdyp</span></div><h1>Finn din størrelse</h1></div>
+      <div class="intro"><div class="row"><span>Utekos TechDown™</span><span class="color"><i></i>Havdyp</span></div><div class="row"><h1>Finn din størrelse</h1>
+        <button id="help" aria-haspopup="dialog" aria-label="Slik fungerer det"><svg><use href="#info"/></svg></button>
+      </div></div>
       <div class="row height">
         <label for="height">Din høyde</label>
         <div class="cm"><input id="height" type="number" required min="145" max="210" inputmode="numeric" value="172" aria-describedby="h-error"> cm</div>
@@ -172,7 +170,7 @@
           <div id="nearby" hidden></div>
         </details>
       </div>
-      <a id="shop" href="https://utekos.no/produkter/utekos-techdown"><span>Kjøp TechDown</span><svg><use href="#arrow"/></svg></a>
+      <a id="shop" target="_top" href="https://utekos.no/produkter/utekos-techdown"><span>Kjøp TechDown</span><svg><use href="#arrow"/></svg></a>
       <p class="fine">3D-visningen er veiledende. Passformen avhenger også av kroppsform og klær under.</p>
       <noscript>Slå på JavaScript for å prøve plagget i 3D, eller se størrelsene på produktsiden.</noscript>
     </section>
