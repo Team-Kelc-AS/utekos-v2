@@ -55,6 +55,7 @@ export const campaign = {
 
   giftCard: {
     name: 'Gavekort fra Utekos',
+    handle: 'gavekort',
     path: '/produkter/gavekort',
   },
 } as const

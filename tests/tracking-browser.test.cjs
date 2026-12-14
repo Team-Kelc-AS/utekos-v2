@@ -171,6 +171,19 @@ function content(url, { longJourney = false } = {}) {
         <button id="dealer-disabled" type="button" data-tracking-cta="dealer_disabled" disabled>Venter</button>
       </form></main>`;
   }
+  if (parsed.pathname === '/kampanje/julegaver') {
+    // Same attributes as the static Christmas campaign: a purchase module and a gift card, each in its own list.
+    return `<main data-tracking-route="${parsed.pathname}"><h1>Julegaver</h1>
+      <section id="bestselgere" data-tracking-list="julegaver-techdown" data-tracking-list-name="Julegaver – Utekos TechDown™">
+        <div id="purchase" data-tracking-commerce="${attr(commerce())}" style="height:300px;width:300px">
+          <div data-tracking-size-guide><button id="campaign-size-guide" type="button" aria-haspopup="dialog" aria-expanded="false">Størrelsesguide</button></div>
+        </div>
+      </section>
+      <div data-tracking-size-guide><button id="loose-size-guide" type="button" aria-haspopup="dialog" aria-expanded="false">Guide uten produkt</button></div>
+      <section id="gavekort" data-tracking-list="julegaver-gavekort" data-tracking-list-name="Julegaver – gavekort" style="margin-top:1500px">
+        <div id="gift-card" data-tracking-commerce="${attr(commerce('9'))}" style="height:200px;width:300px"><a id="gift-card-link" href="/produkter/gavekort" onclick="event.preventDefault()">Kjøp gavekort</a></div>
+      </section></main>`;
+  }
   if (parsed.pathname.startsWith('/produkter/test-product')) {
     const id = parsed.searchParams.get('variant') || '1';
     const selection = parsed.searchParams.has('variant') ? `variant=${id}` : '';
@@ -1712,6 +1725,62 @@ test(`Meta pending first PageView survives actual document navigation once (webk
   assert.equal(original[0].browser_id.fbc, undefined);
 });
 }
+
+test('the Christmas campaign reports its purchase module, size choice, size guide and gift card without a product page', async t => {
+  const api = await fixture(t, 'https://utekos.no/kampanje/julegaver?utm_source=fixture');
+  await api.waitFor('page_view');
+  await api.waitFor('view_item_list');
+  const shown = api.events('view_item_list');
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].custom_data.item_list_id, 'julegaver-techdown');
+  assert.equal(shown[0].custom_data.total_item_count, 1);
+  assert.deepEqual(shown[0].custom_data.items.map(item => item.variant_id), [commerce().items[0].variant_id]);
+
+  await api.page.evaluate(() => {
+    for (const id of ['campaign-size-guide', 'loose-size-guide']) {
+      document.getElementById(id).onclick = event => event.currentTarget.setAttribute('aria-expanded', 'true');
+    }
+  });
+  // A guide outside the purchase module names no product and is not a product interaction.
+  await api.page.locator('#loose-size-guide').click();
+  await api.page.waitForTimeout(100);
+  assert.equal(api.events('size_guide_view').length, 0);
+  await api.page.locator('#campaign-size-guide').click();
+  await api.waitFor('size_guide_view');
+  assert.equal(api.events('size_guide_view').length, 1);
+  assert.deepEqual(api.events('size_guide_view')[0].custom_data, { guide_id: 'product-size-guide', open_sequence: 1 });
+
+  // What TechDownPurchase does when the customer picks a size.
+  const chosen = commerce('2');
+  await api.page.evaluate(value => {
+    const item = value.items[0];
+    document.getElementById('purchase').setAttribute('data-tracking-commerce', JSON.stringify(value));
+    UtekosTrackingHarness.emitStorefrontAction('utekos:variant-selection-confirmed', {
+      interaction_id: crypto.randomUUID(), product_id: item.product_id, variant_id: item.variant_id,
+      item_id: item.item_id, item_variant: item.item_variant, availability: 'available',
+    });
+  }, chosen);
+  await api.waitFor('variant_select');
+  await api.waitFor('view_item_list', 2);
+  assert.equal(api.events('variant_select').length, 1);
+  assert.equal(api.events('variant_select')[0].custom_data.variant_id, chosen.items[0].variant_id);
+  assert.equal(new URL(api.events('variant_select')[0].page_url).pathname, '/kampanje/julegaver');
+  assert.deepEqual(api.events('view_item_list')[1].custom_data.items.map(item => item.variant_id), [chosen.items[0].variant_id]);
+
+  await api.page.locator('#gift-card').scrollIntoViewIfNeeded();
+  await api.waitFor('view_item_list', 3);
+  assert.equal(api.events('view_item_list')[2].custom_data.item_list_id, 'julegaver-gavekort');
+  await api.page.locator('#gift-card-link').click();
+  await api.waitFor('select_item');
+  assert.equal(api.events('select_item')[0].custom_data.item_list_id, 'julegaver-gavekort');
+  assert.equal(new URL(api.events('select_item')[0].custom_data.destination_url).pathname, '/produkter/gavekort');
+
+  // The campaign is not a product page: no product view is claimed for it.
+  assert.equal(api.events('view_item').length, 0);
+  const pixelNames = await api.page.evaluate(() => window.__pixelCalls.map(call => call[2]));
+  for (const name of ['ViewItemList', 'SizeGuideView', 'VariantSelect', 'SelectItem']) assert.ok(pixelNames.includes(name), name);
+  assert.ok(!pixelNames.includes('ViewContent'));
+});
 
 test('delayed RSC variant commits only the selected merchandise after navigation', async t => {
   const api = await fixture(t);

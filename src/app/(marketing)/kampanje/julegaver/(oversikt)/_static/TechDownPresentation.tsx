@@ -15,6 +15,7 @@ import { getJudgeMePreview } from '@/lib/products/judgeme'
 import { formatMoney } from '@/lib/products/money'
 
 import { campaign } from '../_data/campaign'
+import { getCampaignCommerce } from '../_data/commerce'
 import TechDownPurchase from '../_interactive/TechDownPurchase'
 
 import foundation from '../_styles/landing.module.css'
@@ -65,13 +66,26 @@ function TechDownGallery() {
 export default async function TechDownPresentation() {
   const product = campaign.techDown
   const trust = campaign.trust
-  const rating = await getCampaignRating(product.productId)
+  const [rating, commerce] = await Promise.all([
+    getCampaignRating(product.productId),
+    getCampaignCommerce(product.handle),
+  ])
+  // Bare kampanjens egne størrelser sendes til nettleseren.
+  const tracked = product.variants.flatMap(variant => {
+    const value = commerce?.variants[variant.id]
+    return value ? [[variant.id, value] as const] : []
+  })
+  const previewVariantId =
+    tracked.find(([id]) => id === commerce?.defaultVariantId)?.[0]
+    ?? tracked[0]?.[0]
 
   return (
     <section
       id="bestselgere"
       aria-labelledby="techdown-heading"
       data-journey-section="purchase"
+      data-tracking-list="julegaver-techdown"
+      data-tracking-list-name="Julegaver – Utekos TechDown™"
       className={`${foundation.section} ${foundation.lightSurface}`}
     >
       <div
@@ -187,18 +201,25 @@ export default async function TechDownPresentation() {
               handle={product.handle}
               productPath={product.path}
               variants={product.variants}
+              tracking={
+                previewVariantId
+                  ? { previewVariantId, variants: Object.fromEntries(tracked) }
+                  : undefined
+              }
               sizeGuide={
-                <OsCaravanSizeGuideDialog
-                  content={getProductSizeGuideDialogContent({
-                    handle: product.handle,
-                    title: product.name,
-                  })}
-                  trackingData={{
-                    product_handle: product.handle,
-                    placement: 'julegaver-purchase',
-                  }}
-                  triggerClassName="min-h-11 justify-self-start"
-                />
+                <div data-tracking-size-guide className="grid justify-self-start">
+                  <OsCaravanSizeGuideDialog
+                    content={getProductSizeGuideDialogContent({
+                      handle: product.handle,
+                      title: product.name,
+                    })}
+                    trackingData={{
+                      product_handle: product.handle,
+                      placement: 'julegaver-purchase',
+                    }}
+                    triggerClassName="min-h-11"
+                  />
+                </div>
               }
               reassurance={
                 <div className={styles.purchaseConfidence}>

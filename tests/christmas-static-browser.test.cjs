@@ -40,6 +40,14 @@ test('Christmas HTML is complete before hydration', { skip: !base }, () => {
     assert.equal($('main #' + id).length, 1, id);
   }
   assert.ok($('#bestselgere input[name=variant]').length > 0);
+  // Product events come from these attributes; the page has no product page element of its own.
+  const techDown = JSON.parse($('#bestselgere[data-tracking-list="julegaver-techdown"] [data-tracking-commerce]').attr('data-tracking-commerce'));
+  assert.equal(techDown.items[0].product_handle, 'utekos-techdown');
+  assert.equal($('#bestselgere [data-tracking-commerce] [data-tracking-size-guide] button[aria-haspopup=dialog]').length, 1);
+  const giftCard = JSON.parse($('#gavekort[data-tracking-list="julegaver-gavekort"] [data-tracking-commerce]').attr('data-tracking-commerce'));
+  assert.equal(giftCard.items[0].product_handle, 'gavekort');
+  assert.equal($('#gavekort [data-tracking-commerce] a[href="/produkter/gavekort"]').length, 1);
+  assert.equal($('main [data-tracking-product]').length, 0);
 });
 
 function htmlPath() {
