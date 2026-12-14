@@ -1,6 +1,7 @@
 // Felles for stillbildene, serverskallet og 3D-visningen: stillbildene er tatt med nøyaktig dette kameraet,
 // så byttet fra bilde til 3D skjer uten hopp. Endres kameraet eller gulvet, må stillbildene lages på nytt.
 // Modellene bakes i utekos-techdown (scripts/first_view.mjs) fra liten-eee51129e492.bin (R12).
+// Den løse sidesnoren med stopper ved leggen er utelatt i bakingen (eiers ønske 14. desember 2026).
 export const TECHDOWN_MODEL = {
   aspect: { width: 3, height: 4 },
   camera: {
@@ -24,20 +25,20 @@ export const TECHDOWN_MODES = [
   {
     id: "full",
     label: "Full lengde",
-    url: "/3d/techdown-liten-forstevisning-84934336c3e0.glb",
+    url: "/3d/techdown-liten-forstevisning-1b7c2aee2a3a.glb",
     floor: 0.225,
   },
   {
     id: "oppjustert",
     label: "Oppjustert",
-    url: "/3d/techdown-liten-oppjustert-e1d2364371df.glb",
+    url: "/3d/techdown-liten-oppjustert-3cd60850a9c5.glb",
     floor: 0.38,
   },
   {
     id: "parkas",
     label: "Parkas",
     hemY: 0.68,
-    url: "/3d/techdown-liten-parkas-15bd1b0f3d8d.glb",
+    url: "/3d/techdown-liten-parkas-4ac3881cb1f4.glb",
     floor: 0.38,
   },
 ] as const;
