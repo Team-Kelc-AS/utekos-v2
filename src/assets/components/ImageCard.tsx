@@ -74,7 +74,7 @@ export function ImageCard<T extends string>({
         <Button
           render={<Link href={href} prefetch={false} />}
           nativeButton={false}
-          className="w-full min-w-0 bg-[#b44701] text-[#f0eee9] hover:bg-[#b44701]/90"
+          className="w-full min-w-0 bg-primary text-[#f0eee9] hover:brightness-90"
         >
           <span className="truncate">{action}</span>
         </Button>

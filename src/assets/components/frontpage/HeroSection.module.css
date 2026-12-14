@@ -98,7 +98,8 @@
     margin-top: .25rem;
     padding: .75rem 1.5rem;
     border-radius: 999px;
-    background: #b44701;
+    background: var(--signature-copper);
+    text-shadow: var(--signature-copper-shadow);
     color: #f0eee9;
     font-size: .875rem;
     line-height: 1;
@@ -234,7 +235,7 @@
     text-decoration: none;
   }
 
-  .desktopPrimary { background: #b44701; }
+  .desktopPrimary { background: var(--signature-copper); text-shadow: var(--signature-copper-shadow); }
   .desktopSecondary { background: #010b0a; }
   .desktopActions a:focus-visible { outline: 2px solid #010b0a; outline-offset: 4px; }
 
@@ -347,7 +348,7 @@
     transition: filter 160ms ease;
   }
 
-  .desktopPrimary { background: #b44701; }
+  .desktopPrimary { background: var(--signature-copper); text-shadow: var(--signature-copper-shadow); }
   .desktopSecondary { background: #010b0a; }
   .desktopActions a:hover { filter: brightness(1.1); }
   .desktopActions a:focus-visible { outline: 2px solid #010b0a; outline-offset: 4px; }

@@ -6,12 +6,13 @@
 }
 
 .commercePrimary {
-  background-color: var(--commerce-primary, var(--primary));
+  background: var(--signature-copper);
+  text-shadow: var(--signature-copper-shadow);
   color: var(--commerce-primary-foreground, var(--primary-foreground));
 }
 
 .commercePrimary:hover {
-  background-color: var(--commerce-primary-hover, var(--primary));
+  filter: brightness(1.1);
   color: var(--commerce-primary-hover-foreground, var(--primary-foreground));
 }
 

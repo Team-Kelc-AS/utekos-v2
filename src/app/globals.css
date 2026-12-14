@@ -23,8 +23,14 @@
   font-weight: 500;
 }
 
-/* Utekos typography, shared by documents that opt in to this preset. */
 @layer components {
+  /* Keep solid primary fills on badges, ratings and other non-button elements. */
+  :where(button, a, [role="button"], input[type="submit"], .group\/button).bg-primary {
+    background-image: var(--signature-copper);
+    text-shadow: var(--signature-copper-shadow);
+  }
+
+  /* Utekos typography, shared by documents that opt in to this preset. */
   .typeset-docs
     :where(h1, h2, h3, h4, h5, h6):not(
       :where(
@@ -338,6 +344,19 @@
 /* Runtime tokens are shared by semantic utilities and CSS Modules. */
 :root {
   --site-header-height: clamp(60px, 18.575vw, 96px);
+  --signature-copper-shadow: 0 1px 2px rgb(74 28 0 / 60%);
+  --signature-copper: linear-gradient(
+    90deg,
+    #4a1c00,
+    #732c00,
+    #963900,
+    #b94700,
+    #df661a,
+    #b94700,
+    #963900,
+    #732c00,
+    #4a1c00
+  );
   --utekos-gradient: linear-gradient(
     90deg,
     #001211,

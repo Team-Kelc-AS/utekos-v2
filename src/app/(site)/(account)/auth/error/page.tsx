@@ -29,7 +29,7 @@ async function AuthErrorDetails({ searchParams }: AuthErrorProps) {
   const message = typeof query.reason === 'string' ? messages[query.reason] : undefined;
   return <>
       <p role="alert" className="mt-5 text-lg leading-relaxed">{message ?? 'Google-innlogging er midlertidig utilgjengelig. Du kan prøve igjen eller bruke e-post fra ønskelisten.'}</p>
-      <a href={`/auth/google?${new URLSearchParams({ returnTo })}`} className="mt-7 flex min-h-12 items-center justify-center rounded-xl bg-[#b44701] px-5 font-medium">Prøv Google igjen</a>
+      <a href={`/auth/google?${new URLSearchParams({ returnTo })}`} className="mt-7 flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 font-medium">Prøv Google igjen</a>
       <a href={returnTo} className="mt-4 flex min-h-12 items-center justify-center rounded-xl border border-[#f0eee94d] px-5">Tilbake til nettbutikken</a>
   </>;
 }

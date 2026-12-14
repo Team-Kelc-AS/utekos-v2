@@ -95,10 +95,9 @@
   transition: background-color .15s ease, border-color .15s ease, filter .15s ease;
 }
 
-/* SignatureCopper som CSS-gradient (christmas.css). Lyspunktet ligger i overkanten;
- * teksten står over #963900–#732c00, der kontrasten mot #f0eee9 er minst 6:1. */
 .primary {
-  background: var(--copper-gradient, #b94700);
+  background: var(--signature-copper);
+  text-shadow: var(--signature-copper-shadow);
   color: #f0eee9;
 }
 

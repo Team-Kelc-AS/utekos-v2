@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Camping ved Aurlandsfjorden · Utekos</title>
 <style>
+:root{--signature-copper:linear-gradient(90deg,#4a1c00,#732c00,#963900,#b94700,#df661a,#b94700,#963900,#732c00,#4a1c00)}
 @font-face{font-family:Sans;src:url(./sans.woff2) format("woff2");font-weight:100 1000;font-display:swap}
 *{box-sizing:border-box}
 body{margin:0;color:white;font:600 15px/1.2 Sans,sans-serif}
@@ -49,7 +50,7 @@ aside{bottom:9px;right:12px;font-size:11px;text-shadow:0 1px 3px #000}
 }
 .zipPull{position:absolute;z-index:1;transform:translate(-50%,-50%);width:54px;height:46px;min-height:0;padding:0;touch-action:none;cursor:ns-resize;border:0;background:transparent!important;display:grid;place-items:center}
 .zipPull svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;padding:3px;background:#072522c9;border:1px solid #fffd;border-radius:50%;box-shadow:0 2px 8px #001a1855}
-.zipPull:hover svg,.zipPull:focus-visible svg{background:#a54008}
+.zipPull:hover svg,.zipPull:focus-visible svg{background:var(--signature-copper)}
 .zipPull:active svg{opacity:.35}
 #adjust{background:#002623;color:white;box-shadow:0 3px 12px #0018174d;min-height:50px;gap:9px}
 #adjust:hover{background:#18443f}

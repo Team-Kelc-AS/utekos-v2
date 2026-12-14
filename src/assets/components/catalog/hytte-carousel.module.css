@@ -42,7 +42,7 @@
   transition: background-color 200ms;
 }
 .controls button:hover:not(:disabled) {
-  background: #b44701;
+  background: var(--signature-copper);
 }
 .controls button:disabled {
   opacity: 0.4;

@@ -136,7 +136,8 @@ body:has(> :where(main) > .christmas-campaign:not([hidden], [style*="display: no
   justify-self: start;
   padding: .5rem .875rem;
   border-radius: .4rem;
-  background: var(--copper-gradient);
+  background: var(--signature-copper);
+  text-shadow: var(--signature-copper-shadow);
   color: var(--foreground);
   font-weight: 600;
 }

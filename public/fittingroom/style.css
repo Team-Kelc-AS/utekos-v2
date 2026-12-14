@@ -1,5 +1,5 @@
 @font-face{font-family:Google Sans Flex;src:url(./sans.woff2) format("woff2");font-weight:100 1000;font-display:swap}
-:root{--ink:#001a18;--muted:#5c6764;--line:#dedfda;--ember:#b44701;--mist:#f0eee9;--header:76px;color:var(--ink);font:500 16px/1.4 Google Sans Flex,Arial,sans-serif;background:#fff;accent-color:var(--ember)}
+:root{--ink:#001a18;--muted:#5c6764;--line:#dedfda;--ember:#b44701;--signature-copper:linear-gradient(90deg,#4a1c00,#732c00,#963900,#b94700,#df661a,#b94700,#963900,#732c00,#4a1c00);--mist:#f0eee9;--header:76px;color:var(--ink);font:500 16px/1.4 Google Sans Flex,Arial,sans-serif;background:#fff;accent-color:var(--ember)}
 *{box-sizing:border-box}
 body,h1,h2,h3,p,figure{margin:0}
 button,input,a,select{font:inherit;color:inherit}
@@ -120,7 +120,7 @@ tbody th{font-weight:500;color:var(--muted)}
 #jacket .row{margin:12px 0}
 #nearby{display:flex;align-items:center;gap:4px 18px;flex-wrap:wrap}
 #nearby button{font-weight:680;color:var(--ember);font-size:.92rem;text-decoration:underline;text-underline-offset:3px}
-#shop{border-radius:30px;background:var(--ember);color:white;text-decoration:none;min-height:56px;font-weight:670;justify-content:center;gap:12px;font-size:1.06rem}
+#shop{border-radius:30px;background:var(--signature-copper);color:white;text-shadow:0 1px 2px #4a1c0099;text-decoration:none;min-height:56px;font-weight:670;justify-content:center;gap:12px;font-size:1.06rem}
 .fine{margin:13px auto 0;max-width:44ch;font-size:.825rem;text-align:center}
 dialog{max-width:min(90%,480px);max-height:88dvh;border:none;border-radius:24px;color:var(--ink);padding:32px;margin:auto;box-shadow:0 14px 95px #0f262327}
 dialog::backdrop{background:#001a1880;backdrop-filter:blur(4px)}
@@ -128,7 +128,7 @@ dialog form{float:right;margin:-12px -12px 0 8px}
 dialog h2{font-size:1.45rem;line-height:1.15;max-width:85%}
 dialog h3{font-size:1.05rem;margin-top:1.3em}
 dialog p{margin-top:.55em;color:#465451}
-@media (hover:hover){summary:hover,#help:hover,#compare:hover{color:#903a09}#choices button:hover{border-color:var(--ink)}.modes button[aria-pressed=false]:hover,.actions button:hover{background:#fff}#shop:hover{background:#963d05}}
+@media (hover:hover){summary:hover,#help:hover,#compare:hover{color:#903a09}#choices button:hover{border-color:var(--ink)}.modes button[aria-pressed=false]:hover,.actions button:hover{background:#fff}#shop:hover{filter:brightness(.9)}}
 @media(max-height:810px) and (min-width:801px){:root{--header:64px}.panel{padding-block:22px}.height{margin-top:14px}.sizes,.measure{margin-top:10px}#choices button{min-height:62px}summary{min-height:44px}#guide{min-height:0}}
 @media(max-width:1000px){#drag{font-size:.8rem}#scale{left:7%}.tools{inset-inline:14px}#choices button{font-size:.93rem}}
 @media(max-width:800px){:root{--header:58px}header{padding-inline:20px}.brand{gap:11px;font-size:1rem}.brand img{width:82px}.brand span{padding-left:11px}#help{font-size:.82rem;gap:5px}
@@ -244,7 +244,7 @@ main{display:block}.studio{position:relative;height:47svh;min-height:326px;max-h
 }
 .zipPull{position:absolute;z-index:1;transform:translate(-50%,-50%);width:54px;height:46px;min-height:0;padding:0;touch-action:none;cursor:ns-resize;border:0;background:transparent!important;display:grid;place-items:center}
 .zipPull svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;padding:3px;background:#072522c9;border:1px solid #fffd;border-radius:50%;box-shadow:0 2px 8px #001a1855}
-.zipPull:hover svg,.zipPull:focus-visible svg{background:#a54008}
+.zipPull:hover svg,.zipPull:focus-visible svg{background:var(--signature-copper)}
 .zipPull:active svg{opacity:.35}
 #garmentModes{margin:12px 0 0}
 #garmentModes>div,#zipRow{display:flex;align-items:center;gap:6px}

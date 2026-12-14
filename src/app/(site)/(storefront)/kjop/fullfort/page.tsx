@@ -23,7 +23,7 @@ export default function KlarnaReturnPage() {
           Er du usikker på om bestillingen gikk gjennom? Kontakt oss før du prøver å betale på nytt, så hjelper vi deg å sjekke.
         </p>
         <nav aria-label="Etter bestillingen" className="mt-8 flex flex-wrap gap-4">
-          <Link href="/kontaktskjema" prefetch={false} className="inline-flex min-h-12 items-center rounded-full bg-[#b44701] px-6 py-3 font-medium">Få hjelp med bestillingen</Link>
+          <Link href="/kontaktskjema" prefetch={false} className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 py-3 font-medium">Få hjelp med bestillingen</Link>
           <Link href="/produkter" prefetch={false} className="inline-flex min-h-12 items-center px-4 py-3 font-medium underline underline-offset-4">Se alle produkter</Link>
         </nav>
       </div>
