@@ -107,18 +107,37 @@
       <p id="h-error" class="error" role="alert" hidden>Bruk et heltall fra 145 til 210 cm.</p>
       <input type="range" min="145" max="210" value="172" id="slide" aria-label="Juster høyden din">
       <div class="ends"><span>145 cm</span><span>210 cm</span></div>
+      <section id="garmentModes" aria-label="Juster plagg" hidden>
+        <div role="group" aria-label="Flere plaggmoduser">
+          <button data-mode="jacket" aria-pressed="false">Jakke</button>
+          <button data-mode="waist" aria-pressed="false">Stram livet</button>
+          <button data-mode="raised" aria-pressed="false">Oppjustert</button>
+        </div>
+        <label id="zipRow">Glidelås <input id="zip" type="range" min="0" max="100" value="0"><output id="zipValue" for="zip">Lukket</output></label>
+        <p id="baseLength" hidden>Plaggmål og passform gjelder langform uten stramming.</p>
+      </section>
       <details id="personal">
         <summary><svg><use href="#tune"/></svg>Lag din egen figur <svg class="chev"><use href="#down"/></svg></summary>
         <div class="switch" role="group" aria-label="Vis figuren">
           <button id="bodyOnly" aria-pressed="false">Min figur</button>
           <button id="dressed" aria-pressed="true">Med TechDown</button>
         </div>
-        <p>Velg en startform eller tilpass omkretsene med målebånd. Mål rundt brystet, midjen og den bredeste delen av hoftene.</p>
+        <div class="row"><span>Kjønn</span><div id="gender" role="group" aria-label="Kjønn">
+          <button data-gender="woman" aria-pressed="true">Kvinne</button>
+          <button data-gender="man" aria-pressed="false">Mann</button>
+        </div></div>
+        <p>Mål rundt brystet, midjen og den bredeste delen av hoftene.</p>
         <div class="row"><span>Startform</span><div id="build" role="group" aria-label="Startform">
           <button data-shape="0.88" aria-pressed="false">Smal</button>
           <button data-shape="1" aria-pressed="true">Middels</button>
           <button data-shape="1.12" aria-pressed="false">Bred</button></div></div>
         <div id="bodyMeasures"></div>
+        <div class="adjust" id="projectionRow">
+          <label for="projection">Bryststørrelse</label><output id="profileValue" for="projection"></output>
+          <input type="range" id="projection" min="0" max="10" step="1" aria-describedby="profileInfo">
+          <div class="ends"><span>Flatere</span><span>Fyldigere</span></div>
+          <p id="profileInfo">Juster hvor mye brystet bygger foran. Brystomkretsen er den samme.</p>
+        </div>
         <p id="fitLimit" role="status" hidden></p>
         <div class="row"><span>Hudtone</span><div id="tones" role="group" aria-label="Hudtone"></div></div>
         <p>Velg «Med TechDown» for å se passformen mens du justerer. Målene blir bare i denne fanen.</p>
@@ -169,7 +188,7 @@
     <h3>Hvordan anslås passformen?</h3>
     <p>Vi bruker høyden din til å finne hvor bryst, midje og hofter treffer plagget. Vi anslår omkretsen der ut fra flat brystbredde og omkrets ved slakk sidesnor. Vi mangler egne innvendige mål for midje og hofter.</p>
     <p>Med mindre plass glattes foldene ut og plagget følger kroppen tettere. Når kroppsmålet når anslått plaggvidde, slutter modellen å utvide plagget. Det kan da være vanskelig å få det på.</p>
-    <p>Bytt mellom Langform og Parkas for å se bevegelsen. Du kan pause eller dra i tidslinjen. Ved redusert bevegelse kan du starte med avspillingsknappen.</p>
+    <p>Dra i pilene ved halsen eller bruk glidebryteren for å åpne fronten i langform, parkas og jakke. Velg «Stram livet» eller «Oppjustert» for å se hvordan snoren brukes i langform. Du kan pause eller dra i tidslinjen.</p>
     <h3>Kamera og lys</h3>
     <p>Velg et utsnitt eller juster kameraet selv. Kamerahøyden angir hvor høyt over gulvet bildet er sentrert. Positiv vinkel viser plagget ovenfra. Velg Lys for å justere lampene. Tilbakestill med pilen ved siden av lupen.</p>
     <h3>Hva viser 3D-modellen?</h3>
@@ -182,6 +201,6 @@
     <figure><img id="photo" alt=""><figcaption id="caption" aria-live="polite"></figcaption></figure>
     <div id="thumbnails" role="group" aria-label="Velg produktbilde"></div>
   </dialog>
-  <script type="module" src="/fittingroom/app-W3HXKMH4.js"></script>
+  <script type="module" src="/fittingroom/app-AAIT2EHX.js"></script>
 </body>
 </html>
