@@ -14,7 +14,14 @@ export function CampingScene({ children }: { children: ReactNode }) {
       container.style.setProperty('--header-height', header.getBoundingClientRect().height + 'px');
     });
     observer.observe(header);
-    return () => observer.disconnect();
+    const visibility = new IntersectionObserver(([entry]) => {
+      container.toggleAttribute('data-in-view', entry.intersectionRatio >= 0.5);
+    }, { threshold: 0.5 });
+    visibility.observe(container);
+    return () => {
+      observer.disconnect();
+      visibility.disconnect();
+    };
   }, []);
 
   return <div ref={scene} className={styles.scene}>
