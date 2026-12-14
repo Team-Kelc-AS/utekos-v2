@@ -401,14 +401,19 @@ export function observeStorefront() {
         element.getAttribute("aria-expanded") !== "true"
       )
         continue;
+      const guide = element.closest("[data-tracking-size-guide]");
       if (
         // The product page opens the guide from a plain button with
         // aria-haspopup="dialog" (OsCaravanSizeGuideDialog), not a dialog-trigger slot.
         element.matches(
           '[data-slot="dialog-trigger"], [aria-haspopup="dialog"]',
         ) &&
-        element.closest("[data-tracking-size-guide]") &&
-        currentProduct()
+        guide &&
+        // A purchase module outside the product page, such as the Christmas
+        // campaign, names its product through the surrounding commerce element.
+        (currentProduct() ||
+          (onCurrentRoute(guide) &&
+            commerce(guide.closest("[data-tracking-commerce]"))))
       ) {
         const sequence = (openCounts.get(element) ?? 0) + 1;
         openCounts.set(element, sequence);

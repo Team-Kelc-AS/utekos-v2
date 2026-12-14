@@ -187,7 +187,7 @@ export function TechDownPurchaseControls({
         );
       })}
 
-      <div className={styles.sizeGuide}>{sizeGuide}</div>
+      <div className={styles.sizeGuide} data-tracking-size-guide>{sizeGuide}</div>
 
       <p id={statusId} className={styles.status} aria-live="polite" aria-atomic="true">
         {selected && (

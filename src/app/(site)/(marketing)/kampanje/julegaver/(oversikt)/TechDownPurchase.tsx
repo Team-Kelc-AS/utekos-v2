@@ -93,6 +93,8 @@ export async function TechDownPurchase() {
       className={styles.section}
       aria-labelledby="techdown-kjop-tittel"
       data-journey-section="purchase"
+      data-tracking-list="julegaver-techdown"
+      data-tracking-list-name="Julegaver – Utekos TechDown™"
     >
       <ChristmasCampaignJsonLd
         variants={shopifyVariants.map(variant => ({
