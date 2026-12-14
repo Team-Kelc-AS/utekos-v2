@@ -67,7 +67,6 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
-        { source: "/fittingroom", destination: "/fittingroom/index.html" },
         {
           source: "/",
           has: [{ type: "host", value: "feed\\.utekos\\.no" }],

@@ -1,5 +1,5 @@
 .hero {
-  --hero-header-height: var(--campaign-header-height);
+  --hero-header-height: var(--site-header-height);
   --hero-content-max: var(--campaign-content-max);
   color: var(--campaign-foreground);
 }

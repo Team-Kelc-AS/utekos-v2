@@ -7,21 +7,13 @@ export function CampingScene({ children }: { children: ReactNode }) {
   const scene = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const header = document.querySelector('body > header');
     const container = scene.current;
-    if (!header || !container) return;
-    const observer = new ResizeObserver(() => {
-      container.style.setProperty('--header-height', header.getBoundingClientRect().height + 'px');
-    });
-    observer.observe(header);
+    if (!container) return;
     const visibility = new IntersectionObserver(([entry]) => {
       container.toggleAttribute('data-in-view', entry.intersectionRatio >= 0.5);
     }, { threshold: 0.5 });
     visibility.observe(container);
-    return () => {
-      observer.disconnect();
-      visibility.disconnect();
-    };
+    return () => visibility.disconnect();
   }, []);
 
   return <div ref={scene} className={styles.scene}>

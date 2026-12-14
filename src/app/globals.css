@@ -336,7 +336,7 @@
 
 /* Runtime tokens are shared by semantic utilities and CSS Modules. */
 :root {
-  --site-header-height: 72px;
+  --site-header-height: clamp(60px, 18.575vw, 96px);
   --signature-copper: linear-gradient(
     90deg,
     #4a1c00,
@@ -554,10 +554,6 @@
   }
 }
 
-@media (min-width: 768px) {
-  :root { --site-header-height: 112px; }
-}
-
 @utility text-signature-copper {
   color: #f19a5a;
   @media screen and (forced-colors: none) {
@@ -572,11 +568,6 @@
       filter: brightness(1.45);
     }
   }
-}
-
-body:has(> main[data-homepage]) > header {
-  background-color: var(--background);
-  background-image: var(--background-gradient);
 }
 
 main[data-homepage] > :not(:first-child) {

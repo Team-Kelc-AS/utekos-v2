@@ -16,7 +16,20 @@
   position: relative;
   z-index: 30;
   flex-shrink: 0;
-  background: #001a18;
+  background: #782d07;
+  isolation: isolate;
+
+  /* Stretch the copper between the engraved wordmark and mountain only. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-image-source: url("/assets/header_mobile.webp");
+    border-image-slice: 0 44% 0 43% fill;
+    border-image-width: 0 calc(var(--site-header-height) * 2.369) 0 calc(var(--site-header-height) * 2.315);
+  }
 }
 .container {
   display: flex;
@@ -26,29 +39,31 @@
   width: calc(100% - 2rem);
   min-height: var(--site-header-height);
   margin-inline: auto;
-  padding-block: 12px;
+  padding-block: 6px;
 }
 .logo {
+  width: calc(var(--site-header-height) * 2.19 - (100vw - 100%) / 2);
   display: flex;
   align-items: center;
   flex-shrink: 0;
   min-height: 44px;
 }
-.icon {
-  display: block;
-  width: 38px;
-  height: auto;
-}
 .wordmark {
   display: none;
-  width: 128px;
-  height: auto;
+}
+@media (forced-colors: active) {
+  .wordmark {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
 }
 .desktopNavigation {
   display: none;
   margin-left: auto;
 }
 .actions {
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -134,21 +149,11 @@
 .primaryIcon {
   color: var(--primary);
 }
+.header .primaryIcon {
+  color: #fff4e8;
+}
 .categoryTrigger[aria-expanded="true"] svg {
   transform: rotate(180deg);
-}
-.headerSearch {
-  position: relative;
-  flex: 0 0 44px;
-  margin-left: auto;
-}
-.headerSearchField {
-  position: relative;
-}
-.headerSearchField .searchInput {
-  display: none;
-  padding: 10px 48px 10px 12px;
-  min-height: 44px;
 }
 .categoryPopup {
   background: #012622;
@@ -368,7 +373,6 @@
     flex-wrap: nowrap;
     column-gap: 0.25rem;
   }
-  .headerSearchField .control,
   .actions > .control,
   .actions > div > button {
     width: 44px;
@@ -396,26 +400,6 @@
 @media (min-width: 768px) {
   .container {
     width: calc(100% - 4rem);
-    padding-block: 16px;
-  }
-  .wordmark {
-    display: block;
-  }
-  .icon {
-    display: none;
-  }
-  .headerSearch {
-    flex: 1 1 220px;
-    max-width: 280px;
-  }
-  .headerSearchField .searchInput {
-    display: block;
-  }
-  .headerSearchField .control {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
   }
   .actions {
     gap: 0.5rem;
@@ -427,10 +411,6 @@
   }
   .desktopNavigation {
     display: block;
-  }
-  .headerSearch {
-    flex: 1 1 200px;
-    max-width: 260px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -454,43 +434,5 @@
   .categoryPopup {
     animation: none !important;
     transition: none;
-  }
-}
-
-/* Keep the engraved wordmark and mountain at the original 1179:219 scale.
-   Only the copper between the two motifs stretches on wider screens. */
-:global(body:has(main[data-tracking-route="/kampanje/julegaver"])) .header {
-  background: #782d07;
-  isolation: isolate;
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    border-image-source: url("/assets/header_mobile.webp");
-    border-image-slice: 0 44% 0 43% fill;
-    border-image-width: 0 calc(var(--campaign-header-height) * 2.369) 0 calc(var(--campaign-header-height) * 2.315);
-  }
-
-  & .container {
-    min-height: var(--campaign-header-height);
-    padding-block: 6px;
-  }
-
-  & .logo {
-    width: calc(var(--campaign-header-height) * 2.19 - (100vw - 100%) / 2);
-  }
-
-  & .logo img {
-    display: none;
-  }
-
-  & .headerSearch { display: none; }
-  & .actions { margin-inline-start: auto; }
-
-  & .primaryIcon {
-    color: #fff4e8;
   }
 }

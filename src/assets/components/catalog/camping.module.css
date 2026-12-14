@@ -18,14 +18,12 @@
 .hero p { max-width: 55ch; margin-block: 0 1.5rem; font-size: 1.125rem; line-height: 1.65; }
 .productImage { display: block; width: 100%; height: auto; }
 .scene {
-  --header-height: 72px;
   position: relative;
   width: 100%;
-  height: calc(100svh - var(--header-height));
+  height: calc(100svh - var(--site-header-height));
   min-height: 300px;
   overflow: hidden;
 }
-@media (min-width: 768px) { .scene { --header-height: 112px; } }
 /* The production badge has a transparent 400px hit area over the mode buttons. */
 @media (max-width: 1400px) {
   :global(body):has(.scene[data-in-view]) :global(#google-merchantwidget-iframe-wrapper) {

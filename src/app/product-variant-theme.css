@@ -1,4 +1,4 @@
-/* The active server-resolved variant also themes the shared header and portals. */
+/* The active server-resolved variant also themes the footer and portals. */
 body:has(> main[data-product-theme="maritime-blue"]:not([style*="display: none"])) {
   /* Maritime Blue #27293d, with evenly spaced OKLab lightness and a quiet center. */
   --product-page-gradient: linear-gradient(
@@ -185,16 +185,8 @@ body:has(> main[data-product-theme]:not([style*="display: none"])) {
 }
 
 body:has(> main[data-product-theme]:not([style*="display: none"]))
-  > :is(header, footer) {
+  > footer {
   background: transparent;
-}
-
-body:has(
-    > main:is([data-product-theme="patriot-blue"], [data-product-theme="maritime-blue"]):not([style*="display: none"])
-  )
-  > header {
-  background-color: var(--product-newsletter-surface);
-  background-image: var(--product-newsletter-gradient);
 }
 
 main[data-product-theme] {
@@ -337,7 +329,6 @@ main[data-product-theme="maritime-blue"] [data-product-card] {
 
 body:has(> main[data-product-theme="maritime-blue"]:not([style*="display: none"]))
   :is(
-    header input[type="search"],
     footer input[type="email"],
     footer section[aria-labelledby="footer-newsletter-heading"] button
   ) {
@@ -353,8 +344,6 @@ body:has(> main[data-product-theme="maritime-blue"]:not([style*="display: none"]
 
 body:has(> main[data-product-theme]:not([style*="display: none"]))
   :is(
-    header input[type="search"],
-    header nav[aria-label="Hovedmeny"] :is(a, button):is(:hover, :active),
     [role="dialog"]:has(nav[aria-label="Alle sider"]),
     nav[aria-label="Alle sider"]
       :is(button[aria-expanded], [role="region"] ul, [role="region"] > div, a),
