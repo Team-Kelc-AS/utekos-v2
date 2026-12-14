@@ -1,5 +1,7 @@
--- One row per Oslo date and currency. Counts a verified OpenAI touch,
--- not exclusive credit. Revenue is Shopify gross at purchase, before refunds.
+-- One row per Oslo date and currency. Counts paid orders delivered to OpenAI
+-- with a ChatGPT ad click reference (oppref), not exclusive credit. Since
+-- 2026-12-14 every eligible order is delivered, so delivery alone is no touch.
+-- Revenue is Shopify gross at purchase, before refunds.
 select (e.occurred_at at time zone 'Europe/Oslo')::date as paid_date,
        e.payload #>> '{custom_data,currency}' as currency,
        count(*) as paid_orders_with_openai_touch,
@@ -15,10 +17,5 @@ where e.event_name = 'purchase' and a.provider = 'openai_ads'
   and e.payload ->> 'journey_link_reason' = 'linked'
   and e.consent ->> 'marketing' = 'granted'
   and a.skip_reason is null and a.status <> 'skipped_unqualified'
-  and exists (
-    select 1 from ops.provider_dispatch_attempts c
-    where c.provider = a.provider and c.event_name = 'begin_checkout'
-      and c.event_id::text = e.payload ->> 'begin_checkout_event_id'
-      and c.skip_reason is null and c.status <> 'skipped_unqualified'
-  )
+  and (a.response ->> 'clickReferencePresent')::boolean is true
 group by 1, 2 order by 1 desc, 2;

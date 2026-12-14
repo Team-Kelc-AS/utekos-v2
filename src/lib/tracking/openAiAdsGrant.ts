@@ -1,7 +1,9 @@
 export const choiceChange = 'utekos:openai-choice'
+// OpenAI measurement follows the same tracking authorization as the other
+// advertising providers. OpenAI recommends measuring every visit, not only
+// visits that arrive with an oppref, so no ad-specific choice gates the Pixel.
 export const pixelConfigured = process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ENABLED === 'true' &&
   process.env.NEXT_PUBLIC_VERCEL_ENV === 'production' &&
-  process.env.NEXT_PUBLIC_OPENAI_ADS_CHOICE_ENABLED === 'true' &&
   Boolean(process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID?.trim())
 
 export const actions = ['interact_with_accordion', 'size_guide_view', 'size_selected'] as const
@@ -10,6 +12,7 @@ export type ProductAction = typeof actions[number]
 const prefix = '__Host-utekos_oa_'
 const flags = [...actions, 'lead']
 const duration = 30 * 86400 * 1000
+const tokenPattern = /^(\d{13})\.([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/
 export const pendingSizeKey = 'utekos:oa:pending-size'
 
 export function forgetPendingSize() {
@@ -25,29 +28,25 @@ function read(name: string) {
   return document.cookie.split('; ').find(part => part.startsWith(key))?.slice(key.length)
 }
 
-export function choice() {
-  const value = read('choice')
-  return value === 'yes' || value === 'no' ? value : ''
-}
-
+// A random first-party measurement window. It scopes the three-action interest
+// event to one browser for 30 days and carries no click or customer identity.
 export function pixelGrant() {
-  if (choice() !== 'yes') return
-  const match = /^(\d{13})\.([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/.exec(read('pixel') ?? '')
+  const match = tokenPattern.exec(read('browser') ?? '')
   if (!match) return
   const expires = Number(match[1]) + duration
   if (expires > Date.now()) return { expires, leadId: match[2] }
 }
 
-export function withdrawPixel() {
-  forgetPendingSize()
-  for (const name of [...flags, 'pixel']) {
+export function ensurePixelGrant() {
+  const current = pixelGrant()
+  if (current) return current
+  const now = Date.now()
+  document.cookie = prefix + 'browser=' + now + '.' + crypto.randomUUID() + '; Expires=' +
+    new Date(now + duration).toUTCString() + '; Path=/; Secure; SameSite=Lax'
+  for (const name of flags) {
     document.cookie = prefix + name + '=; Max-Age=0; Path=/; Secure; SameSite=Lax'
   }
-  for (const name of ['__oppref', '__obref']) {
-    document.cookie = name + '=; Max-Age=0; Path=/; Secure'
-    document.cookie = name + '=; Max-Age=0; Path=/; Secure; Domain=utekos.no'
-  }
-  window.dispatchEvent(new Event(choiceChange))
+  return pixelGrant()
 }
 
 // Independent flags avoid overwriting a different action in another tab.
