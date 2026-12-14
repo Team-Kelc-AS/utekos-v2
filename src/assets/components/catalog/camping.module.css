@@ -26,6 +26,13 @@
   overflow: hidden;
 }
 @media (min-width: 768px) { .scene { --header-height: 112px; } }
+/* The production badge has a transparent 400px hit area over the mode buttons. */
+@media (max-width: 1400px) {
+  :global(body):has(.scene[data-in-view]) :global(#google-merchantwidget-iframe-wrapper) {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
 .heroImage, .scene iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: none; }
 .heroImage { object-fit: cover; }
 .productsLink {
