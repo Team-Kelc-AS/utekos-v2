@@ -1,7 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import Breadcrumbs from '@/components/Breadcrumbs'
-import SupportJsonLd from '@/components/SupportJsonLd'
 import { SnapCameraTryOn } from '@/components/snap-camera/SnapCameraTryOn'
 import { buildSupportMetadata } from '@/lib/seo/buildSupportMetadata'
 import { supportPages } from '@/lib/seo/supportPages'
@@ -14,7 +13,6 @@ export default function FittingRoomPage() {
   const cameraEnabled = Boolean(process.env.NEXT_PUBLIC_SNAP_CAMERA_KIT_API_TOKEN?.trim() && process.env.NEXT_PUBLIC_SNAP_CAMERA_KIT_LENS_GROUP_ID?.trim())
   return (
     <article className={styles.room}>
-      <SupportJsonLd page="fittingRoom" />
       <div className={styles.wrap}>
         <Breadcrumbs items={supportPages.fittingRoom.breadcrumbs} />
         <header className={styles.hero}>

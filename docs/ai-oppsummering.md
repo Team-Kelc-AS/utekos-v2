@@ -32,12 +32,10 @@ Produktoppsummeringen følger produktvariantens mørke trekkspillgradient.
   AI-merknad, JSON og CSS-punktmarkører inngår ikke.
 - Produkter bruker samme lokale beskrivelse og trekkspilldata som siden,
   med Shopify-beskrivelsen som reserve. Bare publiserte handles aksepteres.
-- Judge.me hentes med `getJudgeMePreview(product.id, 40)` fra den
-  offentlige produktwidgeten. Ett kall med fem sekunders timeout unngår full
-  paginering mens leseren venter. Den eksisterende adapteren kontrollerer produkt-ID
-  og publiserte omtaler, og cacher data i fem minutter. Butikkomtaler blandes
-  ikke inn i produktomtaler. Manglende data er ikke null omtaler.
-- Gjennomsnitt og totalantall kommer direkte fra Judge.me, uten modellberegning.
+- Omtaler kommer fra den lokale filen `src/lib/products/publishedReviews.json`.
+  Shopify-ID-en knytter omtaler til riktig produkt. Butikkomtaler holdes for seg.
+  Manglende data skilles fra et produkt med null publiserte omtaler.
+- Filen inneholder gjennomsnittet og totalantallet fra Judge.me.
   Modellen får maksimalt 40 publiserte omtaler, med stjerner og avgrenset tittel/tekst.
   Navn, ID, kjøpsstatus og dato sendes ikke til modellen. Ved delvis dekning
   viser UI hvor mange omtaler som inngår i kildeutvalget. Hele kildeutvalget

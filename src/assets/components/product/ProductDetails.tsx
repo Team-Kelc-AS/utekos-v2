@@ -8,11 +8,10 @@ import {
 } from "@/components/ui/Accordion";
 
 import { ProductDetailLabel } from "./ProductDetailLabel";
-import { ProductReviewList, StoreReviewList } from "./ProductReviews";
+import { ProductReviewList } from "./ProductReviews";
 import { Separator } from "@/components/ui/separator";
 import { UtekosFAQ } from "./UtekosFAQ";
 import { ProductMaterialGuide } from "@/components/knowledge/RelatedContent";
-import { Suspense } from "react";
 import { getProductPageContent } from "@/lib/products/content";
 import { slugifyVariantOption } from "@/lib/products/slugifyVariantOption";
 import styles from "./product.module.css";
@@ -97,9 +96,7 @@ export function ProductDetails({
         </section>
       )}
       <div className={styles.reviewColumn}>
-        <Suspense fallback={null}>
-          {handle === "comfyrobe" ? <StoreReviewList /> : <ProductReviewList productId={productId} />}
-        </Suspense>
+        <ProductReviewList productId={productId} includeStoreReviews={handle === "comfyrobe"} />
       </div>
       {handle === "utekos-techdown" && (
         <div className={styles.faqColumn}>

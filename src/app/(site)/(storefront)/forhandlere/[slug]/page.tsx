@@ -5,10 +5,9 @@ import Link from "next/link";
 import { notFound } from "next/dist/client/components/not-found";
 import { Suspense } from "react";
 import Breadcrumbs from "@/components/Breadcrumbs";
-import { RetailerActions, RetailerContact, RetailerJsonLd, RetailerLogo } from "@/components/retailers/RetailerContent";
+import { RetailerActions, RetailerContact, RetailerLogo } from "@/components/retailers/RetailerContent";
 import RetailerOpeningHours, { OpeningHoursFallback } from "@/components/retailers/RetailerOpeningHours";
 import { getRetailer, retailers, retailerAvailability, retailerPath } from "@/lib/retailers";
-import { retailerStructuredData } from "@/lib/retailers/structured-data";
 import { googleSansFlex } from "@/lib/fonts";
 import styles from "@/components/retailers/retailers.module.css";
 
@@ -36,7 +35,6 @@ export default async function RetailerPage({ params }: Props) {
   if (!retailer) notFound();
   return (
     <div className={`${googleSansFlex.variable} ${styles.page}`}>
-      <RetailerJsonLd data={retailerStructuredData(retailer)} />
       <div className={styles.container}>
         <div className={styles.breadcrumbs}><Breadcrumbs items={[{ label: "Forsiden", href: "/" }, { label: "Forhandlere", href: "/forhandlere" }, { label: retailer.name }]} /></div>
         <header className={styles.header}>

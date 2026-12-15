@@ -119,10 +119,6 @@
 }
 
 /* Omtaler fra Judge.me */
-.reviewPlaceholder {
-  min-height: 2.75rem;
-}
-
 .reviewSummary {
   display: grid;
   justify-items: end;

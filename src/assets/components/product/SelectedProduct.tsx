@@ -1,5 +1,5 @@
 import "server-only";
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { productCommerce } from "@/lib/shopify/commerce";
 import { SITE_ORIGIN } from "@/lib/seo/site";
 import { selectionKey } from "@/lib/tracking/selection-key";
@@ -160,9 +160,7 @@ export function SelectedProduct({ product }: { product: ShopifyProduct }) {
       sizeGuide={!isComfyrobe && sizeGuide}
       storeReviews={isComfyrobe && (
         <div className={`${styles.reviewSummary} ${styles.comfyReviewSummary}`}>
-          <Suspense fallback={null}>
-            <StoreReviewSummary />
-          </Suspense>
+          <StoreReviewSummary />
         </div>
       )}
     >
@@ -185,9 +183,7 @@ export function SelectedProduct({ product }: { product: ShopifyProduct }) {
       {process.env.KLARNA_IDENTITY_ENABLED === 'true' && <KlarnaProductPreferences />}
       {!isComfyrobe && !isGiftCard && (
         <div className={styles.reviewSummary}>
-          <Suspense fallback={null}>
-            <ProductReviews productId={product.id} />
-          </Suspense>
+          <ProductReviews productId={product.id} />
         </div>
       )}
       <ProductDescription

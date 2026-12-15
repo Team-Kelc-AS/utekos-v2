@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ChristmasArticleJsonLd } from "./components/ChristmasArticleJsonLd";
 import { buildKnowledgeMetadata } from "@/lib/knowledge/buildKnowledgeMetadata";
 import { knowledgeArticles } from "@/lib/knowledge/knowledgeArticles";
@@ -18,10 +19,7 @@ export const metadata = (() => {
     },
   };
 })();
-export default function ArticleLayout({ children }) {
-  return children;
+
+export default function ArticleLayout({ children }: { children: ReactNode }) {
+  return <><ChristmasArticleJsonLd />{children}</>;
 }
-
-<ChristmasArticleJsonLd />
-
-{props.children}

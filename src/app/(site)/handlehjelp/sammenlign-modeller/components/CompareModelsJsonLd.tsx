@@ -1,3 +1,5 @@
+import RouteJsonLd from "@/components/RouteJsonLd";
+import { serializeJsonLd } from "@/lib/seo/JSON-LD/serializeJsonLd";
 import { SITE_ORIGIN as SITE_URL } from "@/lib/seo/site";
 import { comparisonArticle as article } from "../utils/comparisonArticle";
 import type { Graph } from "schema-dts";
@@ -125,12 +127,5 @@ export function buildComparisonJsonLd() {
 
 export function CompareModelsJsonLd() {
   const jsonLd = buildComparisonJsonLd();
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-      }}
-    />
-  );
+  return <RouteJsonLd path={article.path} json={serializeJsonLd(jsonLd)} />;
 }

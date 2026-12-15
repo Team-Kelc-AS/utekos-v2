@@ -22,11 +22,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${googleSansFlex.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <script id="site-jsonld" type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildSiteJsonLd()) }} />
         <StapeScripts />
         <Suspense fallback={null}><Tracking /><Telemetry /></Suspense>
         <Header />
-        <main id="main-content" className="flex flex-1 flex-col">{children}</main>
+        <main id="main-content" className="flex flex-1 flex-col">
+          <script id="site-jsonld" type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildSiteJsonLd()) }} />
+          {children}
+        </main>
         <Footer />
         <GoogleMerchantWidget />
       </body>

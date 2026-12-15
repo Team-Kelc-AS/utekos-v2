@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     }
     const cache = getCache({ namespace: 'page-ai-summary', keyHashFunction: key => key });
     // Share product/review snapshots across instances; a warm summary must not
-    // wait for Shopify and Judge.me again on every activation.
+    // wait for Shopify again on every activation.
     const sourceKey = `source-v1:${target.data.slug}`;
     const cachedSource = target.data.kind === 'product' ? await cache.get(sourceKey) : null;
     const resolvedSource = cachedSource ?? await getSummarySource(target.data);
@@ -131,7 +131,7 @@ export async function POST(request: Request) {
     const stream = new ReadableStream<string>({
       async start(controller) {
         try {
-          // Ratings come directly from Judge.me, before any model text is streamed.
+          // Send the stored rating before any model text is streamed.
           controller.enqueue(`{"reviews":${JSON.stringify(reviews)},"content":`);
           for await (const part of result.stream) {
             if (part.type === 'text-delta') {

@@ -1,11 +1,9 @@
 import Breadcrumbs from "@/components/Breadcrumbs";
-import DealerInquiryForm from "./DealerInquiryForm";
+import DealerInquiryForm from "../DealerInquiryForm";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { buildWebsiteSocialMetadata } from "@/lib/seo/siteMetadata";
-import { RetailerJsonLd } from "@/components/retailers/RetailerContent";
 import { dealerHeading } from "@/lib/retailers";
-import { dealerStructuredData } from "@/lib/retailers/structured-data";
 import { getContactEmailConfig } from "@/lib/contact";
 import { googleSansFlex } from "@/lib/fonts";
 import styles from "@/components/retailers/retailers.module.css";
@@ -23,7 +21,6 @@ export const metadata: Metadata = {
 export default function BecomeDealerPage() {
   return (
     <div className={`${googleSansFlex.variable} ${styles.page}`}>
-      <RetailerJsonLd data={dealerStructuredData()} />
       <div className={styles.container}>
         <div className={styles.breadcrumbs}>
           <Breadcrumbs

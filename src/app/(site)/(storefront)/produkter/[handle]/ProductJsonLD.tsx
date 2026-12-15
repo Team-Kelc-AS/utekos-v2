@@ -1,32 +1,21 @@
 import "server-only";
 
-import {
-  buildProductPageJsonLd,
-  serializeProductJsonLd,
-} from "@/lib/seo/JSON-LD/buildProductJsonLd";
-
+import RouteJsonLd from "@/components/RouteJsonLd";
 import { getJudgeMeReviews } from "@/lib/products/judgeme";
-import { getProduct } from "@/lib/shopify/getProduct";
-import { io } from "next/dist/server/request/io";
+import { buildProductPageJsonLd, serializeProductJsonLd } from "@/lib/seo/JSON-LD/buildProductJsonLd";
+import { productPath } from "@/lib/seo/site";
+import type { ShopifyProduct } from "@/lib/shopify/getProduct";
 
-export default async function ProductJsonLD({
-  params,
-}: {
-  params: Promise<{ handle: string }>;
-}) {
-  await io();
-  const { handle } = await params;
-  const product = await getProduct(handle);
-  if (!product) return null;
-  const reviews = await getJudgeMeReviews(product.id);
+export default function ProductJsonLD({ product }: { product: ShopifyProduct }) {
+  const reviews = getJudgeMeReviews(product.id);
   const data = buildProductPageJsonLd(product, reviews);
   if (!data) return null;
 
   return (
-    <script
+    <RouteJsonLd
       id="product-jsonld"
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: serializeProductJsonLd(data) }}
+      path={productPath(product.handle)}
+      json={serializeProductJsonLd(data)}
     />
   );
 }

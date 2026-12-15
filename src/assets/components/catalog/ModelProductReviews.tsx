@@ -1,14 +1,12 @@
 import 'server-only';
 import Image from 'next/image';
-import { io } from 'next/dist/server/request/io';
 import { getJudgeMePreview } from '@/lib/products/judgeme';
 import { InfoDialogButton } from './InfoDialogButton';
 import styles from './camping.module.css';
 import cardStyles from './model-reviews.module.css';
 
-export async function ModelProductReviews({ productId, showProviderLogo = true, hideEmpty = false, appearance = 'default' }: { productId: string; showProviderLogo?: boolean; hideEmpty?: boolean; appearance?: 'default' | 'card' }) {
-  await io();
-  const data = await getJudgeMePreview(productId);
+export function ModelProductReviews({ productId, showProviderLogo = true, hideEmpty = false, appearance = 'default' }: { productId: string; showProviderLogo?: boolean; hideEmpty?: boolean; appearance?: 'default' | 'card' }) {
+  const data = getJudgeMePreview(productId);
   if (!data) return <p className={styles.reviewStatus}>Omtalene er ikke tilgjengelige akkurat nå.</p>;
   if (!data.count && hideEmpty) return null;
   if (!data.count) return <p className={styles.reviewStatus}>Ingen publiserte omtaler ennå.</p>;

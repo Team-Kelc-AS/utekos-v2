@@ -1,5 +1,4 @@
 import 'server-only';
-import { Suspense } from 'react';
 import { ProductCard } from '@/components/ProductCard/ProductCard';
 import dunCardImage from '../../../../public/images/kunnskap/dun_1440_1800.webp';
 import { optionParam } from '@/lib/products/variants';
@@ -37,9 +36,7 @@ export function ModelProductCard({ product, variant: preview }: { product: Shopi
   return <div data-product-model={product.handle}>
     <ProductCard product={product} variant={variant} video={productVariantVideo(product.handle, variant)} />
     <div className={styles.cardHelp}>
-      <Suspense fallback={<p className={styles.reviewStatus}>Henter omtaler …</p>}>
-        <ModelProductReviews productId={product.id} />
-      </Suspense>
+      <ModelProductReviews productId={product.id} />
     </div>
   </div>;
 }

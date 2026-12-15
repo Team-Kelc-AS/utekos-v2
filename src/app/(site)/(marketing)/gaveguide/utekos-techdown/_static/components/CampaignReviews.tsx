@@ -1,6 +1,5 @@
 import 'server-only'
 
-import { cacheLife, cacheTag } from 'next/cache'
 import Link from 'next/link'
 
 import { getJudgeMePreview } from '@/lib/products/judgeme'
@@ -8,23 +7,9 @@ import { getJudgeMePreview } from '@/lib/products/judgeme'
 import { campaign } from '../../_data/campaign'
 import styles from '../../_styles/techdown.module.css'
 
-async function getCampaignReviews(productId: string) {
-  'use cache'
-
-  cacheLife({
-    stale: 300,
-    revalidate: 300,
-    expire: 3600,
-  })
-
-  cacheTag(`judgeme:product:${productId}`)
-
-  return getJudgeMePreview(productId, 3)
-}
-
-export default async function CampaignReviews() {
+export default function CampaignReviews() {
   const product = campaign.techDown
-  const data = await getCampaignReviews(product.productId)
+  const data = getJudgeMePreview(product.productId)
 
   if (!data || data.count === 0) return null
 

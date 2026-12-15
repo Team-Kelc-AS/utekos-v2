@@ -1,3 +1,5 @@
+import RouteJsonLd from "@/components/RouteJsonLd";
+import { serializeJsonLd } from "@/lib/seo/JSON-LD/serializeJsonLd";
 import {
   BREADCRUMB_ID,
   ORGANIZATION_ID,
@@ -51,12 +53,5 @@ export async function FunctionalityJsonLd() {
     "@graph": [webPage, breadcrumb],
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-      }}
-    />
-  );
+  return <RouteJsonLd path={new URL(PAGE_URL).pathname} json={serializeJsonLd(jsonLd)} />;
 }

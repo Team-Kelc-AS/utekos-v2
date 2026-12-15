@@ -1,9 +1,8 @@
-import { KnowledgeJsonLd } from '@/components/knowledge/KnowledgeJsonLd'
 import { KnowledgeOverviewBreadcrumbs } from '@/components/knowledge/KnowledgeOverviewBreadcrumbs'
-import { KnowledgeSignupCallout } from './KnowledgeSignupCallout'
-import { KnowledgeFeaturedStories, KnowledgeArticleGrid } from './KnowledgeOverviewStories'
+import { KnowledgeSignupCallout } from '../KnowledgeSignupCallout'
+import { KnowledgeFeaturedStories, KnowledgeArticleGrid } from '../KnowledgeOverviewStories'
 import { buildKnowledgeOverviewMetadata } from '@/lib/knowledge/buildKnowledgeMetadata'
-import styles from './knowledgeOverview.module.css'
+import styles from '../knowledgeOverview.module.css'
 
 export const metadata = buildKnowledgeOverviewMetadata()
 
@@ -33,5 +32,3 @@ Norsk klima krever bevisste valg for at uterommet og naturopplevelsene skal fung
 
   </div>
 </div>
-
-<KnowledgeJsonLd />

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { buildWebsiteSocialMetadata } from "@/lib/seo/siteMetadata";
 import Breadcrumbs from "@/components/Breadcrumbs";
-import { DealerCallout, RetailerCard, RetailerJsonLd } from "@/components/retailers/RetailerContent";
+import { DealerCallout, RetailerCard } from "@/components/retailers/RetailerContent";
 import { retailers, retailerHeading, retailerIntro } from "@/lib/retailers";
-import { retailerOverviewStructuredData } from "@/lib/retailers/structured-data";
 import { googleSansFlex } from "@/lib/fonts";
 import styles from "@/components/retailers/retailers.module.css";
 
@@ -19,7 +18,6 @@ export const metadata: Metadata = {
 export default function RetailersPage() {
   return (
     <div className={`${googleSansFlex.variable} ${styles.page}`}>
-      <RetailerJsonLd data={retailerOverviewStructuredData()} />
       <div className={styles.container}>
         <div className={styles.breadcrumbs}><Breadcrumbs items={[{ label: "Forsiden", href: "/" }, { label: "Forhandlere" }]} /></div>
         <header className={styles.header}><h1>{retailerHeading}</h1><p className={styles.intro}>{retailerIntro}</p></header>

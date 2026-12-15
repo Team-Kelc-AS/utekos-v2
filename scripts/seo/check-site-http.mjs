@@ -7,15 +7,19 @@ const base = process.env.SEO_TEST_ORIGIN ?? 'http://localhost:3000';
 const output = process.env.SEO_TEST_OUTPUT ?? '/tmp/utekos-site-seo-http';
 const preview = process.env.SEO_EXPECT_PREVIEW === '1';
 fs.mkdirSync(output, { recursive: true });
-const routes = ['/', '/kontaktskjema', '/om-oss', '/handlehjelp/storrelsesguide', '/handlehjelp/vask-og-vedlikehold', '/frakt-og-retur', '/personvern', '/forhandlere', '/produkter', '/produkter/camping-og-bobil/nbcc', '/produkter/utekos-techdown', '/uteguiden', '/uteguiden/hvorfor-blir-man-kald'];
+const routes = ['/', '/kontaktskjema', '/om-oss', '/handlehjelp/storrelsesguide', '/handlehjelp/vask-og-vedlikehold', '/frakt-og-retur', '/personvern', '/forhandlere', '/produkter', '/produkter/camping-og-bobil/nbcc', '/produkter/gavekort', '/produkter/utekos-techdown', '/uteguiden', '/uteguiden/hvorfor-blir-man-kald'];
 const agents = { browser: 'Mozilla/5.0', google: 'Googlebot', bing: 'bingbot', facebook: 'facebookexternalhit/1.1' };
 const results = [];
 
 function checkIdentity($, route) {
   const script = $('script#site-jsonld[type="application/ld+json"]');
   assert.equal(script.length, 1, `Root graph count: ${route}`);
+  // Inspect the HTTP response before hydration can relocate a streamed script.
+  assert.equal($('main').length, 1, `Main count: ${route}`);
+  assert.equal($('main#main-content > script#site-jsonld').length, 1, `Root graph placement: ${route}`);
   const all = [];
   $('script[type="application/ld+json"]').each((_, el) => {
+    assert.equal($(el).closest('main#main-content').length, 1, `JSON-LD outside main: ${route}`);
     const data = JSON.parse($(el).text());
     all.push(...(data['@graph'] ?? [data]));
   });
@@ -65,7 +69,7 @@ for (const route of routes) {
     const nodes = checkIdentity($, route);
     if (route === '/') assert.deepEqual(nodes.map(node => node['@type']), ['OnlineStore', 'WebSite']);
     if (route.startsWith('/uteguiden/')) assert.equal(nodes.filter(node => node['@type'] === 'Article').length, 1);
-    if (route === '/produkter/utekos-techdown') {
+    if (route === '/produkter/utekos-techdown' || route === '/produkter/gavekort') {
       const product = nodes.find(node => ['Product', 'ProductGroup'].includes(node['@type']));
       assert.ok(product);
       for (const variant of product.hasVariant ?? [product]) assert.equal(variant.offers.seller['@id'], 'https://utekos.no/#organization');

@@ -1,8 +1,7 @@
 import 'server-only';
 
 import Image from 'next/image';
-import { io } from 'next/dist/server/request/io';
-import { getJudgeMeReviews, getJudgeMeStoreReviews, type JudgeMeReview } from '@/lib/products/judgeme';
+import { getJudgeMeReviews, storeReviews, type JudgeMeReview } from '@/lib/products/judgeme';
 import styles from './ProductReviews.module.css';
 
 const dateFormat = new Intl.DateTimeFormat('nb-NO', { dateStyle: 'long', timeZone: 'Europe/Oslo' });
@@ -28,11 +27,8 @@ function ReviewItems({ reviews, verifiedLabel }: { reviews: JudgeMeReview[]; ver
   ));
 }
 
-export async function ProductReviews({ productId }: { productId: string }) {
-  // Optional reviews can fall back to a seconds cache; resolve that at request
-  // time, outside Next 16.3.8's final prerender cache-warming pass.
-  await io();
-  const data = await getJudgeMeReviews(productId);
+export function ProductReviews({ productId }: { productId: string }) {
+  const data = getJudgeMeReviews(productId);
   if (!data || data.count === 0) return null;
 
   return (
@@ -48,25 +44,45 @@ export async function ProductReviews({ productId }: { productId: string }) {
   );
 }
 
-export async function ProductReviewList({ productId }: { productId: string }) {
-  await io();
-  const data = await getJudgeMeReviews(productId);
-  if (!data || data.reviews.length === 0) return null;
+export function ProductReviewList({ productId, includeStoreReviews }: {
+  productId: string;
+  includeStoreReviews: boolean;
+}) {
+  const product = getJudgeMeReviews(productId);
+  const showStore = includeStoreReviews && storeReviews.reviews.length > 0;
+  if (!product?.reviews.length && !showStore) return null;
+
   return (
-    <section id="produktomtaler" className={`${styles.panel} ${styles.reviewPanel}`} aria-label="Kundeomtaler fra Judge.me" data-journey-section="reviews">
-          <h2 className={styles.heading}>Kundeomtaler</h2>
-          {data.reviews.length < data.count && <p className={styles.partial}>Viser {data.reviews.length} av {data.count} omtaler.</p>}
-          <ul className={styles.list} tabIndex={0} aria-label="Les kundeomtalene">
-            <ReviewItems reviews={data.reviews} verifiedLabel="Bekreftet kjøp" />
+    <section
+      id="produktomtaler"
+      className={`${styles.panel} ${styles.reviewPanel}`}
+      aria-label="Kundeomtaler fra Judge.me"
+      data-journey-section="reviews"
+      data-review-scope={showStore ? 'store' : undefined}
+    >
+      {product && product.reviews.length > 0 && (
+        <>
+          <h2 className={styles.heading}>{showStore ? 'Produktomtaler' : 'Kundeomtaler'}</h2>
+          <ul className={styles.list} tabIndex={0} aria-label="Les produktomtalene">
+            <ReviewItems reviews={product.reviews} verifiedLabel="Bekreftet kjøp" />
           </ul>
+        </>
+      )}
+      {showStore && (
+        <div id="kundeomtaler" className={styles.storeList}>
+          <h2 className={styles.heading}>Omtaler av Utekos</h2>
+          <ul className={styles.list} aria-label="Les butikkomtalene">
+            <ReviewItems reviews={storeReviews.reviews} verifiedLabel="Bekreftet kunde" />
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
 
-export async function StoreReviewSummary() {
-  await io();
-  const data = await getJudgeMeStoreReviews();
-  if (!data || data.reviews.length === 0) return null;
+export function StoreReviewSummary() {
+  const data = storeReviews;
+  if (data.reviews.length === 0) return null;
   const average = data.reviews.length === data.count
     ? data.reviews.reduce((sum, review) => sum + review.rating, 0) / data.count
     : null;
@@ -87,22 +103,6 @@ export async function StoreReviewSummary() {
         </div>
         <Image src="/logo-judgme.svg" alt="Judge.me" width={1187} height={224} className={styles.logo} />
       </div>
-    </section>
-  );
-}
-
-export async function StoreReviewList() {
-  await io();
-  const data = await getJudgeMeStoreReviews();
-  if (!data || data.reviews.length === 0) return null;
-
-  return (
-    <section id="kundeomtaler" className={`${styles.panel} ${styles.reviewPanel}`} aria-label="Kundeomtaler om Utekos fra Judge.me" data-journey-section="reviews" data-review-scope="store">
-      <h2 className={styles.heading}>Kundeomtaler</h2>
-      {data.reviews.length < data.count && <p className={styles.partial}>Viser {data.reviews.length} av {data.count} omtaler.</p>}
-      <ul className={styles.list} tabIndex={0} aria-label="Les kundeomtalene">
-        <ReviewItems reviews={data.reviews} verifiedLabel="Bekreftet kunde" />
-      </ul>
     </section>
   );
 }

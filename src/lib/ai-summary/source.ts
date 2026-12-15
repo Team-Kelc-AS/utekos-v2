@@ -20,5 +20,5 @@ export async function getSummarySource(target: SummaryTarget): Promise<SummarySo
   if (!handles.includes(target.slug)) return null;
   const product = await getProduct(target.slug);
   if (!product) return null;
-  return buildProductSummarySource(product, await getJudgeMePreview(product.id, 40));
+  return buildProductSummarySource(product, getJudgeMePreview(product.id, 40));
 }

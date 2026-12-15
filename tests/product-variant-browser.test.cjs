@@ -42,6 +42,8 @@ async function fixture(t, engine, handle, query = '') {
   await product.waitFor();
   const initial = await product.getAttribute('data-product-variant');
   assert.equal(await page.locator('main').count(), 1);
+  assert.equal(await page.locator('main#main-content > script#site-jsonld').count(), 1);
+  assert.equal(await page.locator('main#main-content > script#product-jsonld').count(), 1);
   requests.length = 0;
   t.after(() => {
     assert.deepEqual(errors, []);
@@ -102,3 +104,15 @@ for (const engine of [chromium, webkit]) {
     assert.equal((await checkout).postDataJSON().size, expected);
   });
 }
+
+test('soft navigation drops the previous product graph, including hidden routes', options, async t => {
+  const { page } = await fixture(t, chromium, 'gavekort');
+  const scripts = 'script[type="application/ld+json"]';
+  await page.evaluate(() => { window.sameDocument = true; });
+  await page.locator('a[href="/uteguiden"]').first().evaluate(link => link.click());
+  await page.waitForURL('**/uteguiden');
+  await page.waitForFunction(() => document.getElementById('knowledge-overview') && !document.getElementById('product-jsonld'));
+  assert.equal(await page.evaluate(() => window.sameDocument), true);
+  assert.equal(await page.locator(scripts).count(), 2);
+  assert.equal(await page.locator('main#main-content ' + scripts).count(), 2);
+});

@@ -1,3 +1,5 @@
+import RouteJsonLd from "@/components/RouteJsonLd";
+import { serializeJsonLd } from "@/lib/seo/JSON-LD/serializeJsonLd";
 import { cacheLife, cacheTag } from 'next/cache'
 import { christmasCampaignPrices } from '../prices'
 import type {
@@ -102,12 +104,5 @@ export async function BergenDeliveryJsonLd() {
     }
   }
 
-  return (
-    <script
-      type='application/ld+json'
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c')
-      }}
-    />
-  )
+  return <RouteJsonLd path={new URL(currentUrl).pathname} json={serializeJsonLd(jsonLd)} />;
 }

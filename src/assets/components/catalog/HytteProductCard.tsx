@@ -11,8 +11,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ModelProductReviews } from "./ModelProductReviews";
 import { ShoppingBag } from "lucide-react";
-import { Suspense } from "react";
-import { descriptionPreview } from "@/lib/products/descriptionPreview";
 import { formatMoney } from "@/lib/products/money";
 import { hytteImageSizes } from "@/lib/catalog/hytteContent";
 import { productCommerce } from "@/lib/shopify/commerce";
@@ -43,7 +41,6 @@ export function HytteProductCard({
   const color = options.find(
     (option) => optionParam(option.name) === "farge",
   )?.value;
-  const preview = descriptionPreview(product.description, 150).text;
 
   return (
     <article
@@ -79,14 +76,12 @@ export function HytteProductCard({
             {title}
           </Link>
         </h3>
-        <Suspense fallback={null}>
-          <ModelProductReviews
-            productId={product.id}
-            showProviderLogo={false}
-            hideEmpty
-            appearance="card"
-          />
-        </Suspense>
+        <ModelProductReviews
+          productId={product.id}
+          showProviderLogo={false}
+          hideEmpty
+          appearance="card"
+        />
         <div className={styles.footer}>
           <div>
             <span className={styles.priceLabel}>Pris</span>

@@ -1,0 +1,452 @@
+{
+  "products": [
+    {
+      "handle": "utekos-dun",
+      "id": "gid://shopify/Product/7710040391928",
+      "average": 5,
+      "count": 1,
+      "reviews": [
+        {
+          "id": "f93c1f4a-14e4-41b6-bd89-f423129ca4b7",
+          "author": "Mathias",
+          "rating": 5,
+          "title": "",
+          "body": "Helt genialt å dra frem i veldig mange situasjoner. Anbefales!",
+          "date": "2025-11-01T14:21:24Z",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "handle": "utekos-mikrofiber",
+      "id": "gid://shopify/Product/7710040752376",
+      "average": 5,
+      "count": 5,
+      "reviews": [
+        {
+          "id": "8d9951e4-d067-4be8-b90e-c23502cc0b81",
+          "author": "Anonym",
+          "rating": 5,
+          "title": "",
+          "body": "Super utekosdress 🤩",
+          "date": "2026-01-06T17:12:10Z",
+          "verified": true
+        },
+        {
+          "id": "d4146dd9-d548-44f4-8f98-49a1eceea489",
+          "author": "Gunnar Lie Eide",
+          "rating": 5,
+          "title": "",
+          "body": "Utekos er prøvd på altan i sur nordaustavind og 4 grader. Den svarte til forventningene. Lurt å lære seg rett bruk av snøring. Den holdt meg varm og god. 🤩",
+          "date": "2026-04-05T15:34:19Z",
+          "verified": true
+        },
+        {
+          "id": "8194b24f-4221-440e-92b3-dcc5b1bd0984",
+          "author": "Ørjan",
+          "rating": 5,
+          "title": "",
+          "body": "Veldig behagelig på. Veldig hyggelig og hjelpsom betjening som stilte opp med varene under 24 timer etter bestilling.",
+          "date": "2026-02-28T17:06:19Z",
+          "verified": true
+        },
+        {
+          "id": "00bfb52c-7e20-49ee-b624-253e4fc5028b",
+          "author": "Anonym",
+          "rating": 5,
+          "title": "",
+          "body": "Kjempe fornøyd.",
+          "date": "2026-05-18T19:17:12Z",
+          "verified": true
+        },
+        {
+          "id": "de6fe126-74dc-45f0-8cc5-dbd8418a22fd",
+          "author": "Carina Johansen",
+          "rating": 5,
+          "title": "",
+          "body": "Fantastisk 😊",
+          "date": "2026-01-24T21:53:25Z",
+          "verified": true
+        }
+      ]
+    },
+    {
+      "handle": "utekos-stapper",
+      "id": "gid://shopify/Product/7710325899512",
+      "average": 5,
+      "count": 4,
+      "reviews": [
+        {
+          "id": "440b9a48-bc5d-4fff-975e-f8e952290023",
+          "author": "Anders Killingberg Brørvik",
+          "rating": 5,
+          "title": "",
+          "body": "Perfekt passform",
+          "date": "2026-12-11T09:38:47Z",
+          "verified": true
+        },
+        {
+          "id": "25f0368a-fbd3-4b55-9925-6e3261bd1a2c",
+          "author": "Arild Rosnes",
+          "rating": 5,
+          "title": "",
+          "body": "Lett og pakke inn «dressen»",
+          "date": "2026-11-29T22:53:54Z",
+          "verified": true
+        },
+        {
+          "id": "7c74938d-b90a-4b61-b5a1-43606897e3a9",
+          "author": "Christian Hafsmoe",
+          "rating": 5,
+          "title": "",
+          "body": "Samboeren min elsker denne❤️",
+          "date": "2026-06-21T09:04:19Z",
+          "verified": true
+        },
+        {
+          "id": "4a39c398-c751-4a28-ab3f-b0990b54cf2a",
+          "author": "Knut Arne Nygaard",
+          "rating": 5,
+          "title": "",
+          "body": "Etter å ha ringt inn å snakket med en hyggelig mannsperson fikk vi til å gjøre Utekosen om til en jakke. Varm og god samtidig som den er veldig lett og heldekkende med hette. Denne holder en varm fra hode til tå",
+          "date": "2026-01-05T13:51:40Z",
+          "verified": true
+        }
+      ]
+    },
+    {
+      "handle": "comfyrobe",
+      "id": "gid://shopify/Product/8036341448952",
+      "average": 5,
+      "count": 2,
+      "reviews": [
+        {
+          "id": "d233408e-4015-43f7-b136-af388cd3c3ac",
+          "author": "Anonym",
+          "rating": 5,
+          "title": "",
+          "body": "Har brukt den hver dag siden jeg fikk den. Kjempefornøyd. Har anbefalt den til flere.",
+          "date": "2026-11-13T14:49:30Z",
+          "verified": true
+        },
+        {
+          "id": "7b4f1dd0-1a57-4eab-88a3-46c7f10c70a8",
+          "author": "Rune Gulbrandsen",
+          "rating": 5,
+          "title": "",
+          "body": "Veldig god jakke 🙂",
+          "date": "2026-11-09T18:19:55Z",
+          "verified": true
+        }
+      ]
+    },
+    {
+      "handle": "utekos-techdown",
+      "id": "gid://shopify/Product/9240112693496",
+      "average": 4.92,
+      "count": 24,
+      "reviews": [
+        {
+          "id": "ce128a68-ae4f-4634-9d12-2f58fdc001f6",
+          "author": "Anders Killingberg Brørvik",
+          "rating": 5,
+          "title": "",
+          "body": ".",
+          "date": "2026-12-11T09:39:12Z",
+          "verified": true
+        },
+        {
+          "id": "4c24eed9-2a3c-40f0-8fa6-2ef26eab3244",
+          "author": "Anonym",
+          "rating": 5,
+          "title": "",
+          "body": "Passet fint",
+          "date": "2026-08-31T07:22:53Z",
+          "verified": true
+        },
+        {
+          "id": "d8cc5bd5-86d4-4dc1-9056-158d39e7e996",
+          "author": "Anonym",
+          "rating": 5,
+          "title": "",
+          "body": "God og varm",
+          "date": "2026-08-25T06:58:30Z",
+          "verified": true
+        },
+        {
+          "id": "f3de623f-8ffd-47c7-b3c4-2f6951bb4ee4",
+          "author": "Anonym",
+          "rating": 5,
+          "title": "",
+          "body": "Kjæmpeplagg",
+          "date": "2026-05-19T20:16:23Z",
+          "verified": true
+        },
+        {
+          "id": "12bf6af2-7c17-4626-a8d6-042593b8d538",
+          "author": "Richard Rasmussen",
+          "rating": 5,
+          "title": "",
+          "body": "Kona ble kjempefornøyd",
+          "date": "2025-12-02T19:10:31Z",
+          "verified": true
+        },
+        {
+          "id": "b6b3d55e-7168-4d02-99cd-9b7bcc95a0ff",
+          "author": "Anonym",
+          "rating": 4,
+          "title": "",
+          "body": "Bra produkt",
+          "date": "2026-02-01T15:32:39Z",
+          "verified": true
+        },
+        {
+          "id": "826d91a6-8ca4-4f7b-982c-284916fa123b",
+          "author": "Arild Rosnes",
+          "rating": 5,
+          "title": "",
+          "body": "Noe av det smarteste jeg har kjøpt på lenge. Passer perfekt i størrelsen. Lett og bruke / få av og på. Blir brukt på bobil turer.  🤩☀️😇🚍🌾",
+          "date": "2026-11-29T22:53:15Z",
+          "verified": true
+        },
+        {
+          "id": "3acb32d5-444e-46a3-a74d-59e71b6c0d61",
+          "author": "Yvonne Haugland",
+          "rating": 5,
+          "title": "",
+          "body": "Kjempegod service og hjelp med bestilling og valg av str👍😀",
+          "date": "2026-11-24T11:20:36Z",
+          "verified": true
+        },
+        {
+          "id": "6ec38218-bc1e-49da-b307-ff64c963d813",
+          "author": "Anonym",
+          "rating": 5,
+          "title": "",
+          "body": "God passform og normal i str. Nydelig kvalitet",
+          "date": "2026-12-11T13:19:39Z",
+          "verified": true
+        },
+        {
+          "id": "295bb9ce-e6a2-40e5-8df0-ec40a10ce70f",
+          "author": "Per Erik Skei",
+          "rating": 4,
+          "title": "",
+          "body": "Gave til fruen: Tilbakemeldingen var Meget bra og anbefalte at jeg og bestilte en til meg. Kommer til å bestille 1 stk til.",
+          "date": "2026-08-24T05:10:49Z",
+          "verified": true
+        },
+        {
+          "id": "a854eac4-592a-526d-b99e-fbb8e9e866af",
+          "author": "Lisa",
+          "rating": 5,
+          "title": "",
+          "body": "Veldig bra. Kjøpt stor, og den var varm, passe romslig og lang nok, jeg er 172 cm. Kan både gå med den, og lukkes nede ved bena når jeg sitter.",
+          "date": "2026-09-01T17:29:14Z",
+          "verified": true
+        },
+        {
+          "id": "5d2ab61e-cf6c-4932-94b3-894e9be54680",
+          "author": "Edvin Ole Holstad",
+          "rating": 5,
+          "title": "",
+          "body": "Fantastisk plagg. Mange som bestiller nå etter Camp Expo på Hellerudsletta.",
+          "date": "2026-09-21T17:29:18Z",
+          "verified": true
+        },
+        {
+          "id": "f2507f20-35d3-4fe3-b77d-72352e3e08cf",
+          "author": "Steinar Rask",
+          "rating": 5,
+          "title": "",
+          "body": "Veldig bra produkt og ikke minst service.",
+          "date": "2026-09-19T17:32:55Z",
+          "verified": true
+        },
+        {
+          "id": "bf3aaabb-b777-482d-8821-0e819d7034f6",
+          "author": "Odd Bergesen",
+          "rating": 5,
+          "title": "",
+          "body": "Fruen var veldig glad for gaven, og den passet perfekt og var veldig varm og god.",
+          "date": "2026-08-07T19:05:13Z",
+          "verified": true
+        },
+        {
+          "id": "d4c56c61-0724-4fe1-8efd-841378df9530",
+          "author": "Heidi Schlottmann",
+          "rating": 5,
+          "title": "",
+          "body": "Super service og glede meg til å skulle bruke produktet. Virker til å levere på kvalitet.",
+          "date": "2026-08-02T06:56:40Z",
+          "verified": true
+        },
+        {
+          "id": "0665da23-1936-49a6-accf-342a6791ba41",
+          "author": "Heidi",
+          "rating": 5,
+          "title": "",
+          "body": "Veldig fin passform og kvalitet! Blir deilig å ha ute på hytta og gjør at utesesongen på terrassen kan starte enda tidligere! Blir nok kjøpt inn noen flere",
+          "date": "2025-12-30T09:44:33Z",
+          "verified": true
+        },
+        {
+          "id": "4844bf30-e52b-4f3f-9ce3-c1c660fbeb12",
+          "author": "Håkon Ingul",
+          "rating": 5,
+          "title": "",
+          "body": "Veldig fint og bra produkt.",
+          "date": "2026-06-09T20:02:54Z",
+          "verified": true
+        },
+        {
+          "id": "8e6818b1-9014-49ee-9802-af278e8c259b",
+          "author": "Ole Martin Grinde",
+          "rating": 5,
+          "title": "",
+          "body": "Har ikke hatt andlendnig og bruke den enda siden jeg har vært på jobb",
+          "date": "2026-05-11T16:43:40Z",
+          "verified": true
+        },
+        {
+          "id": "092bb084-2f7a-4954-b92f-d0595d3700d5",
+          "author": "Anonym",
+          "rating": 5,
+          "title": "",
+          "body": "Jeg kjøpte den til sønnen min som sitter i rullestolen og nå holder han seg godt og varmt 👍",
+          "date": "2026-02-09T00:36:38Z",
+          "verified": true
+        },
+        {
+          "id": "f1d93cf1-7142-4929-9326-7850a451cbd7",
+          "author": "Inger Marie Vuolab Olafsen",
+          "rating": 5,
+          "title": "",
+          "body": "Har ikke fått prøvd enda ,men den kjennes deilig ut.",
+          "date": "2026-05-18T16:44:28Z",
+          "verified": true
+        },
+        {
+          "id": "b7bff633-6e56-46ab-9187-0cf6a1c63b5f",
+          "author": "Anonym",
+          "rating": 5,
+          "title": "",
+          "body": "I haven’t tried it outside yet, but I can’t wait! Very comfortable to wear and good fit.",
+          "date": "2025-12-17T19:37:48Z",
+          "verified": true
+        },
+        {
+          "id": "29ff574d-49b3-499e-8215-d09e87b432e8",
+          "author": "Monika Hansen",
+          "rating": 5,
+          "title": "",
+          "body": "Den var utrolig deilig å ha på ute i sneborgen. Varm og god over hele kroppen.",
+          "date": "2026-02-23T09:45:09Z",
+          "verified": true
+        },
+        {
+          "id": "0f9b395d-4363-425b-8f84-a75ee0d95029",
+          "author": "Anonym",
+          "rating": 5,
+          "title": "",
+          "body": "Veldig kjekk å ha på kalde kvelder, gjør at du ikke trenger å gå pga. at du fryser😊",
+          "date": "2026-03-16T18:16:11Z",
+          "verified": true
+        },
+        {
+          "id": "8568ba22-303f-4dd2-9e2e-095a5b3f83bc",
+          "author": "Karin Haugo",
+          "rating": 5,
+          "title": "",
+          "body": "Enkelt å bestille, rask levering og flott produkt! 😊👍",
+          "date": "2026-01-14T19:00:32Z",
+          "verified": true
+        }
+      ]
+    },
+    {
+      "handle": "gavekort",
+      "id": "gid://shopify/Product/10299245494520",
+      "average": 0,
+      "count": 0,
+      "reviews": []
+    }
+  ],
+  "store": {
+    "count": 8,
+    "reviews": [
+      {
+        "id": "04dbbcf7-4f3d-4fe0-ad21-b3fddec49a08",
+        "author": "Arild Rosnes",
+        "rating": 5,
+        "title": "",
+        "body": "Kjapp tid fra bestilling til levering. Anbefales",
+        "date": "2026-11-29T22:54:43.000Z",
+        "verified": true
+      },
+      {
+        "id": "3e573f19-8856-46b1-836f-8f113fda1099",
+        "author": "Anonym",
+        "rating": 5,
+        "title": "",
+        "body": "Ok",
+        "date": "2026-08-31T07:23:14.000Z",
+        "verified": true
+      },
+      {
+        "id": "555ea556-6360-470a-b0c4-fdd5d9e367c1",
+        "author": "Håkon Ingul",
+        "rating": 5,
+        "title": "",
+        "body": "Enkelt og rask levering.",
+        "date": "2026-06-09T20:03:30.000Z",
+        "verified": true
+      },
+      {
+        "id": "fba6cc95-3740-4474-a988-0ceab83c932f",
+        "author": "Gunnar Lie Eide",
+        "rating": 5,
+        "title": "",
+        "body": "God støtte på telefon etter at jeg skrev mail om at jeg hadde gjort feil i bestillingen 🤩",
+        "date": "2026-04-05T15:36:11.000Z",
+        "verified": true
+      },
+      {
+        "id": "b51f3aea-0fc6-4f77-8a88-3db6021b6b3e",
+        "author": "Therese Westgaard",
+        "rating": 4,
+        "title": "",
+        "body": "Litt lite informasjon om forsendelsen, men varen kom innen rimelig tid.",
+        "date": "2025-12-17T19:38:53.000Z",
+        "verified": true
+      },
+      {
+        "id": "83425548-6b03-407b-b765-f4b7772e0108",
+        "author": "Knut Arne Nygaard",
+        "rating": 5,
+        "title": "",
+        "body": "Rask og grei behandling. Alt som var bestilt var raskt levert",
+        "date": "2026-01-05T13:53:00.000Z",
+        "verified": true
+      },
+      {
+        "id": "eee6ac74-3104-49b8-8ee5-6247906d906e",
+        "author": "Stig Einar Losvik Einar",
+        "rating": 5,
+        "title": "",
+        "body": "Håper dere får posen på lager igjen",
+        "date": "2026-02-07T17:21:33.000Z",
+        "verified": true
+      },
+      {
+        "id": "3eeace9f-cf93-4068-940b-161240d1341d",
+        "author": "Mathias",
+        "rating": 5,
+        "title": "",
+        "body": "Raskt og problemfritt, akkurat som lovet.",
+        "date": "2025-11-01T14:22:03.000Z",
+        "verified": false
+      }
+    ]
+  }
+}

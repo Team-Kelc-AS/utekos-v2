@@ -1,14 +1,11 @@
 import "server-only";
 
 import Image from "next/image";
-import { io } from "next/dist/server/request/io";
 import { getJudgeMePreview } from "@/lib/products/judgeme";
 import styles from "./techdown-purchase.module.css";
 
-export async function TechDownReviewTeaser({ productId }: { productId: string }) {
-  // Omtalene kan falle tilbake til en kort cache, som på produktsiden.
-  await io();
-  const rating = await getJudgeMePreview(productId);
+export function TechDownReviewTeaser({ productId }: { productId: string }) {
+  const rating = getJudgeMePreview(productId);
 
   return (
     <a href="#kundeomtaler" className={styles.reviewSummary}>

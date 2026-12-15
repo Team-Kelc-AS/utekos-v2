@@ -11,7 +11,7 @@ const baseURL = process.env.KNOWLEDGE_NAV_BASE_URL;
 test('navigation audit covers every Uteguiden article route', () => {
   const root = path.resolve(__dirname, '../src/app/(site)/(blog)/uteguiden');
   const routes = fs.readdirSync(root, { withFileTypes: true })
-    .filter(entry => entry.isDirectory() && ['page.mdx', 'page.tsx'].some(file =>
+    .filter(entry => entry.isDirectory() && !entry.name.startsWith('(') && ['page.mdx', 'page.tsx'].some(file =>
       fs.existsSync(path.join(root, entry.name, file))))
     .map(entry => entry.name).sort();
   assert.deepEqual(Array.from(articles, article => article.slug).sort(), routes);

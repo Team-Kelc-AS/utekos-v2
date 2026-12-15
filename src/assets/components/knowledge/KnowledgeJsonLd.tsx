@@ -1,4 +1,5 @@
 import "server-only";
+import RouteJsonLd from "@/components/RouteJsonLd";
 
 import {
   buildKnowledgeJsonLd,
@@ -6,17 +7,17 @@ import {
   serializeKnowledgeJsonLd,
 } from "@/lib/knowledge/buildKnowledgeJsonLd";
 
-import type { KnowledgeArticle } from "@/lib/knowledge/knowledgeArticles";
+import { knowledgeOverview, type KnowledgeArticle } from "@/lib/knowledge/knowledgeArticles";
 
 export function KnowledgeJsonLd({ article }: { article?: KnowledgeArticle }) {
   const graph = article
     ? buildKnowledgeJsonLd(article)
     : buildKnowledgeOverviewJsonLd();
   return (
-    <script
+    <RouteJsonLd
+      path={article?.path ?? knowledgeOverview.path}
       id={article ? `knowledge-${article.slug}` : "knowledge-overview"}
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: serializeKnowledgeJsonLd(graph) }}
+      json={serializeKnowledgeJsonLd(graph)}
     />
   );
 }

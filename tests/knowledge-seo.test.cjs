@@ -17,15 +17,13 @@ const routeRoot = path.join(root, 'src/app/(site)/(blog)/uteguiden');
 const expectedSources = [5, 14, 56, 0, 70, 12, 6, 8, 10, 7, 8, 11];
 
 test('registry covers every existing article route once and preserves source counts', () => {
-  const routes = fs.readdirSync(routeRoot).filter(slug => fs.existsSync(path.join(routeRoot, slug, 'page.mdx'))).sort();
+  const routes = fs.readdirSync(routeRoot).filter(slug => !slug.startsWith('(') && fs.existsSync(path.join(routeRoot, slug, 'page.mdx'))).sort();
   assert.equal(articles.length, 12);
   assert.deepEqual(Array.from(articles, a => a.slug).sort(), routes);
   assert.equal(new Set(articles.map(a => a.path)).size, 12);
   assert.deepEqual(Array.from(articles, a => a.references.length), expectedSources);
-  for (const slug of ['', ...routes]) {
-    const layouts = ['layout.mdx', 'layout.tsx'].filter(filename =>
-      fs.existsSync(path.join(routeRoot, slug, filename)));
-    assert.equal(layouts.length, 1, `Expected one layout for ${slug || 'overview'}`);
+  for (const slug of ['(oversikt)', ...routes]) {
+    assert.ok(fs.existsSync(path.join(routeRoot, slug, 'layout.tsx')), `Expected a TSX layout for ${slug}`);
   }
 });
 

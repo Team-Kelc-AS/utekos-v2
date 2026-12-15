@@ -34,7 +34,7 @@ export async function buildArticleSources() {
   const sources = {};
   const entries = await readdir(directory, { withFileTypes: true });
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-    if (!entry.isDirectory()) continue;
+    if (!entry.isDirectory() || entry.name.startsWith('(')) continue;
     const filename = path.join(directory, entry.name, 'page.mdx');
     let raw;
     try {

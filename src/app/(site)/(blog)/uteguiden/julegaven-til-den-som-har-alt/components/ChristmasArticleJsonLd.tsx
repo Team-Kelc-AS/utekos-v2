@@ -1,4 +1,5 @@
 import "server-only";
+import RouteJsonLd from "@/components/RouteJsonLd";
 
 import type { Graph } from "schema-dts";
 import {
@@ -23,10 +24,10 @@ export function ChristmasArticleJsonLd() {
   } satisfies Graph;
 
   return (
-    <script
+    <RouteJsonLd
+      path={article.path}
       id={`knowledge-${article.slug}`}
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: serializeKnowledgeJsonLd(graph) }}
+      json={serializeKnowledgeJsonLd(graph)}
     />
   );
 }

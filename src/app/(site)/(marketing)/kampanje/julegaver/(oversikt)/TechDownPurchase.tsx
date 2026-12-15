@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
 import { CheckoutPaymentLogos } from "@/components/payments/CheckoutPaymentLogos";
 import { OsCaravanSizeGuideDialog } from "@/components/size-guide/os-caravan/OsCaravanSizeGuideDialog";
 import { christmasReturnPolicy } from "@/lib/commerce/returnPolicy";
@@ -10,16 +9,13 @@ import { TECHDOWN_PRODUCT_GALLERY_IMAGES } from "@/lib/products/gallery/techdown
 import { getProductSizeGuideDialogContent } from "@/lib/products/getProductSizeGuideContent";
 import { formatMoney } from "@/lib/products/money";
 import { TECH_DOWN_SIZES } from "@/lib/products/techDownSizes";
-import { publicVariants, variantHref } from "@/lib/products/variants";
 import { productCommerce } from "@/lib/shopify/commerce";
-import { getProduct } from "@/lib/shopify/getProduct";
-import { ChristmasCampaignJsonLd } from "./ChristmasCampaignJsonLd";
+import { CAMPAIGN_HANDLE, getCampaignProduct } from "./campaignProduct";
 import { TechDownPurchaseControls, type PurchaseVariantDetails } from "./TechDownPurchaseControls";
 import { TechDownReviewTeaser } from "./TechDownReviewTeaser";
 import styles from "./techdown-purchase.module.css";
 
-const HANDLE = "utekos-techdown";
-const PRODUCT_PATH = `/produkter/${HANDLE}`;
+const PRODUCT_PATH = `/produkter/${CAMPAIGN_HANDLE}`;
 
 /* Tre fordeler, alle hentet fra produktbeskrivelsen i src/lib/products/content.ts
  * (3-i-1-funksjonalitet, CloudWeave™-isolasjonen og passformen). */
@@ -35,21 +31,9 @@ const productPhoto = TECHDOWN_PRODUCT_GALLERY_IMAGES.find(image => image.id === 
  * Seksjon 2: produktet og kjøpet samlet på ett sted.
  * Rekkefølge og begrunnelse: docs/design/julegaver-landingsside-2026.md.
  */
-async function loadProduct() {
-  try {
-    return await getProduct(HANDLE);
-  } catch (error) {
-    // En treg eller utilgjengelig Storefront API skal ikke ta ned hele kampanjesiden.
-    console.error("Kunne ikke hente TechDown til julekampanjen", error);
-    return null;
-  }
-}
-
 export async function TechDownPurchase() {
-  const product = await loadProduct();
-  const shopifyVariants = product ? publicVariants(product) : [];
-
-  if (!product || !shopifyVariants.length) {
+  const campaign = await getCampaignProduct();
+  if (!campaign) {
     return (
       <section id="bestselgere" className={styles.section} aria-labelledby="techdown-kjop-tittel">
         <div className={styles.unavailable}>
@@ -61,6 +45,7 @@ export async function TechDownPurchase() {
     );
   }
 
+  const { product, variants: shopifyVariants } = campaign;
   // `available` følger produktsiden: alt som kan bestilles kan legges i handlekurven.
   // Lagerstatus vises separat, så en bestillingsvare aldri ser ut som en lagervare.
   const variants: ModelVariant[] = shopifyVariants.map(variant => ({
@@ -96,15 +81,6 @@ export async function TechDownPurchase() {
       data-tracking-list="julegaver-techdown"
       data-tracking-list-name="Julegaver – Utekos TechDown™"
     >
-      <ChristmasCampaignJsonLd
-        variants={shopifyVariants.map(variant => ({
-          title: variant.title,
-          href: variantHref(product.handle, variant, shopifyVariants),
-          price: variant.price,
-          available: variant.availableForSale,
-          image: variant.image ?? product.images.nodes[0],
-        }))}
-      />
       <div className={styles.inner}>
         <header className={styles.intro}>
           <h2 id="techdown-kjop-tittel">Utekos TechDown™</h2>
@@ -142,9 +118,7 @@ export async function TechDownPurchase() {
             previewVariantId={preview.id}
             initialPrice={price}
             reviews={
-              <Suspense fallback={<div className={styles.reviewPlaceholder} aria-hidden="true" />}>
-                <TechDownReviewTeaser productId={product.id} />
-              </Suspense>
+              <TechDownReviewTeaser productId={product.id} />
             }
             sizeGuide={
               <OsCaravanSizeGuideDialog

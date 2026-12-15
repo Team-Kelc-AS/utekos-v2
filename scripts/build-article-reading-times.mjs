@@ -74,7 +74,7 @@ export async function buildArticleReadingTimes() {
   const directory = path.join(root, 'src/app/(site)/(blog)/uteguiden');
   const metrics = {};
   for (const entry of (await readdir(directory, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
-    if (!entry.isDirectory()) continue;
+    if (!entry.isDirectory() || entry.name.startsWith('(')) continue;
     let markdown;
     try { markdown = await readFile(path.join(directory, entry.name, 'page.mdx'), 'utf8'); }
     catch (error) { if (error.code === 'ENOENT') continue; throw error; }

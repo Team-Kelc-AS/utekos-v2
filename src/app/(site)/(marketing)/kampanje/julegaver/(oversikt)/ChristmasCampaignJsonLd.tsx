@@ -1,22 +1,20 @@
+import RouteJsonLd from "@/components/RouteJsonLd";
 import type { CollectionPage, WithContext } from "schema-dts";
-import type { Money, ProductImage } from "@/lib/shopify/product-types";
+import { variantHref } from "@/lib/products/variants";
 import { serializeJsonLd } from "@/lib/seo/JSON-LD/serializeJsonLd";
+import { getCampaignProduct } from "./campaignProduct";
 
-type CampaignVariant = {
-  title: string;
-  href: string;
-  price: Money;
-  available: boolean;
-  image?: ProductImage;
-};
-
-export function ChristmasCampaignJsonLd({ variants }: { variants: CampaignVariant[] }) {
+export async function ChristmasCampaignJsonLd() {
+  const campaign = await getCampaignProduct();
+  if (!campaign) return null;
+  const { product, variants } = campaign;
   const baseUrl = "https://utekos.no";
+  const path = "/kampanje/julegaver";
   const jsonLd: WithContext<CollectionPage> = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: "Julegavetips | Utekos",
-    url: baseUrl + "/kampanje/julegaver",
+    url: baseUrl + path,
     mainEntity: {
       "@type": "ItemList",
       itemListElement: variants.map((variant, index) => ({
@@ -25,18 +23,18 @@ export function ChristmasCampaignJsonLd({ variants }: { variants: CampaignVarian
         item: {
           "@type": "Product" as const,
           name: "Utekos TechDown™ – " + variant.title,
-          image: variant.image?.url,
-          url: baseUrl + variant.href,
+          image: (variant.image ?? product.images.nodes[0])?.url,
+          url: baseUrl + variantHref(product.handle, variant, variants),
           offers: {
             "@type": "Offer" as const,
             price: variant.price.amount,
             priceCurrency: variant.price.currencyCode,
-            availability: variant.available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-            url: baseUrl + variant.href,
+            availability: variant.availableForSale ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            url: baseUrl + variantHref(product.handle, variant, variants),
           },
         },
       })),
     },
   };
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />;
+  return <RouteJsonLd path={path} json={serializeJsonLd(jsonLd)} />;
 }

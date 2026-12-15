@@ -80,6 +80,8 @@
 }
 .reviewPanel[data-review-scope="store"] {
   max-height: none;
+}
+.storeList {
   scroll-margin-top: 6rem;
 }
 .reviewPanel[data-review-scope="store"] .list {
@@ -142,10 +144,6 @@
   font-size: 0.9375rem;
   line-height: 1.65;
   white-space: pre-line;
-}
-.panel .partial {
-  margin: 0.5rem 0;
-  font-size: 0.875rem;
 }
 .storeReviewLink {
   color: inherit;

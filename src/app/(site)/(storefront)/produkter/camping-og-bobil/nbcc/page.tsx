@@ -25,7 +25,6 @@ import { Suspense } from "react";
 import { absoluteUrl } from "@/lib/seo/site";
 import { buildRobotsMetadata } from "@/lib/seo/siteMetadata";
 import { googleSansFlex } from "@/lib/fonts";
-import { nbccStructuredData } from "@/lib/nbcc/structuredData";
 import styles from "./nbcc.module.css";
 
 export const metadata: Metadata = {
@@ -63,12 +62,6 @@ export default function NbccPage() {
       className={`${googleSansFlex.variable} ${styles.page}`}
       data-nbcc-page
     >
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(nbccStructuredData()).replace(/</g, "\\u003c"),
-        }}
-      />
       <div className={styles.container}>
         <div className={styles.breadcrumbs}>
           <Breadcrumbs
