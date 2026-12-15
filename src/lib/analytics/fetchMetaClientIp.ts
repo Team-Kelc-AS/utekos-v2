@@ -9,14 +9,23 @@ import { metaClientIpResponseSchema } from './metaClientIpContract'
 export const META_EDGE_CLIENT_IP_URL =
   'https://edge.utekos.no/MeS07gRdh1IMJ8Mtg0'
 export const META_SAME_ORIGIN_CLIENT_IP_URL = '/api/meta/client-ip'
-export const META_EDGE_CLIENT_IP_TIMEOUT_MS = 1200
+// A cold TLS connection to the Netherlands from a mobile in-app browser can
+// pass 1.2s. The lookup starts in parallel with the SDK import, and edge plus
+// same-origin fallback (4.3s) stays inside the 5s collection bound.
+export const META_EDGE_CLIENT_IP_TIMEOUT_MS = 1800
 export const META_SAME_ORIGIN_CLIENT_IP_TIMEOUT_MS = 2500
 
 const IPV4_OCTET = '(25[0-5]|2[0-4]\\d|1\\d{2}|[1-9]?\\d)'
 const IPV4 = new RegExp(`^${IPV4_OCTET}(\\.${IPV4_OCTET}){3}$`)
 const IPV4_MAPPED_IPV6 = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/
+// Global unicast (2000::/3) is the only public IPv6 space; 2001:db8::/32 is
+// reserved for documentation. Loopback, link-local, unique-local, multicast
+// and IPv4-mapped forms all fall outside it.
+const GLOBAL_UNICAST_IPV6 = /^[23][0-9a-f]{0,3}:/
+const DOCUMENTATION_IPV6 = /^2001:db8(?::|$)/
 
 type Send = (input: string, init: RequestInit) => Promise<Response>
+type ReadPersistedFbi = () => string | undefined
 
 let edgeUnavailable = false
 
@@ -90,17 +99,49 @@ async function fetchSameOriginClientIp(send: Send, consent: unknown) {
 }
 
 /**
+ * The public IPv6 held by the browser's own `_fbi` cookie, without the
+ * Parameter Builder appendix, or '' when it holds IPv4 or nothing usable.
+ * The SDK writes `_fbi` as `<ip>.<appendix>`; an IPv6 has no dots of its own.
+ */
+export function persistedPublicMetaIpv6(fbi: string | undefined): string {
+  const candidate = fbi?.trim().split('.', 1)[0] ?? ''
+  if (!candidate.includes(':')) return ''
+  const ip = normalizeMetaClientIp(candidate)
+  return GLOBAL_UNICAST_IPV6.test(ip) && !DOCUMENTATION_IPV6.test(ip) ? ip : ''
+}
+
+function readFbiCookie(): string | undefined {
+  if (typeof document === 'undefined') return undefined
+  let value: string | undefined
+  for (const entry of document.cookie.split(/;\s*/)) {
+    if (!entry.startsWith('_fbi=')) continue
+    try {
+      value = decodeURIComponent(entry.slice(5))
+    } catch { /* Ignore a malformed cookie; never synthesize an address. */ }
+  }
+  return value
+}
+
+/**
  * Consent-gated getIpFn source for the Meta Parameter Builder. Prefers the
- * dual-stack edge echo (observes IPv6) and falls back to the IPv4-only
- * same-origin lookup. Returns '' when nothing usable is available.
+ * dual-stack edge echo (observes IPv6). When the edge gives no answer, the
+ * public IPv6 this browser already holds in `_fbi` (at most one day old, the
+ * SDK's cookie lifetime) beats the IPv4-only same-origin lookup: the SDK
+ * overwrites `_fbi` with whatever is returned here, so falling back to IPv4
+ * would erase a valid IPv6 that Meta's Pixel still observes. This matches the
+ * Parameter Builder's own rule that a browser-collected IPv6 beats the request
+ * IPv4. An address the edge did observe, IPv4 included, always wins.
+ * Returns '' when nothing usable is available.
  */
 export async function fetchMetaClientIp(
   consent: { marketing?: string },
-  send: Send = (input, init) => fetch(input, init)
+  send: Send = (input, init) => fetch(input, init),
+  readPersistedFbi: ReadPersistedFbi = readFbiCookie
 ): Promise<string> {
   if (consent.marketing !== 'granted') return ''
   return (
     (await fetchEdgeClientIp(send)) ||
+    persistedPublicMetaIpv6(readPersistedFbi()) ||
     (await fetchSameOriginClientIp(send, consent))
   )
 }

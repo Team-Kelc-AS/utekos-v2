@@ -101,19 +101,21 @@ function startCollection(input: EnsureMetaClientParameterContextInput): Collecti
     window.addEventListener('pagehide', leave, { once: true })
 
     void (async () => {
+      const shouldCollectClientIp =
+        !hasCollectedClientIpForDocument &&
+        withoutMetaClickHandoff(window.location.href) === input.pageUrl &&
+        shouldCollectMetaClientIp(input.pageUrl, process.env.NODE_ENV)
+      // IP lookup, SDK import and in-app click recovery are independent. Start
+      // the one IP request before the import so the edge lookup gets the whole
+      // collection window; the lookup itself writes no cookies. A healthy 3.5s
+      // native bridge plus the IP lookup must not hit our 5s bound.
+      const clientIpAddress = shouldCollectClientIp
+        ? getConsentedClientIpAddress(input.consent)
+        : undefined
       const builder = await loadClientParamBuilder()
       // An older event must not feed its URL to an SDK that writes cookies.
       if (startedAtEpoch !== collectionEpoch) return {}
       if (withoutMetaClickHandoff(window.location.href) !== input.pageUrl) return readPersistedIdentifiers()
-      const shouldCollectClientIp =
-        !hasCollectedClientIpForDocument &&
-        shouldCollectMetaClientIp(input.pageUrl, process.env.NODE_ENV)
-      // IP lookup and in-app click recovery are independent. Start the one IP
-      // request alongside recovery, then let the SDK collect both results. A
-      // healthy 3.5s native bridge plus 2.3s IP lookup must not hit our 5s bound.
-      const clientIpAddress = shouldCollectClientIp
-        ? getConsentedClientIpAddress(input.consent)
-        : undefined
       let parameters: Awaited<ReturnType<ClientParamBuilder['processAndCollectAllParams']>>
       try {
         parameters = await builder.processAndCollectAllParams(

@@ -6,6 +6,7 @@ import {
   META_SAME_ORIGIN_CLIENT_IP_URL,
   fetchMetaClientIp,
   normalizeMetaClientIp,
+  persistedPublicMetaIpv6,
   resetMetaEdgeClientIpForTests
 } from '../src/lib/analytics/fetchMetaClientIp'
 
@@ -81,6 +82,61 @@ test('falls back once to the same-origin lookup and then skips the edge', async 
   }
 })
 
+test('reads only a public IPv6 from the _fbi cookie, without the appendix', () => {
+  assert.equal(persistedPublicMetaIpv6('2606:4700:4700::1111.AQYCAQMC'), '2606:4700:4700::1111')
+  assert.equal(persistedPublicMetaIpv6('2A02:2121:0:0:0:0:0:7.AQYCAQMC'), '2a02:2121::7')
+  assert.equal(persistedPublicMetaIpv6('2606:4700:4700::1111'), '2606:4700:4700::1111')
+  for (const ineligible of [
+    undefined, '', '203.0.113.7.AQYCAQMC', '203.0.113.7', '::1.AQYCAQMC',
+    'fe80::1.AQYCAQMC', 'fd12:3456::1.AQYCAQMC', 'ff02::1.AQYCAQMC',
+    '2001:db8::1.AQYCAQMC', '::ffff:198.51.100.4.AQYCAQMC', 'not-an-ip.AQYCAQMC'
+  ]) {
+    assert.equal(persistedPublicMetaIpv6(ineligible), '', String(ineligible))
+  }
+})
+
+test('keeps the persisted IPv6 instead of the IPv4-only fallback when the edge fails', async () => {
+  for (const edge of [
+    () => { throw new TypeError('Failed to fetch') },
+    () => json({ error: 'forbidden' }, 403)
+  ]) {
+    resetMetaEdgeClientIpForTests()
+    const { calls, send } = sender({
+      [META_EDGE_CLIENT_IP_URL]: edge,
+      [META_SAME_ORIGIN_CLIENT_IP_URL]: () => json({ client_ip_address: '192.0.2.1' })
+    })
+
+    assert.equal(
+      await fetchMetaClientIp(granted, send, () => '2606:4700:4700::1111.AQYCAQMC'),
+      '2606:4700:4700::1111'
+    )
+    assert.deepEqual(calls.map(call => call.input), [META_EDGE_CLIENT_IP_URL])
+  }
+})
+
+test('an address the edge observed beats the persisted IPv6, IPv4 included', async () => {
+  for (const observed of ['2a02:2121::7', '198.51.100.4']) {
+    resetMetaEdgeClientIpForTests()
+    const { calls, send } = sender({
+      [META_EDGE_CLIENT_IP_URL]: () => json({ client_ip_address: observed })
+    })
+    assert.equal(
+      await fetchMetaClientIp(granted, send, () => '2606:4700:4700::1111.AQYCAQMC'),
+      observed
+    )
+    assert.equal(calls.length, 1)
+  }
+})
+
+test('falls back to the same-origin lookup when the persisted value is IPv4', async () => {
+  resetMetaEdgeClientIpForTests()
+  const { calls, send } = sender({
+    [META_SAME_ORIGIN_CLIENT_IP_URL]: () => json({ client_ip_address: '192.0.2.1' })
+  })
+  assert.equal(await fetchMetaClientIp(granted, send, () => '192.0.2.9.AQYCAQMC'), '192.0.2.1')
+  assert.deepEqual(calls.map(call => call.input), [META_EDGE_CLIENT_IP_URL, META_SAME_ORIGIN_CLIENT_IP_URL])
+})
+
 test('returns empty when both sources fail', async () => {
   resetMetaEdgeClientIpForTests()
   const { send } = sender({})
@@ -93,7 +149,10 @@ test('makes no request without marketing consent', async () => {
     [META_EDGE_CLIENT_IP_URL]: () => json({ client_ip_address: '2606:4700:4700::1111' })
   })
   for (const marketing of ['denied', undefined]) {
-    assert.equal(await fetchMetaClientIp({ marketing }, send), '')
+    assert.equal(
+      await fetchMetaClientIp({ marketing }, send, () => '2606:4700:4700::1111.AQYCAQMC'),
+      ''
+    )
   }
   assert.equal(calls.length, 0)
 })
