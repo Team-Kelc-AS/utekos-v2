@@ -1,3 +1,9 @@
+## Alle oppgaver kjøres på main
+
+Utfør alle oppgaver i dette repoet direkte på `main`, uten unntak. Bruk oppdatert `origin/main` som utgangspunkt. Opprett aldri en egen gren for en oppgave, og fortsett aldri oppgavearbeid på en annen gren. Bevar eksisterende lokale endringer. Ved migrering av påbegynt arbeid flytter du bare de relevante endringene til `main`.
+
+Arbeid på `main` gir ikke i seg selv tillatelse til å pushe eller publisere. Sjekk hvilke endringer en push kan publisere i Vercel, og følg gjeldende autorisasjon for produksjon.
+
 ## Prosjektets formål
 
 Utekos v2 er en omskriving av `../utekos-headless` for en ryddigere, raskere og mer vedlikeholdbar nettbutikk. Migrer nødvendig innhold og funksjonalitet, og vurder gammel kode kritisk. Prioriter server først, minimal klientlogikk, Utekos-identitet, SEO, brukervennlighet og konvertering. Unngå unødvendige URL-endringer som kan svekke eksisterende SEO.
