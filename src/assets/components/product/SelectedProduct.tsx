@@ -1,10 +1,10 @@
 import "server-only";
-import { Fragment, Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { productCommerce } from "@/lib/shopify/commerce";
+import { SITE_ORIGIN } from "@/lib/seo/site";
 import { selectionKey } from "@/lib/tracking/selection-key";
 import Link from "next/link";
-import { notFound } from "next/dist/client/components/not-found";
-import type { ShopifyProduct } from "@/lib/shopify/product-types";
+import type { ProductVariant, ShopifyProduct } from "@/lib/shopify/product-types";
 import { productTitle } from "@/lib/catalog/productTitle";
 import { productGallery } from "@/lib/products/gallery";
 import { productVariantVideo } from "@/lib/products/variantVideos";
@@ -13,24 +13,19 @@ import { productAvailability } from "@/lib/products/availability";
 import {
   optionParam,
   publicVariants,
-  resolveVariant,
   variantHref,
   variantOptions,
+  variantQuerySuffix,
   type ProductSearchParams,
 } from "@/lib/products/variants";
 import { giftCardValueLabel, isGiftCardProduct } from "@/lib/products/giftCard";
 import { ProductReviews, StoreReviewSummary } from "./ProductReviews";
 import { ProductDescription } from "./ProductDescription";
 import { ProductGallery } from "./ProductGallery";
-import { VariantOptions } from "./VariantOptions";
+import { ProductPurchase } from "./ProductPurchase";
 import { OsCaravanSizeGuideDialog } from "@/components/size-guide/os-caravan/OsCaravanSizeGuideDialog";
 import { getProductSizeGuideDialogContent } from "@/lib/products/getProductSizeGuideContent";
-import { AddToCart } from "@/components/commerce/AddToCart";
-import { ComfyrobeBuyNowButton } from "@/components/commerce/ComfyrobeBuyNowButton";
 import { KlarnaProductPreferences } from "@/components/klarna/KlarnaPreferencesAccess";
-import { KlarnaProductExpressCheckout } from "@/components/klarna/KlarnaProductExpressCheckout";
-import { WishlistButton } from "@/components/wishlist/WishlistButton";
-import { WishButton } from "@/components/wish/WishButton";
 import { wishLinksEnabled } from "@/lib/wish/token";
 import { CheckMarkIcon } from "@/components/utekos-icons/CheckMarkIcon";
 import { TruckOutlineIcon } from "@/components/utekos-icons/TruckOutlineIcon";
@@ -39,261 +34,166 @@ import { GiftIcon } from "@/components/utekos-icons/GiftIcon";
 import styles from "./product.module.css";
 import commerceStyles from "@/components/commerce/commerce.module.css";
 
-export async function SelectedProduct({
-  product,
-  searchParams,
-}: {
-  product: ShopifyProduct;
-  searchParams: Promise<ProductSearchParams>;
-}) {
-  const params = await searchParams;
-  const variant = resolveVariant(product, params);
-  if (!variant) notFound();
+function comfyCheckoutSize(size?: string): "xs" | "xl" | null {
+  if (size === "XS") return "xs";
+  if (size === "XL") return "xl";
+  return null;
+}
+
+function productTheme(handle: string, color?: string) {
+  if (handle === "comfyrobe") return "comfyrobe";
+  if (handle === "utekos-techdown") return "maritime-blue";
+  if (handle !== "utekos-dun" && handle !== "utekos-mikrofiber") return;
+  if (color === "Fjellblå") return "patriot-blue";
+  if (color === "Vargnatt") return "vargnatt";
+}
+
+// Keep Shopify, pricing, image processing and option matching on the server.
+// Only send the fields needed to display and purchase each public variant.
+export function buildProductSelection(
+  product: ShopifyProduct,
+  initial: ProductVariant,
+  params: ProductSearchParams,
+) {
+  const { handle } = product;
+  const title = productTitle(product);
+  const isGiftCard = isGiftCardProduct(product);
+  const variants = publicVariants(product);
+  const giftCardLabels = new Map<string, string>();
+  if (isGiftCard && product.options.length === 1) {
+    for (const item of variants) {
+      for (const option of item.selectedOptions) {
+        giftCardLabels.set(option.value, giftCardValueLabel(item));
+      }
+    }
+  }
+  const labelFor = (value: string) => giftCardLabels.get(value) ?? value;
+  const galleries = new Map<string, ReactNode>();
+  const choices = variants.map((variant) => {
+    const optionValue = (key: string) =>
+      variant.selectedOptions.find((o) => optionParam(o.name) === key)?.value;
+    const color = optionValue("farge");
+    const size = optionValue("storrelse");
+    const fullWidth = handle === "comfyrobe" ||
+      (handle === "utekos-mikrofiber" && color === "Fjellblå");
+    // Most sizes share all their pictures. Serialize each set once, even
+    // when the first slide has a different video for each size.
+    const images = productGallery(product, variant);
+    const galleryKey = JSON.stringify([fullWidth, images]);
+    if (!galleries.has(galleryKey)) {
+      galleries.set(galleryKey, (
+        <ProductGallery
+          key={variant.id}
+          {...images}
+          title={title}
+          mobileFullWidth={fullWidth}
+          showMobileControls={handle !== "utekos-techdown"}
+        />
+      ));
+    }
+    const label = variant.selectedOptions
+      .filter((o) => o.value !== "Default Title")
+      .map((o) => labelFor(o.value))
+      .join(" / ");
+    const price = formatMoney(variant.price);
+    const compare = variant.compareAtPrice;
+    const href = variantHref(handle, variant, variants);
+    const checkoutSize = handle === "comfyrobe" && variant.availableForSale
+      ? comfyCheckoutSize(size) : null;
+    const options = variantOptions(product, variant)
+      .filter((o) => o.values.some((v) => v.value !== "Default Title"))
+      .map((option) => ({
+        name: option.name,
+        param: optionParam(option.name),
+        values: option.values.map((v) => ({ ...v, value: labelFor(v.value) })),
+      }));
+    return {
+      id: variant.id,
+      href,
+      selection: selectionKey(new URL(href, SITE_ORIGIN).searchParams),
+      theme: productTheme(handle, color),
+      gallery: galleries.get(galleryKey),
+      fullWidth,
+      video: productVariantVideo(handle, variant),
+      commerce: JSON.stringify(productCommerce(product, variant)),
+      label,
+      price,
+      summary: isGiftCard && label ? label : [label, price].filter(Boolean).join(" · "),
+      compare: compare && compare.currencyCode === variant.price.currencyCode &&
+        Number(compare.amount) > Number(variant.price.amount) ? formatMoney(compare) : null,
+      available: variant.availableForSale,
+      availability: productAvailability(variant),
+      express: !isGiftCard && variant.availableForSale &&
+        (handle === "comfyrobe" || variant.currentlyNotInStock === false),
+      checkoutSize,
+      options,
+    };
+  });
+  return {
+    handle,
+    title,
+    productId: product.id,
+    isGiftCard,
+    canWish: !isGiftCard && wishLinksEnabled(),
+    initialId: initial.id,
+    initialSelection: selectionKey(params),
+    querySuffix: variantQuerySuffix(params),
+    choices,
+  };
+}
+
+export function SelectedProduct({ product }: { product: ShopifyProduct }) {
   const isComfyrobe = product.handle === "comfyrobe";
   const isGiftCard = isGiftCardProduct(product);
-  const isMikrofiberBlue = product.handle === "utekos-mikrofiber" && variant.selectedOptions.some(
-    (option) => optionParam(option.name) === "farge" && option.value === "Fjellblå",
+  const sizeGuide = (isComfyrobe || product.options.some((o) => optionParam(o.name) === "storrelse")) && (
+    <div data-tracking-size-guide className={styles.sizeGuideButton}>
+      <OsCaravanSizeGuideDialog
+        content={getProductSizeGuideDialogContent(product)}
+        trackingData={{ product_handle: product.handle, placement: "product-size-selector" }}
+        triggerClassName={commerceStyles.primary}
+      />
+    </div>
   );
-  const fullWidthMobileGallery = isComfyrobe || isMikrofiberBlue;
-  const size = variant.selectedOptions.find(
-    (option) => optionParam(option.name) === "storrelse",
-  )?.value;
-  const comfyCheckoutSize = isComfyrobe
-    ? size === "XS"
-      ? "xs"
-      : size === "XL"
-        ? "xl"
-        : null
-    : null;
-  const comfyCheckoutButton = comfyCheckoutSize && variant.availableForSale ? (
-    <ComfyrobeBuyNowButton size={comfyCheckoutSize} className={commerceStyles.primary}>
-      Kjøp nå
-    </ComfyrobeBuyNowButton>
-  ) : null;
-  const title = productTitle(product);
-  const images = productGallery(product, variant);
-  const options = variantOptions(product, variant, isComfyrobe ? params : undefined);
-  const compare =
-    variant.compareAtPrice &&
-    variant.compareAtPrice.currencyCode === variant.price.currencyCode &&
-    Number(variant.compareAtPrice.amount) > Number(variant.price.amount)
-      ? variant.compareAtPrice
-      : null;
-  const availability = productAvailability(variant);
-  // A single denomination option maps each value to exactly one gift card variant.
-  const giftCardLabels = isGiftCard && product.options.length === 1
-    ? new Map(publicVariants(product).flatMap((item) =>
-        item.selectedOptions.map((o) => [o.value, giftCardValueLabel(item)] as const),
-      ))
-    : null;
-  const optionValueLabel = (value: string) => giftCardLabels?.get(value) ?? value;
-  const label = variant.selectedOptions
-    .filter((o) => o.value !== "Default Title")
-    .map((o) => optionValueLabel(o.value))
-    .join(" / ");
   return (
-    <>
-      <div
-        className={`${styles.grid} ${product.handle === "utekos-techdown" ? styles.mobileSummaryFirst : ""}`}
-        data-product-variant={variant.id}
-        data-tracking-route={`/produkter/${product.handle}`}
-        data-tracking-product={`/produkter/${product.handle}`}
-        data-tracking-selection={selectionKey(params)}
-        data-tracking-commerce={JSON.stringify(
-          productCommerce(product, variant),
-        )}
-      >
-        <div
-          className={styles.galleryColumn}
-          data-gallery-product={product.handle}
-          data-gallery-mobile-format={fullWidthMobileGallery ? "3:4" : undefined}
-        >
-          <ProductGallery
-            key={variant.id}
-            {...images}
-            title={title}
-            mobileFullWidth={fullWidthMobileGallery}
-            video={productVariantVideo(product.handle, variant)}
-            mobileVideo={isComfyrobe}
-            videoLabel={`${title} – ${label}`}
-            showMobileControls={product.handle !== "utekos-techdown"}
-          />
+    <ProductPurchase
+      checkMark={!isGiftCard && <CheckMarkIcon />}
+      sizeGuide={!isComfyrobe && sizeGuide}
+      storeReviews={isComfyrobe && (
+        <div className={`${styles.reviewSummary} ${styles.comfyReviewSummary}`}>
+          <Suspense fallback={null}>
+            <StoreReviewSummary />
+          </Suspense>
         </div>
-        <section
-          className={styles.purchase}
-          aria-labelledby="product-title"
-          data-journey-section="purchase"
-        >
-          <div className={styles.titleRow}>
-            <h1 id="product-title">{title}</h1>
-            <WishlistButton
-              productId={product.id}
-              handle={product.handle}
-              variantId={variant.id}
-              title={title}
-              returnTo={variantHref(
-                product.handle,
-                variant,
-                product.variants.nodes,
-              )}
-              showLabel
-              className={styles.wishlistButton}
-            />
-          </div>
-          {isComfyrobe && (
-            <div className={`${styles.reviewSummary} ${styles.comfyReviewSummary}`}>
-              <Suspense fallback={null}>
-                <StoreReviewSummary />
-              </Suspense>
-            </div>
-          )}
-          <div className={styles.price}>
-            <strong>{formatMoney(variant.price)}</strong>
-            {compare && <del>{formatMoney(compare)}</del>}
-          </div>
-          <VariantOptions selectedId={variant.id}>
-            {options
-              .filter((o) => o.values.some((v) => v.value !== "Default Title"))
-              .map((option) => (
-                <Fragment key={option.name}>
-                  <fieldset id={product.handle === "utekos-techdown" && optionParam(option.name) === "storrelse" ? "velg-storrelse" : undefined} className="scroll-mt-28">
-                    <legend>{option.name}</legend>
-                    <div className={styles.optionValues}>
-                      {option.values.map(
-                        (value) =>
-                          value.href && (
-                            <Link
-                              key={value.value}
-                              href={value.href}
-                              scroll={false}
-                              data-variant
-                              data-variant-option={optionParam(option.name)}
-                              aria-current={value.selected ? "true" : undefined}
-                              data-available={value.available}
-                              className={`${styles.option} rounded-lg`}
-                            >
-                              {optionValueLabel(value.value)}
-                              {!value.available && (
-                                <span className="sr-only"> – utsolgt</span>
-                              )}
-                            </Link>
-                          ),
-                      )}
-                    </div>
-                  </fieldset>
-                  {!isComfyrobe && optionParam(option.name) === "storrelse" && (
-                    <div
-                      data-tracking-size-guide
-                      className={styles.sizeGuideButton}
-                    >
-                      <OsCaravanSizeGuideDialog
-                        content={getProductSizeGuideDialogContent(product)}
-                        trackingData={{
-                          product_handle: product.handle,
-                          placement: "product-size-selector",
-                        }}
-                        triggerClassName={commerceStyles.primary}
-                      />
-                    </div>
-                  )}
-                </Fragment>
-              ))}
-          </VariantOptions>
-          {/* Digital gift cards have no stock; only an unavailable value needs a status. */}
-          {(!isGiftCard || !variant.availableForSale) && (
-            <p className={styles.stock}>
-              {availability.schema === "https://schema.org/InStock" && (
-                <CheckMarkIcon />
-              )}
-              {availability.label}
-            </p>
-          )}
-          <div className={styles.purchaseActions}>
-            {comfyCheckoutButton ?? (
-              <AddToCart
-                handle={product.handle}
-                variantId={variant.id}
-                available={variant.availableForSale}
-              />
-            )}
-            {/* Shopify Checkout issues gift cards; the Klarna Express order bridge is for physical goods. */}
-            {!isGiftCard && variant.availableForSale && (isComfyrobe || variant.currentlyNotInStock === false) && <KlarnaProductExpressCheckout key={variant.id} handle={product.handle} variantId={variant.id} />}
-          </div>
-          {!isGiftCard && variant.availableForSale && wishLinksEnabled() && (
-            <WishButton
-              key={variant.id}
-              handle={product.handle}
-              variantId={variant.id}
-              title={title}
-              variantLabel={label}
-            />
-          )}
-          {isGiftCard ? (
-            <ul className={styles.trust}>
-              <li><GiftIcon />Leveres digitalt</li>
-              <li><CheckMarkIcon />Kan lagres i Apple Wallet</li>
-            </ul>
-          ) : (
-            <ul className={styles.trust}>
-              <li><TruckOutlineIcon />Gratis frakt fra 999 kr</li>
-              <li>
-                <ReturnsOutlineIcon />
-                <Link href="/frakt-og-retur">Gratis størrelsesbytte</Link>
-              </li>
-              {isComfyrobe && <li><TruckOutlineIcon />Rask levering</li>}
-            </ul>
-          )}
-          {isComfyrobe && (
-            <div data-tracking-size-guide className={styles.sizeGuideButton}>
-              <OsCaravanSizeGuideDialog
-                content={getProductSizeGuideDialogContent(product)}
-                trackingData={{
-                  product_handle: product.handle,
-                  placement: "product-size-selector",
-                }}
-                triggerClassName={commerceStyles.primary}
-              />
-            </div>
-          )}
-          {process.env.KLARNA_IDENTITY_ENABLED === 'true' && <KlarnaProductPreferences />}
-          {!isComfyrobe && !isGiftCard && (
-            <div className={styles.reviewSummary}>
-              <Suspense fallback={null}>
-                <ProductReviews productId={product.id} />
-              </Suspense>
-            </div>
-          )}
-          <ProductDescription
-            handle={product.handle}
-            descriptionHtml={product.descriptionHtml}
-          />
-        </section>
-      </div>
-      <aside className={styles.sticky} aria-label="Kjøp valgt variant">
-        <div>
-          <strong>{title}</strong>
-          <span>
-            {/* Gift card value labels already include the price. */}
-            {isGiftCard && label ? label : (
-              <>
-                {label}
-                {label ? " · " : ""}
-                {formatMoney(variant.price)}
-              </>
-            )}
-          </span>
+      )}
+    >
+      {isGiftCard ? (
+        <ul className={styles.trust}>
+          <li><GiftIcon />Leveres digitalt</li>
+          <li><CheckMarkIcon />Kan lagres i Apple Wallet</li>
+        </ul>
+      ) : (
+        <ul className={styles.trust}>
+          <li><TruckOutlineIcon />Gratis frakt fra 999 kr</li>
+          <li>
+            <ReturnsOutlineIcon />
+            <Link href="/frakt-og-retur">Gratis størrelsesbytte</Link>
+          </li>
+          {isComfyrobe && <li><TruckOutlineIcon />Rask levering</li>}
+        </ul>
+      )}
+      {isComfyrobe && sizeGuide}
+      {process.env.KLARNA_IDENTITY_ENABLED === 'true' && <KlarnaProductPreferences />}
+      {!isComfyrobe && !isGiftCard && (
+        <div className={styles.reviewSummary}>
+          <Suspense fallback={null}>
+            <ProductReviews productId={product.id} />
+          </Suspense>
         </div>
-        <div>
-          {comfyCheckoutButton ?? (
-            <AddToCart
-              handle={product.handle}
-              variantId={variant.id}
-              available={variant.availableForSale}
-              compact
-            />
-          )}
-        </div>
-      </aside>
-    </>
+      )}
+      <ProductDescription
+        handle={product.handle}
+        descriptionHtml={product.descriptionHtml}
+      />
+    </ProductPurchase>
   );
 }

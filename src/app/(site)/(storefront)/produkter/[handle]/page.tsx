@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageAiSummary } from "@/components/ai-summary/PageAiSummary";
-import { ProductFallback, ProductSkeleton } from "@/components/product/ProductSkeleton";
+import { ProductFallback } from "@/components/product/ProductSkeleton";
 import { getProduct } from "@/lib/shopify/getProduct";
 import { getProductHandles } from "@/lib/shopify/getProductHandles";
 import { notFound } from "next/dist/client/components/not-found";
@@ -10,11 +10,11 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import { assertProductHandles } from "@/lib/catalog/categories";
 import { buildProductMetadata } from "@/lib/seo/productMetadata";
 import { productBreadcrumbs } from "@/lib/seo/productBreadcrumbs";
-import { SelectedProduct } from "@/components/product/SelectedProduct";
+import { SelectedProduct, buildProductSelection } from "@/components/product/SelectedProduct";
+import { ProductSelection } from "@/components/product/ProductSelection";
 import { ProductDetails } from "@/components/product/ProductDetails";
 import { RelatedProducts } from "@/components/product/RelatedProducts";
 import {
-  optionParam,
   resolveVariant,
   type ProductSearchParams,
 } from "@/lib/products/variants";
@@ -73,39 +73,20 @@ async function ProductContent({ params, searchParams }: Props) {
     notFound();
   }
 
-  const variant = resolveVariant(product, await searchParams);
+  const paramsForSelection = await searchParams;
+  const variant = resolveVariant(product, paramsForSelection);
   if (!variant) notFound();
-  const color = variant.selectedOptions.find(
-    (option) => optionParam(option.name) === "farge",
-  )?.value;
-  const productTheme = product.handle === "comfyrobe"
-    ? "comfyrobe"
-    : product.handle === "utekos-techdown"
-      ? "maritime-blue"
-    : ["utekos-dun", "utekos-mikrofiber"].includes(product.handle)
-      ? color === "Fjellblå"
-        ? "patriot-blue"
-        : color === "Vargnatt"
-          ? "vargnatt"
-          : undefined
-      : undefined;
 
   return (
-    <div
+    <ProductSelection
       className={`${googleSansFlex.variable} ${styles.page}`}
-      data-product-theme={productTheme}
+      model={buildProductSelection(product, variant, paramsForSelection)}
     >
       <div className={styles.container}>
         <div className={styles.breadcrumbs}>
           <Breadcrumbs items={productBreadcrumbs(product)} />
         </div>
-        <Suspense
-          fallback={
-            <ProductSkeleton />
-          }
-        >
-          <SelectedProduct product={product} searchParams={searchParams} />
-        </Suspense>
+        <SelectedProduct product={product} />
         {/* The summary and its fallback describe garments, not a gift card. */}
         {!isGiftCardProduct(product) && (
           <PageAiSummary key={product.handle} target={{ kind: "product", slug: product.handle }} />
@@ -120,6 +101,6 @@ async function ProductContent({ params, searchParams }: Props) {
       <Suspense fallback={null}>
         <RelatedProducts handle={product.handle} />
       </Suspense>
-    </div>
+    </ProductSelection>
   );
 }

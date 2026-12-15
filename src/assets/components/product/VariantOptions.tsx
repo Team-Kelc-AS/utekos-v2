@@ -1,34 +1,52 @@
-'use client';
-import { recordVariantIntent } from '@/lib/tracking/variant-selection';
-import { useEffect, useRef, useTransition, type ReactNode, type MouseEvent } from 'react';
-import { useRouter } from 'next/navigation';
-import type { variantHref } from '@/lib/products/variants';
-import styles from './product.module.css';
-export function VariantOptions({ children, selectedId }: { children: ReactNode; selectedId: string }) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const ref = useRef<HTMLDivElement>(null);
-  const destination = useRef<ReturnType<typeof variantHref> | null>(null);
-  useEffect(() => {
-    if (!pending && destination.current) {
-      const link = [...(ref.current?.querySelectorAll<HTMLAnchorElement>('a') ?? [])].find(a => a.getAttribute('href') === destination.current);
-      link?.focus(); destination.current = null;
-    }
-  }, [pending, selectedId]);
-  function navigate(event: MouseEvent<HTMLDivElement>) {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const link = (event.target as Element).closest<HTMLAnchorElement>('a[data-variant]');
-    if (!link) return;
-    event.preventDefault();
-    if (pending || destination.current || link.getAttribute('aria-current') === 'true') return;
-    // These server-rendered data-variant links are produced by variantHref.
-    const href = link.getAttribute('href') as ReturnType<typeof variantHref> | null;
-    if (!href) return;
-    destination.current = href;
-    recordVariantIntent(href, selectedId, link.dataset.variantOption);
-    startTransition(() => router.push(href, { scroll: false }));
-  }
-  return <div ref={ref} onClickCapture={navigate} aria-busy={pending} className={styles.options}>
-    {children}<p className={styles.pending} role="status">{pending ? 'Oppdaterer variant …' : ''}</p>
-  </div>;
+import { Fragment, type ReactNode } from "react";
+import { recordVariantIntent } from "@/lib/tracking/variant-selection";
+import { selectVariant, useProductSelection } from "./ProductSelection";
+import styles from "./product.module.css";
+
+export function VariantOptions({ sizeGuide }: { sizeGuide: ReactNode }) {
+  const { model, variant } = useProductSelection();
+  return (
+    <div className={styles.options}>
+      {variant.options.map(({ name, param, values }) => (
+        <Fragment key={name}>
+          <fieldset
+            id={model.handle === "utekos-techdown" && param === "storrelse" ? "velg-storrelse" : undefined}
+            className="scroll-mt-28"
+          >
+            <legend>{name}</legend>
+            <div className={styles.optionValues}>
+              {values.map(({ href, selected, available, value }) => href && (
+                <a
+                  key={value}
+                  href={href + model.querySuffix}
+                  data-variant
+                  data-variant-option={param}
+                  aria-current={selected ? "true" : undefined}
+                  data-available={available}
+                  className={`${styles.option} rounded-lg`}
+                  onClick={(event) => {
+                    if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
+                      event.ctrlKey || event.shiftKey || event.altKey) return;
+                    if (!selected) {
+                      const destination = href + model.querySuffix;
+                      recordVariantIntent(destination, variant.id, param ?? undefined);
+                      selectVariant(destination);
+                    }
+                    event.preventDefault();
+                  }}
+                >
+                  {value}
+                  {!available && <span className="sr-only"> – utsolgt</span>}
+                </a>
+              ))}
+            </div>
+          </fieldset>
+          {param === "storrelse" && sizeGuide}
+        </Fragment>
+      ))}
+      <div className={styles.selectionStatus} role="status">
+        <span className="sr-only">{variant.summary}</span>
+      </div>
+    </div>
+  );
 }

@@ -248,11 +248,9 @@
 .option:hover {
   background: #012622;
 }
-.pending {
+.selectionStatus {
   min-height: 1.4em;
-  line-height: 1.4;
   font-size: 0.875rem;
-  margin: 0 !important;
 }
 .stock {
   display: flex;

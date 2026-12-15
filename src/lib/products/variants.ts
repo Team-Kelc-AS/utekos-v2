@@ -53,14 +53,22 @@ export function variantHref(handle: string, variant: ProductVariant, siblings?: 
   if (!params.size || unsupported || !resolvesExactly || (matches && (matches.length !== 1 || matches[0].id !== variant.id))) {
     params.set('variant', variant.id.split('/').at(-1)!);
   }
+  return `/produkter/${handle}?${params}${variantQuerySuffix(sourceParams)}` as const;
+}
+
+/** Keep attribution separate so long click IDs only cross the client boundary once. */
+export function variantQuerySuffix(sourceParams?: ProductSearchParams) {
+  if (!sourceParams) return '';
+  const params = new URLSearchParams();
   for (const [key, value] of Object.entries(sourceParams ?? {})) {
-    if (['variant', 'farge', 'storrelse', 'kjonn'].includes(key)) continue;
+    if (variantParamKeys.some(param => param === key)) continue;
     for (const item of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
       params.append(key, item);
     }
   }
-  return `/produkter/${handle}?${params}` as const;
+  return params.size ? `&${params}` : '';
 }
+
 export function variantOptions(product: ShopifyProduct, selected: ProductVariant, sourceParams?: ProductSearchParams) {
   const variants = publicVariants(product);
   return product.options.filter(o => optionParam(o.name) !== 'kjonn').sort((a, b) => Number(optionParam(b.name) === 'storrelse') - Number(optionParam(a.name) === 'storrelse')).map(option => ({
