@@ -38,11 +38,11 @@ for (const engine of [webkit, chromium]) {
         await live.waitFor();
         await page.evaluate(() => document.fonts.ready);
         const heading = live.locator(home ? "h1" : "h2");
-        assert.equal(await heading.innerText(), "TechDown™");
+        assert.equal(await heading.innerText(), "Utekos TechDown™");
         assert.equal(await page.locator("main").count(), 1);
         assert.equal(await page.locator("main h1").count(), 1);
         assert.equal(await live.getByRole("timer").count(), 0);
-        assert.equal(await live.locator("header").innerText(), "TechDown™");
+        assert.equal(await live.locator("header").innerText(), "Utekos TechDown™");
         assert.equal(await live.locator('time, a[href*="facebook.com"]').count(), 0);
         const action = live.getByRole("link", { name: home ? "Se julegaver" : "Velg størrelse" });
         assert.equal(await action.getAttribute("href"), home ? "/kampanje/julegaver" : "#bestselgere");
@@ -52,6 +52,11 @@ for (const engine of [webkit, chromium]) {
           await page.waitForFunction(() => Math.abs(document.querySelector("#julestue-live").getBoundingClientRect().top) <= 1);
           assert.equal(await page.locator("#bestselgere").count(), 1);
         }
+        const glass = touch
+          ? live.getByRole("group", { name: "Vis plagget i en annen lengde" })
+          : button("Utforsk i 3D");
+        const panel = await glass.evaluate((el) => getComputedStyle(el).backgroundColor);
+        assert.equal(panel, "rgba(0, 26, 24, 0.72)");
         if (touch) {
           await current.waitFor();
           assert.equal(await size.innerText(), "Middels");

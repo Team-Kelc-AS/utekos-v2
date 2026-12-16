@@ -32,6 +32,7 @@ export function Comparison({ setting = "fjord", framing, live }: {
 }) {
   const christmas = setting === "jul";
   const Heading = live === "campaign" ? "h2" : "h1";
+  const title = live ? "Utekos TechDown™" : "TechDown™";
   const headingId = live === "home" ? "hero-h1" : "comparison-title";
   const { stage, expanded, toggle, expand } = useExpandedStage();
   const compact = useSyncExternalStore(subscribe, isCompact, onServer);
@@ -163,13 +164,13 @@ export function Comparison({ setting = "fjord", framing, live }: {
       data-journey-section={live === "home" ? "hero" : undefined}
       data-tracking-route={live === "home" ? "/" : undefined}
       data-tracking-promotion={live === "home" ? "home-hero" : undefined}
-      data-tracking-creative={live === "home" ? "TechDown™" : undefined}
+      data-tracking-creative={live === "home" ? title : undefined}
       data-tracking-slot={live === "home" ? "hero" : undefined}
       data-expanded={expanded} data-solo={solo !== null}
       onKeyDown={keyDown} role="region" aria-labelledby={headingId}>
       <header className={styles.title}>
         {christmas && !live && <Snowflake className={styles.ornament} aria-hidden />}
-        <Heading id={headingId}>TechDown™</Heading>
+        <Heading id={headingId}>{title}</Heading>
         {!live && <p>{christmas ? "Én julegave. Fire lengder." : "Ett plagg. Fire lengder."}</p>}
       </header>
       <button className={styles.full} type="button" ref={toggle} title={fullLabel}

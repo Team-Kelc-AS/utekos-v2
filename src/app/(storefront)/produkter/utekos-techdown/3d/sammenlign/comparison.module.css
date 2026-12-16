@@ -669,7 +669,12 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
   box-shadow: none;
 }
 .stage[data-live] .label svg { width: 1em; height: 1em; }
-.stage[data-live] .label:hover { background-color: #334842; }
+@media (hover: hover) {
+  .stage[data-live] .label:hover,
+  .stage[data-live][data-setting] :is(.full, .close, .activate, .switcher button):hover {
+    background-color: #012622;
+  }
+}
 .stage[data-live] .actions { gap: clamp(10px, 1.35vw, 24px); }
 .stage[data-live] .actions:has(.activate) :is(.activate, .buy) {
   flex: none;
@@ -686,7 +691,32 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
 .stage[data-live] {
   --signature-copper: linear-gradient(105deg, #4a1c00, #6b2f07, #8f4313, #b45920, #da6f2d, #b45920, #8f4313, #6b2f07, #4a1c00);
   --forest: linear-gradient(90deg, #001211, #010b0a, #001a18, #001f1c, #012622, #001f1c, #001a18, #010b0a, #001211);
+  --pane: linear-gradient(160deg, #ffffff14, #ffffff03), #001a18b8;
+  --glass: var(--pane);
   background: var(--forest);
+}
+
+/* Reveal the same DarkGreen gradient as on mobile behind the desktop set.
+   Mask only the backdrop. The four illuminated arches are spaced 1.12 m
+   apart, with their centres 0.765 m above the room's midpoint. */
+.stage[data-live][data-setting="jul"]::before {
+  --arch-y: calc(50% - .765 * var(--metre));
+  --rim: black calc(.53 * var(--metre)), transparent calc(.58 * var(--metre));
+  --wall: transparent calc(50% - 2.2 * var(--metre)), transparent calc(50% + 2.2 * var(--metre));
+  mask-image:
+    linear-gradient(transparent, black 7%, black calc(50% + .91 * var(--metre)), transparent calc(50% + 1.25 * var(--metre))),
+    linear-gradient(90deg, transparent, black 5%, black 95%, transparent),
+    linear-gradient(90deg, black calc(50% - 2.45 * var(--metre)), var(--wall), black calc(50% + 2.45 * var(--metre))),
+    linear-gradient(transparent calc(var(--arch-y) - .1 * var(--metre)), black var(--arch-y)),
+    radial-gradient(circle at calc(50% - 1.68 * var(--metre)) var(--arch-y), var(--rim)),
+    radial-gradient(circle at calc(50% - .56 * var(--metre)) var(--arch-y), var(--rim)),
+    radial-gradient(circle at calc(50% + .56 * var(--metre)) var(--arch-y), var(--rim)),
+    radial-gradient(circle at calc(50% + 1.68 * var(--metre)) var(--arch-y), var(--rim));
+  mask-composite: intersect, intersect, add, add, add, add, add, add;
+}
+.stage[data-live][data-setting="jul"][data-solo="true"]::before {
+  mask-image: none;
+  opacity: .13;
 }
 .sizes, .lengths { display: none; }
 :global(body):has(.stage[data-live][data-in-view]) :global(#google-merchantwidget-iframe-wrapper) {
@@ -701,8 +731,6 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
     --size-row: clamp(56px, 7.5svh, 86px);
     --space: clamp(6px, 1.1svh, 16px);
     --edge-line: 1px solid #efd1a559;
-    --pane: linear-gradient(160deg, #ffffff14, #ffffff03), #001a18b8;
-    --glass: var(--pane);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
     grid-template-areas: "title" "model" "length" "tools";
     gap: var(--space);
@@ -891,6 +919,7 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
 }
 @media (max-width: 370px) {
   .stage[data-live][data-framing="close"] { --edge: 8px; }
+  .stage[data-live][data-framing] .title :is(h1, h2) { font-size: 7cqw; }
   .stage[data-live] .lengths button, .stage[data-live] .views button { font-size: 13px; }
 }
 @media (orientation: landscape) and (max-width: 1023px),
