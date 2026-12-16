@@ -173,7 +173,11 @@ function content(url, { longJourney = false } = {}) {
   }
   if (parsed.pathname === '/kampanje/julegaver') {
     // Same attributes as the static Christmas campaign: a purchase module and a gift card, each in its own list.
-    return `<main data-tracking-route="${parsed.pathname}"><h1>Julegaver</h1>
+    return `<main data-tracking-route="${parsed.pathname}">
+      <div data-journey-section="hero" data-tracking-promotion="julegaver-hero" data-tracking-creative="Utekos TechDown™" data-tracking-slot="hero">
+        <h1>Utekos TechDown™</h1>
+        <a href="#bestselgere" data-tracking-hero-cta="julegaver_techdown">Velg størrelse</a>
+      </div>
       <section id="bestselgere" data-tracking-list="julegaver-techdown" data-tracking-list-name="Julegaver – Utekos TechDown™">
         <div id="purchase" data-tracking-commerce="${attr(commerce())}" style="height:300px;width:300px">
           <div data-tracking-size-guide><button id="campaign-size-guide" type="button" aria-haspopup="dialog" aria-expanded="false">Størrelsesguide</button></div>
@@ -1754,6 +1758,34 @@ test(`Meta pending first PageView survives actual document navigation once (webk
   assert.equal(original[0].browser_id.fbc, undefined);
 });
 }
+
+for (const safariMode of [false, true]) test(`3D hero tracks one impression, early interaction and link without selecting a purchase variant (webkit=${safariMode})`, async t => {
+  const url = 'https://utekos.no/kampanje/julegaver?utm_source=fixture';
+  const api = await fixture(t, url, { safariMode, deferCommerce: true });
+  await api.waitFor('page_view');
+  await api.page.evaluate(() => {
+    UtekosTrackingHarness.emitStorefrontAction('utekos:hero-interact', 'techdown_3d_size_liten');
+    UtekosTrackingHarness.attachCommerceTracking();
+  });
+  await api.waitFor('view_promotion');
+  await api.page.locator('[data-tracking-hero-cta]').click();
+  await api.waitFor('select_promotion');
+  await api.waitFor('hero_interact', 2);
+  for (const name of ['view_promotion', 'select_promotion']) {
+    const events = api.events(name);
+    assert.equal(events.length, 1);
+    const { promotion_id, creative_name, creative_slot } = events[0].custom_data;
+    assert.deepEqual([promotion_id, creative_name, creative_slot], ['julegaver-hero', 'Utekos TechDown™', 'hero']);
+  }
+  const clicks = api.events('hero_interact').sort((a, b) => a.custom_data.click_sequence - b.custom_data.click_sequence);
+  assert.deepEqual(clicks.map(event => event.custom_data), [
+    { cta_id: 'techdown_3d_size_liten', destination_path: '/kampanje/julegaver', click_sequence: 1 },
+    { cta_id: 'julegaver_techdown', destination_path: '/kampanje/julegaver', click_sequence: 2 },
+  ]);
+  assert.ok(clicks.every(event => event.page_url === url && event.page_view_id === api.events('page_view')[0].page_view_id));
+  assert.equal(api.events('variant_select').length, 0);
+  assert.equal(api.events('add_to_cart').length, 0);
+});
 
 test('the Christmas campaign reports its purchase module, size choice, size guide and gift card without a product page', async t => {
   const api = await fixture(t, 'https://utekos.no/kampanje/julegaver?utm_source=fixture');

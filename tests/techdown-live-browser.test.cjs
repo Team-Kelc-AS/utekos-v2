@@ -4,7 +4,7 @@ const test = require("node:test");
 const { chromium, webkit } = require("playwright");
 
 const base = process.env.TECHDOWN_LIVE_BASE_URL;
-const campaign = "/kampanje/julegaver#julestue-live";
+const campaign = "/kampanje/julegaver";
 
 for (const engine of [webkit, chromium]) {
   for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]]) {
@@ -37,7 +37,7 @@ for (const engine of [webkit, chromium]) {
         assert.equal(response.status(), 200);
         await live.waitFor();
         await page.evaluate(() => document.fonts.ready);
-        const heading = live.locator(home ? "h1" : "h2");
+        const heading = live.locator("h1");
         assert.equal(await heading.innerText(), "Utekos TechDown™");
         assert.equal(await page.locator("main").count(), 1);
         assert.equal(await page.locator("main h1").count(), 1);
@@ -46,12 +46,16 @@ for (const engine of [webkit, chromium]) {
         assert.equal(await live.locator('time, a[href*="facebook.com"]').count(), 0);
         const action = live.getByRole("link", { name: home ? "Se julegaver" : "Velg størrelse" });
         assert.equal(await action.getAttribute("href"), home ? "/kampanje/julegaver" : "#bestselgere");
-        if (home) {
-          assert.equal(await live.getAttribute("data-tracking-promotion"), "home-hero");
-        } else {
-          await page.waitForFunction(() => Math.abs(document.querySelector("#julestue-live").getBoundingClientRect().top) <= 1);
-          assert.equal(await page.locator("#bestselgere").count(), 1);
-        }
+        assert.equal(await page.locator('[data-journey-section="hero"]').count(), 1);
+        assert.equal(await live.getAttribute("data-tracking-promotion"), home ? "home-hero" : "julegaver-hero");
+        assert.equal(await live.getAttribute("data-tracking-creative"), "Utekos TechDown™");
+        assert.equal(await live.getAttribute("data-tracking-slot"), "hero");
+        assert.equal(await action.getAttribute("data-tracking-hero-cta"), home ? "home_julegaver" : "julegaver_techdown");
+        assert.equal(await live.evaluate(el => el.closest("[data-tracking-route]")?.dataset.trackingRoute), path);
+        assert.equal(await page.evaluate(() => window.scrollY), 0);
+        const bounds = await live.boundingBox();
+        assert(bounds.y >= 0 && bounds.y <= 110 && bounds.y + bounds.height <= height + 1);
+        if (!home) assert.equal(await page.locator("#bestselgere").count(), 1);
         const glass = touch
           ? live.getByRole("group", { name: "Vis plagget i en annen lengde" })
           : button("Utforsk i 3D");

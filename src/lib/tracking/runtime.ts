@@ -217,6 +217,22 @@ export function reportInteraction(
     reportClientCaughtError(new Error("event_contract_invalid"), eventName);
   }
 }
+// Direct viewer actions and delegated link clicks share the same sequence.
+let heroPage: string | undefined;
+let heroSequence = 0;
+export function reportHeroInteraction(ctaId: string, destination: string, context?: ActionContext) {
+  const page = context?.pageViewId ?? browserPageViewSession.get(undefined)?.pageViewId;
+  if (page !== heroPage) {
+    heroPage = page;
+    heroSequence = 0;
+  }
+  reportInteraction("hero_interact", {
+    cta_id: ctaId,
+    destination_path: destination,
+    click_sequence: ++heroSequence,
+  }, { context });
+}
+
 export function reportNavigation(restored = false) {
   if (!browserTrackingEnabled()) return;
   if (restored) browserPageViewSession.clear();
@@ -295,7 +311,9 @@ export function attachCommerceTracking() {
   // Ordinal per runtime, part of the view_cart idempotency key with page_view_id.
   let cartViewSequence = 0;
   const stop = subscribeStorefrontActions(({ name, detail, context }) => {
-    if (name === "utekos:cart-mutation-confirmed") {
+    if (name === "utekos:hero-interact" && typeof detail === "string") {
+      reportHeroInteraction(detail, new URL(context.pageUrl).pathname, context);
+    } else if (name === "utekos:cart-mutation-confirmed") {
       const mutation = detail as CartMutation;
       if (!mutation || !claimAction(`cart-mutation:${mutation.id}`)) return;
       mutation.changes.forEach((change) =>

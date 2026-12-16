@@ -13,7 +13,7 @@ import { editorialSitemapImages, productSitemapImages, sitemapImages } from "@/l
 import { encodeSitemapEntry } from "@/lib/seo/sitemapXml";
 import { homeSitemapVideos, getProductSitemapVideos } from "@/lib/seo/videoMedia";
 import { retailers, retailerPath } from "@/lib/retailers";
-import techDownHero from "@public/images/gaveguide/techdown-pa-henger.webp";
+import { techDownHero } from "@/lib/products/techDownModel";
 import { TECHDOWN_PRODUCT_GALLERY_IMAGES } from "@/lib/products/gallery/techdown/productGalleryImages";
 import { giftCardArtwork } from "@/lib/catalog/giftCardArtwork";
 import { campaign } from "./(marketing)/kampanje/julegaver/(oversikt)/_data/campaign";

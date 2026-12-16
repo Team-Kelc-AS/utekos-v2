@@ -48,7 +48,8 @@ for (const path of ['/', campaign]) {
       assert.equal(meta(network + ':title'), page.name);
       assert.equal(meta(network + ':description'), page.description);
     }
-    const hero = $('[data-journey-section=hero] img').first().attr('src');
+    const hero = $('[data-journey-section=hero] [data-selected=true] img').first().attr('src');
+    assert.equal(hero, '/images/techdown-3d/jul/forstevisning.webp');
     assert.equal(page.primaryImageOfPage.url, new URL(hero, origin).href);
     if (path === campaign) {
       assert.equal(page['@type'], 'CollectionPage');
@@ -68,8 +69,8 @@ test('Sitemap lists the current landing images once per page', { skip: !base }, 
     const page = xml('url').filter((_, el) => xml(el).children('loc').text() === origin + path);
     assert.equal(page.length, 1);
     const images = page.find('image\\:loc').toArray().map(el => xml(el).text());
-    assert.equal(images.filter(url => url.includes('techdown-pa-henger')).length, 1);
-    assert.ok(!images.some(url => /TechDown_32\.|Hero-iPad\.|TechDown_1\./.test(url)));
+    assert.equal(images.filter(url => url.endsWith('/images/techdown-3d/jul/forstevisning.webp')).length, 1);
+    assert.ok(!images.some(url => /techdown-pa-henger|TechDown_32\.|Hero-iPad\.|TechDown_1\./.test(url)));
     if (path === campaign) assert.ok(images.some(url => url.includes('gavekort-kobber')));
   }
 });

@@ -17,6 +17,7 @@ import {
   claimObservation,
   createBrowserEvent,
   reportInteraction,
+  reportHeroInteraction,
   captureFormTrackingContext,
   reportNavigation,
 } from "./runtime";
@@ -95,7 +96,6 @@ export function observeStorefront() {
       name: string;
     }
   >();
-  let clickSequence = 0;
   let frame = 0;
   let maxScrollY = 0;
   let maxScrollPercent = 0;
@@ -474,11 +474,7 @@ export function observeStorefront() {
         (action instanceof HTMLAnchorElement
           ? new URL(action.href).pathname
           : location.pathname);
-      reportInteraction("hero_interact", {
-        cta_id: action.getAttribute("data-tracking-cta"),
-        destination_path: destination,
-        click_sequence: ++clickSequence,
-      });
+      reportHeroInteraction(action.getAttribute("data-tracking-cta")!, destination);
     }
     const link = event.target.closest<HTMLAnchorElement>("a[href]");
     if (!link || event.defaultPrevented) return;
@@ -515,12 +511,7 @@ export function observeStorefront() {
         interaction_id: crypto.randomUUID(),
       });
     const cta = link.getAttribute("data-tracking-hero-cta");
-    if (cta)
-      reportInteraction("hero_interact", {
-        cta_id: cta,
-        destination_path: new URL(link.href).pathname,
-        click_sequence: ++clickSequence,
-      });
+    if (cta) reportHeroInteraction(cta, new URL(link.href).pathname);
   };
   const sample = () => {
     const height = Math.max(

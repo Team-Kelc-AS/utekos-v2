@@ -618,20 +618,15 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
   .stage[data-framing="close"] .label { margin-top: 0; }
 }
 
-/* The campaign has its own masthead above this anchor. Its header scrolls
-   away, leaving the whole screen for the live section. */
-.stage[data-live="campaign"][data-expanded="false"] {
-  height: max(510px, 100svh);
-}
+.stage[data-live] { scroll-margin-top: var(--site-header-height); }
 @media (orientation: landscape) {
   .stage[data-framing="close"][data-expanded="false"] { height: max(224px, 100svh - var(--site-header-height)); }
-  .stage[data-live="campaign"][data-expanded="false"] { height: max(320px, 100svh); }
 }
 .stage[data-live] .activate + .buy { display: inline-flex; }
 .stage[data-live] .actions { justify-content: center; }
 .stage[data-live] .buy { position: relative; }
 @media (max-height: 374px) and (orientation: landscape) {
-  .stage[data-framing="close"][data-expanded="false"]:not([data-live="campaign"]) {
+  .stage[data-framing="close"][data-expanded="false"] {
     --metre: min(23cqh, 36cqh - 37px);
     --center: clamp(39%, 61% - 48px, 45%);
   }
@@ -737,7 +732,6 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
     height: max(498px, calc(100svh - var(--site-header-height)));
     padding: 0 0 max(var(--safe), 1.6svh);
   }
-  .stage[data-live="campaign"][data-framing="close"] { height: max(520px, 100svh); }
   .stage[data-live][data-framing="close"][data-expanded="true"] {
     padding-top: env(safe-area-inset-top);
     height: 100dvh;
@@ -934,7 +928,6 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
     padding-block: max(8px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-bottom));
     padding-inline: env(safe-area-inset-left) max(var(--edge), env(safe-area-inset-right));
   }
-  .stage[data-live="campaign"][data-framing="close"] { height: max(278px, 100svh); }
   .stage[data-live][data-framing] .title { align-self: end; padding: 0 0 min(3vh, 32px); }
   .stage[data-live][data-framing] .title :is(h1, h2) { font-size: clamp(24px, min(4.35cqw, 6.8cqh), 54px); }
   .stage[data-live] .full { left: max(8px, env(safe-area-inset-left)); right: auto; }
@@ -952,7 +945,6 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
     grid-template-rows: 1fr auto auto;
     --space: 6px;
   }
-  .stage[data-live="campaign"][data-framing="close"] { height: 100svh; }
   .stage[data-live][data-framing] .title { align-self: center; padding: 0; }
   .stage[data-live] .actions .buy { margin-top: 0; }
   .stage[data-live][data-framing] .actions :is(.dock, .notice, .activate, .buy) { min-height: 48px; padding-block: 1px; }

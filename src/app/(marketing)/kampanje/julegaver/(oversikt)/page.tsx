@@ -4,7 +4,6 @@ import { absoluteUrl } from '@/lib/seo/site'
 import { buildWebsiteSocialMetadata } from '@/lib/seo/siteMetadata'
 
 import GiftCardPresentation from './_static/GiftCardPresentation'
-import Hero from './_static/components/StaticHero'
 import CampaignReviews from './_static/components/CampaignReviews'
 import { Comparison } from '@/app/(storefront)/produkter/utekos-techdown/3d/sammenlign/Comparison'
 import { TechDownModelSection } from '@/assets/components/frontpage/TechDownModelSection'
@@ -26,8 +25,6 @@ export const ensureStatic = 'navigation'
 export default function ChristmasLandingPage() {
   return (
     <>
-      <Hero />
-
       <Comparison setting="jul" framing="close" live="campaign" />
 
       <TechDownPresentation />

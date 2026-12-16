@@ -7,6 +7,8 @@ import {
   ArrowRight, ChevronLeft, ChevronRight, Maximize, Minimize, Pause, Plus,
   Rotate3D, RotateCcw, Snowflake, X,
 } from "lucide-react";
+import { slugifyVariantOption } from "@/lib/products/slugifyVariantOption";
+import { emitStorefrontAction } from "@/lib/tracking/browser-events";
 import { TECH_DOWN_SIZES } from "@/lib/products/techDownSizes";
 import { TECHDOWN_VIEWS } from "@/components/frontpage/techdown-model-config";
 import { useExpandedStage } from "../useExpandedStage";
@@ -31,9 +33,8 @@ export function Comparison({ setting = "fjord", framing, live }: {
   live?: "home" | "campaign";
 }) {
   const christmas = setting === "jul";
-  const Heading = live === "campaign" ? "h2" : "h1";
   const title = live ? "Utekos TechDown™" : "TechDown™";
-  const headingId = live === "home" ? "hero-h1" : "comparison-title";
+  const headingId = live === "campaign" ? "christmas-hero-heading" : live ? "hero-h1" : "comparison-title";
   const { stage, expanded, toggle, expand } = useExpandedStage();
   const compact = useSyncExternalStore(subscribe, isCompact, onServer);
   const showcase = !!live && compact;
@@ -65,8 +66,14 @@ export function Comparison({ setting = "fjord", framing, live }: {
     };
   }, [showcase, stage]);
 
+  // A change in the viewer is a hero interaction, never a purchase variant.
+  function track3D(action: string) {
+    if (live) emitStorefrontAction("utekos:hero-interact", `techdown_3d_${action}`);
+  }
+
   function chooseSize(index: number) {
-    if (!sizes[index]) return;
+    if (!sizes[index] || index === size) return;
+    track3D(`size_${sizes[index].id}`);
     setSize(index);
     // At the end of the rail the tapped arrow disappears. Keep keyboard
     // navigation on the other arrow so users can step back immediately.
@@ -77,21 +84,31 @@ export function Comparison({ setting = "fjord", framing, live }: {
     if (manual) retry();
   }
 
-  function select(index: number) {
-    setSolo(index);
+  function chooseLength(index: number) {
+    track3D(`length_${slugifyVariantOption(modes[index].label)}`);
+    if (showcase) setMode(index);
+    else setSolo(index);
     if (christmas && manual) retry();
-    requestAnimationFrame(() => close.current?.focus({ preventScroll: true }));
+    if (!showcase && solo === null) {
+      requestAnimationFrame(() => close.current?.focus({ preventScroll: true }));
+    }
   }
 
   function unselect() {
     if (solo === null) return;
+    track3D("show_all");
+    restoreLineup(solo);
+  }
+
+  function restoreLineup(index: number) {
     setSolo(null);
     // The row buttons are mounted again when the detail view closes.
-    requestAnimationFrame(() => labels.current[solo]?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => labels.current[index]?.focus({ preventScroll: true }));
   }
 
   function reset() {
-    if (solo !== null) unselect();
+    track3D("reset");
+    if (solo !== null) restoreLineup(solo);
     if (showcase) { setSize(1); setMode(3); }
     face();
   }
@@ -108,8 +125,11 @@ export function Comparison({ setting = "fjord", framing, live }: {
     }
     if (!ready) return;
     switch (event.key) {
-      case "ArrowRight": turn(15); break;
-      case "ArrowLeft": turn(-15); break;
+      case "ArrowRight":
+      case "ArrowLeft":
+        if (!event.repeat) track3D("rotate_keyboard");
+        turn(event.key === "ArrowRight" ? 15 : -15);
+        break;
       case "Home": reset(); break;
       default: return;
     }
@@ -130,6 +150,7 @@ export function Comparison({ setting = "fjord", framing, live }: {
       // A scroll starting over the garments must not download all four GLBs.
       if (christmas && manual) retry();
       current.moved = true;
+      track3D("rotate_drag");
     }
     current.x = event.clientX;
     turn(-delta * (event.pointerType === "touch" ? 0.8 : 0.5));
@@ -146,7 +167,7 @@ export function Comparison({ setting = "fjord", framing, live }: {
       const fraction = (event.clientX - left) / width;
       if (fraction < 0.28) chooseSize(size - 1);
       else if (fraction > 0.72) chooseSize(size + 1);
-      else if (manual) retry();
+      else if (manual) { track3D("start"); retry(); }
       return;
     }
     const frames = stage.current?.querySelectorAll<HTMLElement>("[data-frame]");
@@ -156,25 +177,25 @@ export function Comparison({ setting = "fjord", framing, live }: {
       return event.clientX >= box.left && event.clientX < box.right &&
         event.clientY >= box.top && event.clientY < box.bottom;
     });
-    if (index >= 0) select(index);
+    if (index >= 0) chooseLength(index);
   }
 
   return (
     <div ref={stage} id={live && "julestue-live"} data-live={live} className={styles.stage} data-setting={setting} data-framing={framing}
-      data-journey-section={live === "home" ? "hero" : undefined}
+      data-journey-section={live && "hero"}
       data-tracking-route={live === "home" ? "/" : undefined}
-      data-tracking-promotion={live === "home" ? "home-hero" : undefined}
-      data-tracking-creative={live === "home" ? title : undefined}
-      data-tracking-slot={live === "home" ? "hero" : undefined}
+      data-tracking-promotion={live && (live === "home" ? "home-hero" : "julegaver-hero")}
+      data-tracking-creative={live && title}
+      data-tracking-slot={live && "hero"}
       data-expanded={expanded} data-solo={solo !== null}
       onKeyDown={keyDown} role="region" aria-labelledby={headingId}>
       <header className={styles.title}>
         {christmas && !live && <Snowflake className={styles.ornament} aria-hidden />}
-        <Heading id={headingId}>{title}</Heading>
+        <h1 id={headingId}>{title}</h1>
         {!live && <p>{christmas ? "Én julegave. Fire lengder." : "Ett plagg. Fire lengder."}</p>}
       </header>
       <button className={styles.full} type="button" ref={toggle} title={fullLabel}
-        aria-label={fullLabel} onClick={expand}>
+        aria-label={fullLabel} onClick={() => { track3D(expanded ? "fullscreen_exit" : "fullscreen_enter"); expand(); }}>
         {expanded ? <Minimize /> : <Maximize />}
       </button>
       {solo !== null && (
@@ -218,13 +239,13 @@ export function Comparison({ setting = "fjord", framing, live }: {
             <div className={styles.frame} data-frame={label} data-status={statuses[i]}>
               <Image src={christmas ? christmasPoster : poster}
                 width={christmas ? 576 : 420} height={christmas ? 1152 : 840} unoptimized
-                loading={live === "campaign" || (live && i !== 3) ? "lazy" : "eager"}
+                loading={live && i !== 3 ? "lazy" : "eager"}
                 alt={`Utekos TechDown i Havdyp – ${label}`} draggable={false} />
             </div>
             {solo === null && (
               <button className={styles.label} type="button" aria-label={`Forstørr ${label.toLowerCase()}`}
                 ref={(button) => { labels.current[i] = button; }}
-                onClick={() => select(i)}>
+                onClick={() => chooseLength(i)}>
                 {label} <span><Plus /></span>
               </button>
             )}
@@ -233,10 +254,10 @@ export function Comparison({ setting = "fjord", framing, live }: {
         {solo !== null && (
           <div className={styles.switcher}>
             <button type="button" aria-label="Forrige lengde"
-              onClick={() => setSolo((solo + modes.length - 1) % modes.length)}><ChevronLeft /></button>
+              onClick={() => chooseLength((solo + modes.length - 1) % modes.length)}><ChevronLeft /></button>
             <span aria-live="polite">{modes[solo].label}</span>
             <button type="button" aria-label="Neste lengde"
-              onClick={() => setSolo((solo + 1) % modes.length)}><ChevronRight /></button>
+              onClick={() => chooseLength((solo + 1) % modes.length)}><ChevronRight /></button>
           </div>
         )}
       </div>
@@ -245,7 +266,7 @@ export function Comparison({ setting = "fjord", framing, live }: {
         <div className={styles.lengths} role="group" aria-label="Vis plagget i en annen lengde">
           {modes.map(({ label }, index) => (
             <button key={label} type="button" aria-pressed={mode === index}
-              onClick={() => { setMode(index); if (manual) retry(); }}>
+              onClick={() => chooseLength(index)}>
               {label}
             </button>
           ))}
@@ -254,6 +275,7 @@ export function Comparison({ setting = "fjord", framing, live }: {
       <div className={styles.actions}>
         {christmas && manual ? (
           <button className={styles.activate} type="button" onClick={() => {
+            track3D("start");
             canvas.current?.focus({ preventScroll: true });
             retry();
           }}>
@@ -265,19 +287,19 @@ export function Comparison({ setting = "fjord", framing, live }: {
               ? (showcase ? "Viser bilde av Liten." : "Viser stillbilder der 3D mangler.")
               : "Laster 3D …"}
             {(failed || manual) && (
-              <button type="button" onClick={retry}>{manual ? "Last inn 3D" : "Prøv igjen"}</button>
+              <button type="button" onClick={() => { track3D("retry"); retry(); }}>{manual ? "Last inn 3D" : "Prøv igjen"}</button>
             )}
           </div>
         ) : (
           <div className={styles.dock} role="group" aria-label="Roter plagget">
             <button type="button" title={spin ? "Stopp rotasjon" : "Roter én runde"}
-              aria-label={spin ? "Stopp rotasjon" : "Roter én runde"} aria-pressed={spin} onClick={toggleSpin}>
+              aria-label={spin ? "Stopp rotasjon" : "Roter én runde"} aria-pressed={spin} onClick={() => { track3D(spin ? "spin_stop" : "spin_start"); toggleSpin(); }}>
               {spin ? <Pause /> : <Rotate3D />}<span>360°</span>
             </button>
             <div className={styles.views}>
               {TECHDOWN_VIEWS.map(({ label, azimuth }) => (
                 <button key={label} type="button" aria-pressed={view === azimuth}
-                  onClick={() => face(azimuth)}>{label}</button>
+                  onClick={() => { track3D(`view_${azimuth}`); face(azimuth); }}>{label}</button>
               ))}
             </div>
             <button type="button" aria-label="Nullstill visning" title="Nullstill visning" onClick={reset}>
@@ -286,7 +308,7 @@ export function Comparison({ setting = "fjord", framing, live }: {
           </div>
         )}
         {live === "home" ? (
-          <Link href="/kampanje/julegaver" prefetch={false} className={styles.buy}
+          <Link href="/kampanje/julegaver" data-tracking-hero-cta="home_julegaver" prefetch={false} className={styles.buy}
             onNavigate={() => { if (expanded) expand(); }}>
             Se julegaver <ArrowRight aria-hidden />
           </Link>

@@ -1,3 +1,5 @@
+import { techDownHero } from "@/lib/products/techDownModel";
+
 // End frames in the R13 Blender export public/fittingroom/liten-2195f1bf7dbf.bin.
 // Same first_view.mjs bake as the studio, omitting the mannequin and loose side cord.
 // Fjord posters use scene.ts. Christmas stills use Cycles at the same R13 frames,
@@ -10,5 +12,5 @@ export const modes = [
   { label: "Oppjustert", frame: 520, url: "/3d/techdown-liten-oppjustert-b20a6c668d13.glb",
     poster: "/images/techdown-3d/oppjustert.webp", christmasPoster: "/images/techdown-3d/jul/oppjustert.webp" },
   { label: "Full lengde", frame: 1, url: "/3d/techdown-liten-forstevisning-58d9221ba088.glb",
-    poster: "/images/techdown-3d/forstevisning.webp", christmasPoster: "/images/techdown-3d/jul/forstevisning.webp" },
+    poster: "/images/techdown-3d/forstevisning.webp", christmasPoster: techDownHero.src },
 ] as const;
