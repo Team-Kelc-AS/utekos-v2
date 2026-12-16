@@ -35,16 +35,15 @@ for (const engine of [webkit, chromium]) {
         const home = path === "/";
         const response = await page.goto(new URL(path, base).href, { waitUntil: "load" });
         assert.equal(response.status(), 200);
-        await live.getByText("16. desember kl. 18.30", { exact: true }).waitFor();
+        await live.waitFor();
         await page.evaluate(() => document.fonts.ready);
         const heading = live.locator(home ? "h1" : "h2");
-        assert.equal(await heading.innerText(), "TechDown™ 3D LIVE");
+        assert.equal(await heading.innerText(), "TechDown™");
         assert.equal(await page.locator("main").count(), 1);
         assert.equal(await page.locator("main h1").count(), 1);
         assert.equal(await live.getByRole("timer").count(), 0);
-        const fb = live.getByRole("link", { name: /Facebook/ });
-        assert.equal(new URL(await fb.getAttribute("href")).host, "www.facebook.com");
-        assert.equal(await fb.getAttribute("target"), "_blank");
+        assert.equal(await live.locator("header").innerText(), "TechDown™");
+        assert.equal(await live.locator('time, a[href*="facebook.com"]').count(), 0);
         const action = live.getByRole("link", { name: home ? "Se julegaver" : "Velg størrelse" });
         assert.equal(await action.getAttribute("href"), home ? "/kampanje/julegaver" : "#bestselgere");
         if (home) {
@@ -58,6 +57,13 @@ for (const engine of [webkit, chromium]) {
           assert.equal(await size.innerText(), "Middels");
           assert.equal(await live.locator("[data-frame]:visible").count(), 1);
           assert.equal(await current.getAttribute("data-frame"), "Full lengde");
+          const colors = (el) => {
+            const { backgroundColor, color } = getComputedStyle(el);
+            return { backgroundColor, color };
+          };
+          const selected = await button("Full lengde").evaluate(colors);
+          assert.equal(selected.backgroundColor, "rgb(255, 227, 189)");
+          assert.deepEqual(await button("Skrått").evaluate(colors), selected);
           assert.equal(models.filter((url) => url.endsWith("58d9221ba088.glb")).length, 1);
           await button("Én størrelse ned").tap();
           assert.equal(await size.innerText(), "Liten");

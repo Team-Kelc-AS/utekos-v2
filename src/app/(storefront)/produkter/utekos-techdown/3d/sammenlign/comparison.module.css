@@ -649,30 +649,7 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
   .stage[data-framing="close"] .label span { display: grid; width: 24px; font-size: 16px; }
 }
 
-/* Keep the broadcast link separate from the primary shopping action. */
-.stage[data-live] .title p::before, .stage[data-live] .title p::after { display: none; }
-.stage[data-live] .title p { margin: .3em 0 0; line-height: 1.3; }
 .stage[data-live] .title :is(h1, h2) { font-weight: 720; }
-.broadcast {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  color: #ffda9e;
-  font-weight: 540;
-  white-space: nowrap;
-  border-radius: 6px;
-}
-.broadcast::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  min-height: 44px;
-  top: 50%;
-  transform: translateY(-50%);
-}
-.broadcast span { margin-left: .6em; padding-left: .6em; border-left: 1px solid #ffdba46b; }
-.stage .broadcast svg { width: 1em; height: 1em; margin-left: .12em; }
-.broadcast:hover span { text-decoration: underline; text-underline-offset: .15em; }
 .stage[data-live] :is(.full, .close, .switcher button) { min-width: 48px; min-height: 48px; }
 .stage[data-live] .full { border-radius: 14px; }
 .stage[data-live] .label {
@@ -704,12 +681,11 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
 .stage[data-live] .dock > button { min-width: 44px; }
 .stage[data-live] .switcher span { font-weight: 620; }
 
-/* Utekos DarkGreen Gradient, SignatureCopper Refined and Midnight Navy.
+/* Utekos DarkGreen Gradient and SignatureCopper Refined.
    These surfaces are behind the transparent canvas, never over the cloth. */
 .stage[data-live] {
   --signature-copper: linear-gradient(105deg, #4a1c00, #6b2f07, #8f4313, #b45920, #da6f2d, #b45920, #8f4313, #6b2f07, #4a1c00);
   --forest: linear-gradient(90deg, #001211, #010b0a, #001a18, #001f1c, #012622, #001f1c, #001a18, #010b0a, #001211);
-  --navy: linear-gradient(110deg, #0a0b14, #0e0f19, #131420, #181927, #1d1e2e, #181927, #131420, #0e0f19, #0a0b14);
   background: var(--forest);
 }
 .sizes, .lengths { display: none; }
@@ -768,11 +744,6 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
   .stage[data-live][data-framing] .title :is(h1, h2) {
     font-size: min(7.6cqw, 5.6cqh, 58px);
     letter-spacing: -.035em;
-  }
-  .stage[data-live][data-framing] .title p {
-    display: block;
-    margin-top: .44em;
-    font-size: clamp(14px, min(4cqw, 2.85cqh), 26px);
   }
   .stage[data-live] .full {
     min-height: 44px;
@@ -888,7 +859,7 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
     font-size: clamp(14px, 3.9cqw, 19px);
     min-height: clamp(44px, 5.8svh, 52px);
   }
-  .lengths button[aria-pressed="true"] {
+  .stage[data-live] :is(.lengths, .dock) button[aria-pressed="true"] {
     background: #ffe3bd;
     color: var(--ink);
     box-shadow: inset 0 1px 2px #ffffff75;
@@ -917,17 +888,10 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
   .stage[data-live] .views { flex: 1; padding-inline: 3px; }
   .stage[data-live] .dock button { padding-inline: 1px; border-radius: 10px; }
   .stage[data-live] .views button { flex: 1 0 auto; }
-  .stage[data-live] .dock button[aria-pressed="true"] {
-    background: var(--navy);
-    color: #ffe3bd;
-    box-shadow: inset 0 0 0 1px #ffdba491;
-  }
 }
 @media (max-width: 370px) {
   .stage[data-live][data-framing="close"] { --edge: 8px; }
   .stage[data-live] .lengths button, .stage[data-live] .views button { font-size: 13px; }
-  .stage[data-live][data-framing] .title { padding-inline: 8px 48px; }
-  .stage[data-live][data-framing] .title :is(h1, h2) { font-size: 7cqw; }
 }
 @media (orientation: landscape) and (max-width: 1023px),
        (orientation: landscape) and (max-width: 1366px) and (any-pointer: coarse) {
@@ -944,7 +908,6 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
   .stage[data-live="campaign"][data-framing="close"] { height: max(278px, 100svh); }
   .stage[data-live][data-framing] .title { align-self: end; padding: 0 0 min(3vh, 32px); }
   .stage[data-live][data-framing] .title :is(h1, h2) { font-size: clamp(24px, min(4.35cqw, 6.8cqh), 54px); }
-  .stage[data-live][data-framing] .title p { font-size: clamp(14px, min(2.2cqw, 3.3cqh), 26px); }
   .stage[data-live] .full { left: max(8px, env(safe-area-inset-left)); right: auto; }
   .stage[data-live] .lengths, .stage[data-live][data-framing] .actions { width: 100%; align-self: start; }
   .stage[data-live] .lengths button, .stage[data-live] .views button { font-size: clamp(13px, 1.75cqw, 18px); }

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "react";
 import {
-  ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Maximize, Minimize, Pause, Plus,
+  ArrowRight, ChevronLeft, ChevronRight, Maximize, Minimize, Pause, Plus,
   Rotate3D, RotateCcw, Snowflake, X,
 } from "lucide-react";
 import { TECH_DOWN_SIZES } from "@/lib/products/techDownSizes";
@@ -163,22 +163,14 @@ export function Comparison({ setting = "fjord", framing, live }: {
       data-journey-section={live === "home" ? "hero" : undefined}
       data-tracking-route={live === "home" ? "/" : undefined}
       data-tracking-promotion={live === "home" ? "home-hero" : undefined}
-      data-tracking-creative={live === "home" ? "TechDown™ 3D LIVE" : undefined}
+      data-tracking-creative={live === "home" ? "TechDown™" : undefined}
       data-tracking-slot={live === "home" ? "hero" : undefined}
       data-expanded={expanded} data-solo={solo !== null}
       onKeyDown={keyDown} role="region" aria-labelledby={headingId}>
       <header className={styles.title}>
         {christmas && !live && <Snowflake className={styles.ornament} aria-hidden />}
-        <Heading id={headingId}>{live ? "TechDown™ 3D LIVE" : "TechDown™"}</Heading>
-        {live ? solo === null && (
-          <p>
-            <a className={styles.broadcast} href="https://www.facebook.com/101843722195040"
-              target="_blank" rel="noopener noreferrer">
-              <time dateTime="2026-12-16T18:30:00+01:00">16. desember kl. 18.30</time>
-              <span>Facebook</span><ArrowUpRight aria-hidden />
-            </a>
-          </p>
-        ) : <p>{christmas ? "Én julegave. Fire lengder." : "Ett plagg. Fire lengder."}</p>}
+        <Heading id={headingId}>TechDown™</Heading>
+        {!live && <p>{christmas ? "Én julegave. Fire lengder." : "Ett plagg. Fire lengder."}</p>}
       </header>
       <button className={styles.full} type="button" ref={toggle} title={fullLabel}
         aria-label={fullLabel} onClick={expand}>
