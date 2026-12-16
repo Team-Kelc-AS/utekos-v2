@@ -1,3 +1,4 @@
+import { TECH_DOWN_MEASUREMENT_COLUMNS, TECH_DOWN_SIZES, type TechDownSize } from '@/lib/products/techDownSizes';
 import type {
   ItemAvailability,
   MerchantReturnEnumeration,
@@ -135,6 +136,16 @@ export const techDownReturnPolicy: TechDownReturnPolicy = {
 };
 
 // Ett objekt per faktisk variant. Alle fire har fargen Havdyp.
+function techDownMeasurements(size: TechDownSize) {
+  const definition = TECH_DOWN_SIZES.find(entry => entry.size === size);
+  return definition && TECH_DOWN_MEASUREMENT_COLUMNS.map(({ key, label }) => ({
+    '@type': 'QuantitativeValue' as const,
+    name: label,
+    value: Number.parseInt(definition.measurements[key], 10),
+    unitCode: 'CMT'
+  }));
+}
+
 export const techDownVariants: TechDownVariant[] = [
   {
     "@type": "Product",
@@ -150,6 +161,7 @@ export const techDownVariants: TechDownVariant[] = [
     "color": "Havdyp",
     "colorSwatch": "https://utekos.no/images/kunnskap/HavdypSwatch.png",
     "size": "Liten",
+    "hasMeasurement": techDownMeasurements("Liten"),
     "description": techDownDescription,
     "isVariantOf": {
       "@id": "https://utekos.no/produkter/utekos-techdown#product-group"
@@ -190,6 +202,7 @@ export const techDownVariants: TechDownVariant[] = [
     "color": "Havdyp",
     "colorSwatch": "https://utekos.no/images/kunnskap/HavdypSwatch.png",
     "size": "Middels",
+    "hasMeasurement": techDownMeasurements("Middels"),
     "description": techDownDescription,
     "isVariantOf": {
       "@id": "https://utekos.no/produkter/utekos-techdown#product-group"
@@ -199,26 +212,6 @@ export const techDownVariants: TechDownVariant[] = [
       "value": 1.3,
       "unitCode": "KGM"
     },
-    "hasMeasurement": [
-      {
-        "@type": "QuantitativeValue",
-        "name": "Lengde",
-        "value": 162,
-        "unitCode": "CMT"
-      },
-      {
-        "@type": "QuantitativeValue",
-        "name": "Bryst",
-        "value": 56,
-        "unitCode": "CMT"
-      },
-      {
-        "@type": "QuantitativeValue",
-        "name": "Ermlengde",
-        "value": 82,
-        "unitCode": "CMT"
-      }
-    ],
     "offers": {
       "@type": "Offer",
       "url": "https://utekos.no/produkter/utekos-techdown?variant=46944403882232",
@@ -250,6 +243,7 @@ export const techDownVariants: TechDownVariant[] = [
     "color": "Havdyp",
     "colorSwatch": "https://utekos.no/images/kunnskap/HavdypSwatch.png",
     "size": "Stor",
+    "hasMeasurement": techDownMeasurements("Stor"),
     "description": techDownDescription,
     "isVariantOf": {
       "@id": "https://utekos.no/produkter/utekos-techdown#product-group"
@@ -259,26 +253,6 @@ export const techDownVariants: TechDownVariant[] = [
       "value": 1.5,
       "unitCode": "KGM"
     },
-    "hasMeasurement": [
-      {
-        "@type": "QuantitativeValue",
-        "name": "Lengde",
-        "value": 166,
-        "unitCode": "CMT"
-      },
-      {
-        "@type": "QuantitativeValue",
-        "name": "Bryst",
-        "value": 58,
-        "unitCode": "CMT"
-      },
-      {
-        "@type": "QuantitativeValue",
-        "name": "Ermlengde",
-        "value": 87,
-        "unitCode": "CMT"
-      }
-    ],
     "offers": {
       "@type": "Offer",
       "url": "https://utekos.no/produkter/utekos-techdown?variant=46944403915000",
@@ -310,6 +284,7 @@ export const techDownVariants: TechDownVariant[] = [
     "color": "Havdyp",
     "colorSwatch": "https://utekos.no/images/kunnskap/HavdypSwatch.png",
     "size": "Større",
+    "hasMeasurement": techDownMeasurements("Større"),
     "description": techDownDescription,
     "isVariantOf": {
       "@id": "https://utekos.no/produkter/utekos-techdown#product-group"
@@ -319,26 +294,6 @@ export const techDownVariants: TechDownVariant[] = [
       "value": 1.5,
       "unitCode": "KGM"
     },
-    "hasMeasurement": [
-      {
-        "@type": "QuantitativeValue",
-        "name": "Lengde",
-        "value": 170,
-        "unitCode": "CMT"
-      },
-      {
-        "@type": "QuantitativeValue",
-        "name": "Bryst",
-        "value": 61,
-        "unitCode": "CMT"
-      },
-      {
-        "@type": "QuantitativeValue",
-        "name": "Ermlengde",
-        "value": 92,
-        "unitCode": "CMT"
-      }
-    ],
     "offers": {
       "@type": "Offer",
       "url": "https://utekos.no/produkter/utekos-techdown?variant=48249962135800",

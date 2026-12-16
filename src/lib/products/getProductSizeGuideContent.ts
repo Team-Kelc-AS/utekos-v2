@@ -5,6 +5,7 @@ import {
 import {
   TECH_DOWN_PUBLIC_SIZE_DEFINITIONS,
   TECH_DOWN_MEASUREMENT_COLUMNS,
+  TECH_DOWN_MEASURING_GUIDE,
   TECH_DOWN_SIZE_ROWS
 } from './techDownSizes'
 import { utekosSizeCards } from './utekosSizeCards'
@@ -113,8 +114,7 @@ export function getProductSizeGuideContent(
     return {
       badge: 'TechDown™',
       title: 'Størrelsesguide: Utekos TechDown™',
-      description:
-        'Finn nøyaktig TechDown™-størrelse med høydeguider, måletips og måletabell.',
+      description: TECH_DOWN_MEASURING_GUIDE,
       tableCaption: 'Mål for TechDown-størrelser',
       tableAriaLabel: 'Måletabell for TechDown-størrelser',
       rowHeader: 'Størrelse',
@@ -169,7 +169,6 @@ export function getProductSizeGuideDialogContent(product: {
     badge: name,
     title: 'Størrelsesguide',
     ...(family === 'techdown' ? {
-      description: 'Velg mellom Liten, Middels, Stor og Større. Start med høyderådet, og sammenlign gjerne målene med et plagg du allerede har. Alle mål er i centimeter.',
       tableAriaLabel: 'Måletabell for TechDown-størrelser',
       tableCaption: `Mål for ${name} i Liten, Middels, Stor og Større`
     } : {})

@@ -1,5 +1,6 @@
 {/* page.mdx */}
 import { SizeGuideGrid, SizeOptionCard, ComfyrobeSizeCard, GuideNotice, GuideInfoCard, GuideStep, measurementSectionClasses } from './SizeGuideCards';
+import { TECH_DOWN_MEASUREMENT_COLUMNS, TECH_DOWN_SIZE_ROWS, TECH_DOWN_SLEEVE_GUIDE } from '@/lib/products/techDownSizes';
 import { Separator } from '@/components/ui/separator';
 
 # Størrelsesguide
@@ -67,24 +68,23 @@ Utekos TechDown™ er designet med en normal og balansert passform over skuldre,
 ### Måleveiledning
 
 <GuideNotice>
-  Bruk et mykt målebånd og mål med lette klær under. Sammenlign gjerne med et
-  tilsvarende plagg du eier.
+  Tabellen viser plaggmål i centimeter. Legg et lignende plagg flatt, lukk glidelåsen og bruk et mykt målebånd.
 </GuideNotice>
 
 <SizeGuideGrid>
   <GuideStep number={1} title="Lengde">
 
-  Mål fra nakken og ned dit du ønsker at plagget skal ende på bena.
+  Mål midt bak på ryggen fra hettesømmen til nederkanten når plagget er i full lengde.
 
   </GuideStep>
   <GuideStep number={2} title="Bryst">
 
-  Mål rundt den bredeste delen av brystet. *NB: Brystvidde i tabell er plaggets flatmål*
+  Mål rett over plagget fra armhule til armhule. Tabellen viser bredden når plagget ligger flatt.
 
   </GuideStep>
-  <GuideStep number={3} title="Ermlengde">
+  <GuideStep number={3} title="Ermelengde">
 
-  Mål fra midt bak i nakken, over skulderen og ned til håndleddet.
+  {TECH_DOWN_SLEEVE_GUIDE}
 
   </GuideStep>
 </SizeGuideGrid>
@@ -96,12 +96,22 @@ Utekos TechDown™ er designet med en normal og balansert passform over skuldre,
 
 <h3 id="techdown--plaggmål-i-centimeter" className="mt-6 text-[clamp(1.4rem,2vw,1.8rem)] leading-[1.3] font-extrabold text-balance">Utekos TechDown™</h3>
 
-| Størrelse | Lengde | Bryst | Ermlengde |
-| :-------- | -----: | ----: | --------: |
-| Liten     | 152 cm | 54 cm |     78 cm |
-| Middels   | 162 cm | 56 cm |     82 cm |
-| Stor      | 166 cm | 58 cm |     87 cm |
-| Større    | 170 cm | 61 cm |     92 cm |
+<MeasurementTable aria-labelledby="techdown--plaggmål-i-centimeter" className="table-auto! [&_th:first-child]:w-auto! max-sm:[&_th]:text-[clamp(0.75rem,3.6vw,1rem)]! max-sm:[&_td]:text-[clamp(0.75rem,3.6vw,1rem)]! max-sm:[&_th]:px-1! max-sm:[&_td]:px-1!">
+  <TableHeader>
+    <TableRow>
+      <TableHead scope="col">Størrelse</TableHead>
+      {TECH_DOWN_MEASUREMENT_COLUMNS.map(column => <TableHead key={column.key} scope="col">{column.label}</TableHead>)}
+    </TableRow>
+  </TableHeader>
+  <TableBody>
+    {TECH_DOWN_SIZE_ROWS.map(row => (
+      <TableRow key={row.size}>
+        <TableHead scope="row">{row.size}</TableHead>
+        {row.values.map((value, i) => <TableCell key={TECH_DOWN_MEASUREMENT_COLUMNS[i].key}>{value}</TableCell>)}
+      </TableRow>
+    ))}
+  </TableBody>
+</MeasurementTable>
 
 </section>
 

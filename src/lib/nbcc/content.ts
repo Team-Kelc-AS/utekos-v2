@@ -1,3 +1,5 @@
+import { TECH_DOWN_MEASUREMENT_ROWS, TECH_DOWN_MEASURING_GUIDE, TECH_DOWN_PUBLIC_SIZE_DEFINITIONS } from '@/lib/products/techDownSizes'
+
 export const NBCC_PATH = "/produkter/camping-og-bobil/nbcc";
 export const NBCC_LOGIN_URL = "https://gnist.styreweb.com/Account/Login?ReturnUrl=%2F";
 export const NBCC_PARTNER_URL = "https://www.nbocc.no/informasjon/nyheter/vis/?ID=61253";
@@ -37,13 +39,11 @@ export const nbccFaqItems = [
 // Comfyrobe's former AI fallback called XS/XL S/L; do not propagate that mismatch.
 export const nbccSizeGuides = [
   {
-    title: "Utekos TechDown™", columns: ["Liten", "Middels", "Stor", "Større"],
-    intro: "Normal passform over skuldre, bryst og ermer, med plass til lette lag. Høyderådene er veiledende; se også på målene og ønsket romslighet.",
+    title: "Utekos TechDown™", columns: TECH_DOWN_PUBLIC_SIZE_DEFINITIONS.map(size => size.size),
+    intro: TECH_DOWN_MEASURING_GUIDE,
     rows: [
-      { label: "Veiledende kroppshøyde", values: ["155–165 cm", "165–175 cm", "175–185 cm", "185 cm og høyere"] },
-      { label: "Lengde", values: ["152 cm", "162 cm", "166 cm", "170 cm"] },
-      { label: "Bryst (flatmål)", values: ["54 cm", "56 cm", "58 cm", "61 cm"] },
-      { label: "Ermlengde fra senter", values: ["78 cm", "82 cm", "87 cm", "92 cm"] },
+      { label: "Veiledende kroppshøyde", values: TECH_DOWN_PUBLIC_SIZE_DEFINITIONS.map(size => size.heightGuide) },
+      ...TECH_DOWN_MEASUREMENT_ROWS.map(({ measurement, values }) => ({ label: measurement, values })),
     ],
   },
   {
