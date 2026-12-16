@@ -713,6 +713,10 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
   background: var(--forest);
 }
 .sizes, .lengths { display: none; }
+:global(body):has(.stage[data-live][data-in-view]) :global(#google-merchantwidget-iframe-wrapper) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
 
 /* Matches compactQuery. Keep a real, correctly sized first frame before hydration. */
 @media (max-width: 1023px), (orientation: portrait), (max-width: 1366px) and (any-pointer: coarse) {

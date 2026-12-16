@@ -100,6 +100,21 @@ for (const engine of [webkit, chromium]) {
         await button("Avslutt fullskjerm").click();
         assert.equal(await action.isVisible(), true);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        if (touch) {
+          // Production injects this floating wrapper after hydration.
+          await page.evaluate(() => {
+            const badge = document.createElement("div");
+            badge.id = "google-merchantwidget-iframe-wrapper";
+            badge.style.cssText = "position:fixed;bottom:120px;left:16px;width:40px;height:40px";
+            document.body.append(badge);
+          });
+          const badge = page.locator("#google-merchantwidget-iframe-wrapper");
+          assert.equal(await badge.evaluate((el) => getComputedStyle(el).visibility), "hidden");
+          await live.evaluate((el) => window.scrollBy({ top: el.getBoundingClientRect().bottom + 5, behavior: "instant" }));
+          await badge.waitFor({ state: "visible" });
+          await live.evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+          await badge.waitFor({ state: "hidden" });
+        }
         assert.deepEqual(errors, []);
       }
     });

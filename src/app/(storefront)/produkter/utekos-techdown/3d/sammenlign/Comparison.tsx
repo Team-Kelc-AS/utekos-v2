@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "react";
 import {
   ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Maximize, Minimize, Pause, Plus,
   Rotate3D, RotateCcw, Snowflake, X,
@@ -49,6 +49,20 @@ export function Comparison({ setting = "fjord", framing, live }: {
   const failed = shown.includes("failed");
   const pending = !manual && shown.some((s) => s === "loading" || s === "waiting");
   const fullLabel = expanded ? "Avslutt fullskjerm" : "Fullskjerm";
+
+  // The floating Merchant badge overlaps the length controls on small screens.
+  useEffect(() => {
+    const container = stage.current;
+    if (!showcase || !container) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      container.toggleAttribute("data-in-view", entry.isIntersecting);
+    }, { rootMargin: "0px 0px -1px" });
+    observer.observe(container);
+    return () => {
+      observer.disconnect();
+      container.removeAttribute("data-in-view");
+    };
+  }, [showcase, stage]);
 
   function chooseSize(index: number) {
     if (!sizes[index]) return;
