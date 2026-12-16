@@ -12,6 +12,7 @@ export function TechDownWallHero({ children, className, stacked, ...props }: Tec
   return (
     <section {...props} className={cn(styles.hero, stacked ? styles.stacked : styles.split, className)} data-journey-section="hero">
       <div className={styles.wall}>
+        {stacked && <div className={styles.light} aria-hidden />}
         <div className={styles.hanging}>
           <Image
             src={techDown}

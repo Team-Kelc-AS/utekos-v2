@@ -1,9 +1,11 @@
-.page {
+.page, .preview {
   --edge: clamp(16px, 3vw, 52px);
   --ink: #102d2a;
   --copper: #ff9959;
   --frost: linear-gradient(160deg, #fbfffcaa, #e2eeea60);
   --mineral: radial-gradient(ellipse at 50% 32%, #e1e6dd, #b9c8bf 59%, #93a9a0);
+}
+.page {
   color: #f8f6ef;
   background: #001a18;
   padding: clamp(18px, 3vh, 36px) var(--edge) 24px;
@@ -63,6 +65,8 @@
   border-radius: 0;
   touch-action: none;
 }
+.preview { position: relative; height: 100%; }
+.preview .stage[data-expanded="true"] { position: absolute; height: 100%; }
 html:has(.stage[data-expanded="true"]) { overflow: hidden; }
 .scene {
   position: absolute;
@@ -101,7 +105,7 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
   box-shadow: 0 0 24px #f5ffeb55, inset 0 0 20px #efffe944;
 }
 .stage[data-zoomed="true"] .ring { opacity: 0; }
-.page button, .buy, .links a {
+:is(.page, .preview) button, .buy, .links a {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -112,8 +116,8 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
   -webkit-tap-highlight-color: transparent;
   transition: background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
-.page button:disabled { cursor: default; opacity: .48; }
-.page :is(a, button, canvas):focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
+:is(.page, .preview) button:disabled { cursor: default; opacity: .48; }
+:is(.page, .preview) :is(a, button, canvas):focus-visible { outline: 3px solid var(--copper); outline-offset: 3px; }
 .stage :is(button, canvas):focus-visible { outline-color: var(--ink); }
 .stage .canvas:focus-visible { outline-offset: -5px; }
 .stage button { min-width: 44px; border-radius: 99px; }
@@ -337,5 +341,5 @@ html:has(.stage[data-expanded="true"]) { overflow: hidden; }
   .stage[data-expanded="true"] .info { flex-direction: column-reverse; align-items: start; padding: 4px 10px 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .page :is(button, a, .point span, .choices span) { transition: none; }
+  :is(.page, .preview) :is(button, a, .point span, .choices span) { transition: none; }
 }

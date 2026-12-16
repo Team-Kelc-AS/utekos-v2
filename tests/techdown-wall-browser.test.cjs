@@ -11,6 +11,13 @@ for (const [engine, width, height] of [[chromium, 1440, 900], [chromium, 820, 11
     try {
       const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 1024 });
       const requests = [];
+      await page.route('**/*', route => {
+        const request = route.request();
+        if (new URL(request.url()).origin !== new URL(base).origin || request.method() === 'POST') {
+          return route.abort();
+        }
+        return route.continue();
+      });
       page.on('request', request => requests.push(decodeURIComponent(request.url())));
       for (const route of ['/', '/kampanje/julegaver']) {
         const response = await page.goto(new URL(route, base).href, { waitUntil: 'load' });
@@ -55,6 +62,23 @@ for (const [engine, width, height] of [[chromium, 1440, 900], [chromium, 820, 11
           await buy.first().waitFor({ state: 'attached', timeout: 10000 });
           assert.ok(await buy.evaluateAll((buttons, expected) =>
             buttons.every(button => getComputedStyle(button).backgroundImage === expected), copper));
+          const trigger = hero.getByRole('button', { name: 'Se i 3D' });
+          const modal = page.getByRole('dialog', { name: 'TechDown i 3D' });
+          assert.ok(!requests.some(url => url.endsWith('.glb')));
+          if (width < 1024) await trigger.tap();
+          else await trigger.press('Enter');
+          await modal.locator('[data-status="ready"][data-mode="full"]').waitFor();
+          assert.equal(requests.filter(url => url.endsWith('.glb')).length, 1);
+          await modal.getByRole('button', { name: 'Parkas' }).click();
+          await modal.locator('[data-mode="parkas"][aria-busy="false"]').waitFor();
+          if (width < 1024) await modal.getByRole('button', { name: 'Lukk 3D-visningen' }).tap();
+          else await page.keyboard.press('Escape');
+          await modal.waitFor({ state: 'hidden' });
+          await hero.locator('canvas').waitFor({ state: 'detached' });
+          assert.ok(await trigger.evaluate(button => document.activeElement === button));
+          assert.equal(await page.evaluate(() => window.scrollY), 0);
+        } else {
+          assert.equal(await hero.getByRole('button', { name: 'Se i 3D' }).count(), 0);
         }
       }
       assert.ok(requests.some(url => url.includes('julevegg.webp')));

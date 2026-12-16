@@ -40,7 +40,7 @@ const descriptions = [
   "Bytt lengde for å sammenligne nederkanten.",
 ];
 
-export function TechDownStudio() {
+export function TechDownStudio({ onDismiss }: { onDismiss?: () => void }) {
   const {
     canvas,
     bounds,
@@ -116,17 +116,18 @@ export function TechDownStudio() {
     }
     event.preventDefault();
   }
-  const fullscreenLabel = expanded ? "Avslutt fullskjerm" : "Fullskjerm";
+  const immersive = expanded || Boolean(onDismiss);
+  const fullscreenLabel = onDismiss ? "Lukk 3D-visningen" : expanded ? "Avslutt fullskjerm" : "Fullskjerm";
 
   return (
     <>
-      <div className={styles.frame}>
+      <div className={onDismiss ? styles.preview : styles.frame}>
         <div
           ref={stage}
           className={styles.stage}
           data-mode={mode}
           data-status={status}
-          data-expanded={expanded}
+          data-expanded={immersive}
           data-zoomed={zoomed}
           aria-busy={pending}
           role={expanded ? "dialog" : "group"}
@@ -201,9 +202,9 @@ export function TechDownStudio() {
               type="button"
               title={fullscreenLabel}
               aria-label={fullscreenLabel}
-              onClick={expand}
+              onClick={onDismiss ?? expand}
             >
-              {expanded ? <Minimize /> : <Maximize />}
+              {onDismiss ? <X /> : expanded ? <Minimize /> : <Maximize />}
             </button>
           </div>
           {detailVisible && (
@@ -222,7 +223,7 @@ export function TechDownStudio() {
             </div>
           )}
           <div className={styles.lower}>
-            {expanded && (
+            {immersive && (
               <div className={styles.quick} role="group" aria-label="Velg lengde">
                 {TECHDOWN_MODES.map(({ label, id }) => (
                   <button key={id} type="button" aria-pressed={mode === id} onClick={() => select(id)}>
@@ -281,7 +282,7 @@ export function TechDownStudio() {
           </div>
         </div>
       </div>
-      <div className={styles.selectors}>
+      {!onDismiss && <div className={styles.selectors}>
         <section aria-labelledby="td-length">
           <h2 id="td-length">Velg lengde</h2>
           <div className={styles.choices}>
@@ -337,7 +338,7 @@ export function TechDownStudio() {
             ))}
           </div>
         </section>
-      </div>
+      </div>}
     </>
   );
 }
