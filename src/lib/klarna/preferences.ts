@@ -20,6 +20,7 @@ export const preferenceSchema = z.strictObject({
   emailMarketing: z.boolean(),
   cartReminders: z.boolean(),
   adMatching: z.boolean(),
+  openAiMatching: z.boolean().optional(),
   comfyrobeSize: z.enum(["XS", "XL"]).nullable(),
   favoriteColor: z
     .enum(["Vargnatt", "Fjellblå", "Havdyp", "Fjellnatt"])
@@ -61,6 +62,10 @@ export const colorOptions = [
     label: value,
   })),
 ];
+export const adMatchingLabel =
+  "Bruk opplysningene mine til annonsematching hos Meta, Google, Microsoft, Pinterest og Snapchat.";
+export const openAiMatchingLabel =
+  "Del også hashet e-postadresse og kunde-ID med OpenAI for å måle annonser i ChatGPT.";
 export const consentOptions = [
   {
     value: "emailMarketing",
@@ -72,7 +77,10 @@ export const consentOptions = [
   },
   {
     value: "adMatching",
-    label:
-      "Utekos kan bruke mine Klarna-opplysninger til å vise personlig tilpasset innhold.",
+    label: adMatchingLabel,
+  },
+  {
+    value: "openAiMatching",
+    label: openAiMatchingLabel,
   },
 ] as const;

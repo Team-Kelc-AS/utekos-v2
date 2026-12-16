@@ -9,6 +9,12 @@ import { resolveTrackingAuthorization } from '@/lib/consent/resolveTrackingAutho
 const matchingSchema = z.strictObject({
   matching: z.nullable(z.strictObject({
     externalId: z.string().check(z.minLength(1)),
+    openAiAds: z.optional(z.strictObject({
+      grantedAt: z.number().check(z.int(), z.gt(0)),
+      expiresAt: z.number().check(z.int(), z.gt(0)),
+      email_sha256: z.string().check(z.regex(/^[a-f0-9]{64}$/)),
+      external_id_sha256: z.string().check(z.regex(/^[a-f0-9]{64}$/)),
+    })),
     userData: canonicalUserDataSchema,
     location: z.optional(z.strictObject({
       source: z.literal('customer_provided'),
@@ -33,12 +39,22 @@ declare global {
 }
 
 const revisionKey = 'utekos:customer-matching-revision:v1';
+const preferenceRevisionKey = 'utekos:matching-preferences-revision:v1';
 let listening = false;
 function listenForMatchingChanges() {
   if (listening) return;
   listening = true;
+  // A restored or backgrounded document may outlive the login or consent on another device.
+  const recheck = () => {
+    if (cachedMatching?.openAiAds && document.visibilityState === 'visible') {
+      invalidateCustomerMatching(false, 'preferences');
+    }
+  };
+  window.addEventListener('visibilitychange', recheck);
+  window.addEventListener('pageshow', event => { if (event.persisted) recheck(); });
   window.addEventListener('storage', event => {
     if (event.key === revisionKey) invalidateCustomerMatching(false);
+    if (event.key === preferenceRevisionKey) invalidateCustomerMatching(false, 'preferences');
   });
 }
 
@@ -113,7 +129,7 @@ export function enrichWithCachedCustomerMatching<T extends CanonicalEventEnvelop
   };
 }
 
-export function invalidateCustomerMatching(notifyOtherTabs = true) {
+export function invalidateCustomerMatching(notifyOtherTabs = true, reason: 'identity' | 'preferences' = 'identity') {
   if (typeof window === 'undefined') return;
   const matchingStarted = !!window.__utekosCustomerMatchingRequest || window.__utekosCustomerMatchingInitialized !== undefined;
   matchingRevision++;
@@ -121,11 +137,13 @@ export function invalidateCustomerMatching(notifyOtherTabs = true) {
   cachedMatching = undefined;
   window.__utekosCustomerMatchingSnapshot = undefined;
   if (notifyOtherTabs) {
-    try { localStorage.setItem(revisionKey, crypto.randomUUID()); } catch { /* Matching remains private to this document. */ }
+    try { localStorage.setItem(reason === 'identity' ? revisionKey : preferenceRevisionKey, crypto.randomUUID()); } catch { /* Matching remains private to this document. */ }
   }
   // No documented and verified Pixel identity update: stop this document's
   // Pixel on identity changes. CAPI continues; never reload or replay PageView.
-  if (matchingStarted) {
+  if (reason === 'preferences') {
+    window.dispatchEvent(new CustomEvent('utekos:matching-preferences-changing'));
+  } else if (matchingStarted) {
     window.dispatchEvent(new CustomEvent('utekos:customer-matching-changing'));
   }
   primeCustomerMatching();

@@ -122,10 +122,13 @@ for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]]) {
       ['page_viewed', ids.page], ['contents_viewed', view], ['items_added', cart], ['checkout_started', checkout]
     ])
     assert.ok(!JSON.stringify(calls).includes(ids.denied))
-    assert.deepEqual(measured[1][2], {
-      type: 'contents', amount: 199000, currency: 'NOK',
-      contents: [{ id: '10', group_id: '20', quantity: 2, amount: 99500, content_type: 'product' }]
-    })
+    // The browser SDK rejects the entire event if an item includes a CAPI-only field.
+    for (const [, eventName, data] of measured.slice(1)) {
+      assert.deepEqual(data, {
+        type: 'contents', amount: 199000, currency: 'NOK',
+        contents: [{ id: '10', quantity: 2, amount: 99500, content_type: 'product' }]
+      }, eventName)
+    }
     await page.evaluate(() => {
       history.pushState({}, '', '/klarna/identity/synthetic')
       uut.syncOpenAiAdsPixelConsent()
@@ -269,3 +272,37 @@ for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]]) {
     assert.equal((await measured()).length, 5)
   })
 }
+
+test('only current, explicitly approved profile hashes enter init and are cleared on withdrawal', async t => {
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const { page } = await fixture(t, browser, await bundle())
+  await page.waitForFunction(() => calls.some(call => call[0] === 'init'))
+  const result = await page.evaluate(() => {
+    const email = 'a'.repeat(64)
+    const external = 'b'.repeat(64)
+    const profile = { externalId: 'prospect_test', userData: { email_sha256: [email] } }
+    const send = () => uut.measureOpenAiAdsEvent(makeEvent())
+    window.__utekosCustomerMatchingSnapshot = profile
+    send()
+    const grant = { email_sha256: email, external_id_sha256: external,
+      grantedAt: Date.now() - 10000, expiresAt: Date.now() + 30000 }
+    profile.openAiAds = { ...grant, expiresAt: Date.now() - 1 }
+    send()
+    profile.openAiAds = { ...grant, email_sha256: 'raw@example.test' }
+    send()
+    profile.openAiAds = grant
+    uut.measureOpenAiAdsEvent(makeEvent('page_view', { event_time: new Date(grant.grantedAt - 1).toISOString() }))
+    send()
+    send()
+    window.__utekosCustomerMatchingSnapshot = undefined
+    dispatchEvent(new CustomEvent('utekos:matching-preferences-changing'))
+    send()
+    return calls.filter(c => c[0] !== 'consent')
+  })
+  assert.deepEqual(result.map(c => c[0]), ['init', 'measure', 'measure', 'measure', 'measure', 'init', 'measure', 'measure', 'init', 'measure'])
+  assert.deepEqual(result[5][1], { user: { email_sha256: 'a'.repeat(64), external_id_sha256: 'b'.repeat(64) } })
+  assert.deepEqual(result[8][1], { user: {} })
+  assert.ok(result.filter(c => c[0] === 'measure').every(c => c[3].opt_out && !JSON.stringify(c).includes('a'.repeat(64))))
+  assert.doesNotMatch(JSON.stringify(result), /prospect_test|raw@example/)
+})

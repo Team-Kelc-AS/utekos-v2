@@ -165,6 +165,8 @@
   transform: none;
 }
 .questionnaire [data-slot="questionnaire-choice-label"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 500;
 }
 .questionnaire [data-slot="questionnaire-actions"] {

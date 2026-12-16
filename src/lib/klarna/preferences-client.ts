@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { z } from "zod";
+import { invalidateCustomerMatching } from "@/lib/analytics/customerMatching";
 import { storedPreferenceSchema, type Preferences } from "./preferences";
 
 type Snapshot = {
@@ -76,6 +77,10 @@ export function refreshKlarnaPreferences() {
   return inFlight;
 }
 export function publishSavedPreferences(profile: Preferences) {
+  if (!!snapshot.profile?.openAiMatching !== !!profile.openAiMatching ||
+      !!snapshot.profile?.adMatching !== profile.adMatching) {
+    invalidateCustomerMatching(true, "preferences");
+  }
   publish({ phase: "ready", connected: true, profile });
 }
 export function useKlarnaPreferences() {

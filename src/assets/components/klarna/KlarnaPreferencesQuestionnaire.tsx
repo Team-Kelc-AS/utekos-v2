@@ -165,17 +165,19 @@ export function KlarnaPreferencesQuestionnaire({
           Hvordan kan Utekos bruke opplysningene dine?
         </QuestionnaireTitle>
         <QuestionnaireChoices>
-          {consentOptions.map((option) => (
+          {consentOptions.map((option) => (option.value !== "openAiMatching" || value.adMatching) && (
             <QuestionnaireChoice
               disabled={status === "saving"}
               key={option.value}
               value={option.value}
-              checked={value[option.value]}
+              checked={value[option.value] ?? false}
               onChange={(event) => {
                 const checked = event.target.checked;
                 setValue((current) => ({
                   ...current,
                   [option.value]: checked,
+                  ...(option.value === "adMatching" && !checked
+                    ? { openAiMatching: false } : {}),
                 }));
               }}
             >

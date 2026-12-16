@@ -1,5 +1,13 @@
 # OpenAI Ads-sporing for Utekos
 
+## Endring 16. desember 2026
+
+Pikselen bruker verifisert variant-ID og utelater `group_id`. [OpenAIs feltliste](https://developers.openai.com/ads/supported-events) begrenser gruppe-ID til Conversions API. Nettleseren avviser ellers hele hendelsen ved produktvisning, tillegg i kurven og kassestart.
+
+Kunden kan velge OpenAI under annonsematching i Mine preferanser. Tilleggsvalget er av som standard. Det krever aktiv profil, tillatt markedsføring og et aktivt valg med tekstversjon `klarna-ads-v4-openai` på tidspunktet for hendelsen. Tidligere valg gir ingen ny deling. Vi bruker SHA-256 av trimmet e-post med små bokstaver og SHA-256 av stabil intern profil-ID. Den tilfeldige nettleser-ID-en brukes ikke som kunde-ID.
+
+Nettleseren oppdaterer brukerfeltene via [Pixel init](https://developers.openai.com/ads/measurement-pixel) når godkjent profil finnes. Ved utlogging eller endring tømmes den aktive matchingen. [Conversions API](https://developers.openai.com/ads/conversions-api) kontrollerer siste valg og samsvar med hendelsens e-posthash og profil på nytt ved hvert sendeforsøk. Manglende bekreftelse utelater de to nye feltene. Mål, hendelses-ID, kjøp kun fra server og reservasjon mot personlig tilpasning er uendret. Eldre beskrivelser av ingen matching fra server nedenfor gjelder før denne endringen.
+
 ## Produksjonsoppsett 13. desember 2026
 
 Fem hendelser bruker Conversions API via eksisterende outbox på tracking-backend. En dedikert CAPI-nøkkel er lagret som en sensitiv produksjonsvariabel. OpenAI svarte med fem aksepterte hendelser under `validate_only`. Det bekrefter format og tilgang. Faktisk mottak og attribusjon må måles separat.

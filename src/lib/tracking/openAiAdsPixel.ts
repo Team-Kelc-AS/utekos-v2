@@ -13,7 +13,9 @@ const eventNames = {
 } as const
 
 type EventName = typeof eventNames[keyof typeof eventNames] | 'custom' | 'lead_created'
-type Content = { id?: string; group_id?: string; quantity: number; amount?: number; content_type: 'product' }
+// OpenAI supports group_id only in the Conversions API. The Pixel rejects the whole event.
+type Content = { id?: string; quantity: number; amount?: number; content_type: 'product' }
+type Match = NonNullable<NonNullable<Window['__utekosCustomerMatchingSnapshot']>['openAiAds']>
 type Measurement = {
   id: string
   name: EventName
@@ -22,7 +24,9 @@ type Measurement = {
 }
 type Pixel = {
   (command: 'consent', allowed: boolean): void
-  (command: 'init', options: { pixelId: string }): void
+  (command: 'init', options: { pixelId: string } | {
+    user: Pick<Match, 'email_sha256' | 'external_id_sha256'> | Record<string, never>
+  }): void
   (command: 'measure', name: EventName, data: Measurement['data'], options: { event_id: string; opt_out: true; custom_event_name?: ProductAction }): void
 }
 type PixelWindow = Window & {
@@ -34,7 +38,6 @@ const commerceSchema = z.object({
   gross_value: z.number(),
   items: z.array(z.object({
     variant_id: z.string(),
-    product_id: z.string(),
     quantity: z.number().check(z.int(), z.gt(0)),
     gross_unit_price: z.number()
   })).check(z.minLength(1))
@@ -49,8 +52,8 @@ function getVerifiedFeedVariantIds() {
   )
 }
 
-function shopifyId(value: string, resource: 'Product' | 'ProductVariant') {
-  const prefix = `gid://shopify/${resource}/`
+function shopifyVariantId(value: string) {
+  const prefix = 'gid://shopify/ProductVariant/'
   const id = value.startsWith(prefix) ? value.slice(prefix.length) : value
   return /^\d+$/.test(id) ? id : undefined
 }
@@ -96,13 +99,11 @@ export function projectOpenAiAdsPixelEvent(event: CanonicalPixelInput): Measurem
   const amount = commerce.currency === 'NOK' ? nokMinorUnits(commerce.gross_value) : undefined
   const feedIds = getVerifiedFeedVariantIds()
   const contents: Content[] = commerce.items.map(item => {
-    const variantId = shopifyId(item.variant_id, 'ProductVariant')
+    const variantId = shopifyVariantId(item.variant_id)
     const id = variantId && feedIds.has(variantId) ? variantId : undefined
-    const groupId = shopifyId(item.product_id, 'Product')
     const price = amount === undefined ? undefined : nokMinorUnits(item.gross_unit_price)
     return {
       ...(id ? { id } : {}),
-      ...(id && groupId ? { group_id: groupId } : {}),
       quantity: item.quantity,
       ...(price === undefined ? {} : { amount: price }),
       content_type: 'product'
@@ -120,7 +121,7 @@ const PUBLIC_PATH = /^(?:\/$|\/(?:produkter|kampanje|uteguiden|kategori|handleku
 const PRIVATE_PATH = /(?:^|\/)(?:identity|account|konto|kunde|ordre|order|checkout|preferanser)(?:\/|$)/i
 const MAX_PENDING_EVENTS = 32
 const MAX_TRACKED_EVENTS = 512
-const pending = new Map<string, Measurement>()
+const pending = new Map<string, Measurement & { match: Match | undefined }>()
 const sent = new Set<string>()
 let ownedPixel: Pixel | undefined
 let initialized = false
@@ -129,6 +130,30 @@ let loading = false
 let listening = false
 let activeGrant: string | undefined
 let expiryTimer: number | undefined
+let activeMatch: Match | undefined
+
+function currentMatch(browser: PixelWindow, at: number) {
+  const profile = browser.__utekosCustomerMatchingSnapshot
+  const match = profile?.openAiAds
+  if (profile && match && at >= match.grantedAt && at < match.expiresAt &&
+      Date.now() < match.expiresAt && profile.userData.email_sha256?.includes(match.email_sha256) &&
+      /^[a-f0-9]{64}$/.test(match.email_sha256) && /^[a-f0-9]{64}$/.test(match.external_id_sha256)) {
+    return match
+  }
+}
+
+function updateMatch(pixel: Pixel, match: Match | undefined) {
+  if (match === activeMatch) return
+  pixel('init', { user: match ? {
+    email_sha256: match.email_sha256, external_id_sha256: match.external_id_sha256
+  } : {} })
+  activeMatch = match
+}
+
+function clearMatch() {
+  pending.clear()
+  if (ownedPixel && initialized) updateMatch(ownedPixel, undefined)
+}
 
 function allowed(window: PixelWindow) {
   return productionTrackingEnabled() && isTrackingOrigin(window.location.href) &&
@@ -154,6 +179,7 @@ function refreshConsent(window: PixelWindow) {
     expiryTimer = window.setTimeout(() => refreshConsent(window), Math.min(2147483647, grant.expires - Date.now()))
   }
   if (ownedPixel && initialized && consentEnabled !== current) {
+    if (!current) clearMatch()
     ownedPixel('consent', current)
     consentEnabled = current
   }
@@ -171,6 +197,8 @@ function flush(window: PixelWindow, pixelId: string) {
   }
   for (const [key, event] of pending) {
     pending.delete(key)
+    // Never apply an earlier account's identity to delayed or anonymous events.
+    updateMatch(pixel, event.match === currentMatch(window, Date.now()) ? event.match : undefined)
     pixel('measure', event.name, event.data, {
       event_id: event.id, opt_out: true, ...(event.action ? { custom_event_name: event.action } : {})
     })
@@ -191,6 +219,8 @@ export function syncOpenAiAdsPixelConsent() {
     for (const eventName of CMP_EVENTS) {
       browser.addEventListener(eventName, syncOpenAiAdsPixelConsent)
     }
+    browser.addEventListener('utekos:customer-matching-changing', clearMatch)
+    browser.addEventListener('utekos:matching-preferences-changing', clearMatch)
     listening = true
   }
   const pixelId = process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID?.trim()
@@ -212,7 +242,7 @@ export function measureOpenAiAdsEvent(event: CanonicalPixelInput) {
   if (sent.has(key) || pending.has(key) || pending.size >= MAX_PENDING_EVENTS) return
   // Another integration owns this SDK when it is already present.
   if (browser.oaiq && !ownedPixel && !loading) return
-  pending.set(key, measurement)
+  pending.set(key, { ...measurement, match: currentMatch(browser, occurredAt) })
   loadPixel(browser, pixelId)
 }
 

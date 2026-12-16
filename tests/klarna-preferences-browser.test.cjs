@@ -14,6 +14,7 @@ async function fixture(engine, { width = 390, profile = null, connected = true, 
     if (path === '/api/identity/klarna/status') return route.fulfill({ json: { available: true, originSupported: true, connected: state.connected } });
     if (path === '/api/identity/klarna/prospect') {
       const input = request.postDataJSON();
+      if (input.action === 'matching') return route.fulfill({ json: { matching: null } });
       if (input.action === 'state') { if (state.delayState) await new Promise(resolve => setTimeout(resolve, state.delayState)); return route.fulfill({ json: state.malformed ? {} : { profile: state.profile } }); }
       state.saves++;
       if (state.failSave) return route.fulfill({ status: 503, json: { error: 'test failure' } });
@@ -38,7 +39,7 @@ async function fixture(engine, { width = 390, profile = null, connected = true, 
 }
 async function product(page, path = '/produkter/comfyrobe') {
   await page.goto(new URL(path, baseURL).href, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-klarna-connected-express]').waitFor();
+  await page.locator('[data-klarna-product-preferences], footer [data-klarna-saved-preferences]').first().waitFor({ state: 'attached' });
 }
 async function openMenuPreferences(page) {
   await page.getByRole('button', { name: 'Åpne meny', exact: true }).click();
@@ -77,14 +78,20 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         assert.equal(await dialog.getByRole('radio', { name: 'Fjellblå', exact: true }).isChecked(), true);
         await dialog.getByRole('button', { name: 'Neste', exact: true }).click(); await dialog.getByRole('button', { name: 'Neste', exact: true }).click();
         assert.equal(state.saves, 0);
+        const matching = dialog.getByRole('checkbox', { name: /annonsematching hos Meta/ });
+        await matching.check();
+        const openAi = dialog.getByRole('checkbox', { name: /OpenAI/ });
+        assert.equal(await openAi.isChecked(), false);
+        await openAi.check();
+        assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
         await dialog.getByRole('button', { name: 'Lagre valgene mine', exact: true }).click();
         await entry.waitFor({ state: 'detached' });
         const buy = page.getByRole('button', { name: 'Kjøp nå', exact: true }).first();
         await buy.focus(); assert.equal(await buy.evaluate(el => document.activeElement === el && !el.closest('[inert]')), true);
-        assert.deepEqual(state.profile, { ...empty, comfyrobeSize: 'XS', favoriteColor: 'Fjellblå', interests: ['camping', 'bobil', 'annet'] });
+        assert.deepEqual(state.profile, { ...empty, adMatching: true, openAiMatching: true, comfyrobeSize: 'XS', favoriteColor: 'Fjellblå', interests: ['camping', 'bobil', 'annet'] });
         assert.equal(state.saves, 1);
         await page.locator('footer [data-klarna-saved-preferences]').waitFor();
-        await page.reload({ waitUntil: 'domcontentloaded' }); await page.locator('[data-klarna-connected-express]').waitFor();
+        await page.reload({ waitUntil: 'domcontentloaded' }); await page.locator('footer [data-klarna-saved-preferences]').waitFor({ state: 'attached' });
         assert.equal(await page.locator('[data-klarna-product-preferences]').count(), 0);
         const edit = await openMenuPreferences(page);
         await edit.getByText('Spørsmål 1 av 4', { exact: true }).waitFor();
@@ -134,7 +141,9 @@ test('variant gradients, menu hover, borders and modal geometry follow the selec
       assert.equal(await page.locator('main[data-product-theme]').getAttribute('data-product-theme'), theme);
       const expected = await page.locator('main[data-product-theme]').evaluate(el => getComputedStyle(el).backgroundImage); images.add(expected);
       const menuButton = page.getByRole('button', { name: 'Åpne meny', exact: true }); await menuButton.hover();
-      assert.equal(await menuButton.evaluate(el => getComputedStyle(el).backgroundImage), expected);
+      // The copper header owns the menu hover color. The dialog retains the product gradient.
+      await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(99, 41, 15)',
+        await menuButton.elementHandle(), { timeout: 3000 });
       const dialog = await openMenuPreferences(page);
       const geometry = await dialog.evaluate(el => {
         const r = el.getBoundingClientRect(), css = getComputedStyle(el);
@@ -144,6 +153,8 @@ test('variant gradients, menu hover, borders and modal geometry follow the selec
       await dialog.screenshot({ path: `/tmp/utekos-preferences-modal-${theme}.png` });
       await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
       for (let step = 1; step < 4; step++) { await dialog.getByText(`Spørsmål ${step} av 4`, { exact: true }).waitFor(); await dialog.getByRole('button', { name: 'Neste', exact: true }).click(); }
+      await dialog.getByRole('checkbox', { name: /annonsematching hos Meta/ }).check();
+      await dialog.getByRole('checkbox', { name: /OpenAI/ }).waitFor();
       await dialog.getByRole('button', { name: 'Lagre valgene mine', exact: true }).scrollIntoViewIfNeeded();
       assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
       await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'hidden' }); assert.deepEqual(f.errors, []);
@@ -183,4 +194,35 @@ test('signed-in customers retain a logout action in the menu and preference page
     assert.equal(f.state.connected, false); assert.deepEqual(f.state.profile.interests, ['bobil']);
     assert.equal(await f.page.locator('main [data-klarna-preferences]').count(), 0); assert.deepEqual(f.errors, []);
   } finally { await f.close(); }
+});
+
+test('OpenAI requires a new explicit choice and can be withdrawn without changing other providers', { skip: !baseURL, timeout: 90000 }, async () => {
+  for (const width of [390, 1440]) {
+    const f = await fixture(chromium, { width, profile: { ...empty, adMatching: true } });
+    try {
+      const { page, state } = f;
+      await page.goto(new URL('/handlehjelp/preferanser', baseURL).href);
+      const form = page.locator('main [data-klarna-preferences]');
+      const box = form.getByRole('checkbox', { name: /OpenAI/ });
+      const save = form.getByRole('button', { name: 'Lagre valgene mine' });
+      await box.waitFor();
+      assert.equal(await box.isChecked(), false);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      for (const checked of [true, false]) {
+        await box.click();
+        const saved = page.waitForResponse(r => r.url().endsWith('/api/identity/klarna/prospect') &&
+          r.request().postDataJSON()?.action === 'save');
+        await save.click();
+        await saved;
+        assert.equal(state.profile.openAiMatching, checked);
+        assert.equal(state.profile.adMatching, true);
+      }
+      await box.click();
+      await form.getByRole('checkbox', { name: /annonsematching hos Meta/ }).click();
+      assert.equal(await box.count(), 0);
+      await form.getByRole('checkbox', { name: /annonsematching hos Meta/ }).click();
+      assert.equal(await box.isChecked(), false);
+      assert.deepEqual(f.errors, []);
+    } finally { await f.close(); }
+  }
 });

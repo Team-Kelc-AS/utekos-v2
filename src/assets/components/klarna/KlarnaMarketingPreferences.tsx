@@ -3,6 +3,8 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import {
   emptyPreferences,
+  openAiMatchingLabel,
+  adMatchingLabel,
   interestOptions,
   sizeOptions,
   colorOptions,
@@ -238,16 +240,30 @@ export function KlarnaMarketingPreferences({
                   changeValue((current) => ({
                     ...current,
                     adMatching: checked,
+                    ...(!checked ? { openAiMatching: false } : {}),
                   }))
                 }
               />
               <FieldContent>
                 <FieldLabel htmlFor={`${id}-ads`}>
-                  Utekos kan bruke mine Klarna-opplysninger til å vise personlig
-                  tilpasset innhold.
+                  {adMatchingLabel}
                 </FieldLabel>
               </FieldContent>
             </Field>
+            {value.adMatching && (
+              <Field orientation="horizontal">
+                <Checkbox
+                  id={`${id}-openai`}
+                  checked={value.openAiMatching ?? false}
+                  onCheckedChange={(checked) =>
+                    changeValue((current) => ({ ...current, openAiMatching: checked }))
+                  }
+                />
+                <FieldContent>
+                  <FieldLabel htmlFor={`${id}-openai`}>{openAiMatchingLabel}</FieldLabel>
+                </FieldContent>
+              </Field>
+            )}
           </FieldSet>
         </FieldGroup>
         <p className={styles.privacy}>
