@@ -6,6 +6,7 @@ import { buildWebsiteSocialMetadata } from '@/lib/seo/siteMetadata'
 import GiftCardPresentation from './_static/GiftCardPresentation'
 import Hero from './_static/components/StaticHero'
 import CampaignReviews from './_static/components/CampaignReviews'
+import { Comparison } from '@/app/(storefront)/produkter/utekos-techdown/3d/sammenlign/Comparison'
 import { TechDownModelSection } from '@/assets/components/frontpage/TechDownModelSection'
 import TechDownPresentation from './_static/TechDownPresentation'
 import { campaign } from './_data/campaign'
@@ -26,6 +27,8 @@ export default function ChristmasLandingPage() {
   return (
     <>
       <Hero />
+
+      <Comparison setting="jul" framing="close" live="campaign" />
 
       <TechDownPresentation />
 

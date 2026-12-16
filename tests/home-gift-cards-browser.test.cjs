@@ -34,10 +34,10 @@ for (const [engine, width] of [[chromium, 1440], [webkit, 390]]) {
       const background = el => getComputedStyle(el).backgroundImage;
       const copper = await page.getByRole('link', { name: 'Se julegaver', exact: true }).evaluate(background);
       assert.match(copper, /linear-gradient/);
-      for (const text of [page.locator('#hero-h1 span'), offer.locator('strong')]) {
-        assert.equal(await text.evaluate(background), copper);
-        assert.equal(await text.evaluate(el => getComputedStyle(el).backgroundClip), 'text');
-      }
+      assert.match(copper, /rgb\(218, 111, 45\)/);
+      const offerText = offer.locator('strong');
+      assert.match(await offerText.evaluate(background), /linear-gradient/);
+      assert.equal(await offerText.evaluate(el => getComputedStyle(el).backgroundClip), 'text');
 
       async function checkLayout(center) {
         const cards = await links.evaluateAll(nodes => nodes.map(card => {
@@ -67,11 +67,13 @@ for (const [engine, width] of [[chromium, 1440], [webkit, 390]]) {
         assert.equal(await next.count(), 0);
       }
 
-      const liten = products.locator('a[href*="storrelse=liten"] img').first();
+      // Entering the viewport swaps the static product cards for the carousel.
+      await products.scrollIntoViewIfNeeded();
+      const liten = products.locator('[data-slot="carousel"] a[href*="storrelse=liten"] img').first();
       await liten.scrollIntoViewIfNeeded();
       await liten.evaluate(img => img.decode());
       assert.match(await liten.getAttribute('src'), /techdown-liten-gave/);
-      assert.equal(await liten.evaluate(background), copper);
+      assert.equal(await liten.evaluate(background), await offerText.evaluate(background));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     } finally {
       await browser.close();

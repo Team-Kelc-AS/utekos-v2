@@ -1,0 +1,107 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const { chromium, webkit } = require("playwright");
+
+const base = process.env.TECHDOWN_LIVE_BASE_URL;
+const campaign = "/kampanje/julegaver#julestue-live";
+
+for (const engine of [webkit, chromium]) {
+  for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]]) {
+    test(`TechDown home and campaign (${engine.name()}, ${width}px)`, { skip: !base, timeout: 180000 }, async (t) => {
+      const browser = await engine.launch();
+      t.after(() => browser.close());
+      const touch = width < 1400;
+      const page = await browser.newPage({
+        viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: "reduce",
+      });
+      page.setDefaultTimeout(45000);
+      const errors = [];
+      const models = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.route("**/*", (route) => {
+        const url = new URL(route.request().url());
+        if (url.origin !== new URL(base).origin || route.request().method() !== "GET") return route.abort();
+        if (url.pathname === "/api/cart") return route.fulfill({ json: { cart: { id: null, lines: [], totalQuantity: 0 }, warnings: [] } });
+        if (url.pathname.endsWith(".glb")) models.push(url.pathname);
+        return route.continue();
+      });
+      const live = page.locator("#julestue-live");
+      const button = (name) => live.getByRole("button", { name, exact: true });
+      const current = live.locator("[data-selected=true] [data-status=ready]");
+      const size = live.locator("strong");
+      for (const path of ["/", campaign]) {
+        models.length = 0;
+        const home = path === "/";
+        const response = await page.goto(new URL(path, base).href, { waitUntil: "load" });
+        assert.equal(response.status(), 200);
+        await live.getByText("16. desember kl. 18.30", { exact: true }).waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        const heading = live.locator(home ? "h1" : "h2");
+        assert.equal(await heading.innerText(), "TechDown™ 3D LIVE");
+        assert.equal(await page.locator("main").count(), 1);
+        assert.equal(await page.locator("main h1").count(), 1);
+        assert.equal(await live.getByRole("timer").count(), 0);
+        const fb = live.getByRole("link", { name: /Facebook/ });
+        assert.equal(new URL(await fb.getAttribute("href")).host, "www.facebook.com");
+        assert.equal(await fb.getAttribute("target"), "_blank");
+        const action = live.getByRole("link", { name: home ? "Se julegaver" : "Velg størrelse" });
+        assert.equal(await action.getAttribute("href"), home ? "/kampanje/julegaver" : "#bestselgere");
+        if (home) {
+          assert.equal(await live.getAttribute("data-tracking-promotion"), "home-hero");
+        } else {
+          await page.waitForFunction(() => Math.abs(document.querySelector("#julestue-live").getBoundingClientRect().top) <= 1);
+          assert.equal(await page.locator("#bestselgere").count(), 1);
+        }
+        if (touch) {
+          await current.waitFor();
+          assert.equal(await size.innerText(), "Middels");
+          assert.equal(await live.locator("[data-frame]:visible").count(), 1);
+          assert.equal(await current.getAttribute("data-frame"), "Full lengde");
+          assert.equal(models.filter((url) => url.endsWith("58d9221ba088.glb")).length, 1);
+          await button("Én størrelse ned").tap();
+          assert.equal(await size.innerText(), "Liten");
+          assert(await live.locator('[aria-label="Én størrelse ned"]').isDisabled());
+          await button("Én størrelse opp").tap();
+          await button("Én størrelse opp").tap();
+          assert.equal(await size.innerText(), "Stor");
+          assert(await live.locator('[aria-label="Én størrelse opp"]').isDisabled());
+          for (const label of ["Jakke", "Parkas", "Oppjustert", "Full lengde"]) {
+            await button(label).tap();
+            await live.locator(`[data-frame="${label}"][data-status=ready]`).waitFor();
+            assert.equal(await size.innerText(), "Stor");
+          }
+          await page.setViewportSize({ width: height, height: width });
+          await button("Én størrelse ned").waitFor();
+          assert.equal(await size.innerText(), "Stor");
+          await page.setViewportSize({ width, height });
+          await button("Nullstill visning").tap();
+          assert.equal(await size.innerText(), "Middels");
+        } else {
+          const boxes = await live.locator("[data-frame]").evaluateAll((els) => els.map((el) => {
+            const { x, top, right } = el.getBoundingClientRect();
+            return { x, top, right, mode: el.dataset.frame };
+          }));
+          assert.deepEqual(boxes.map((b) => b.mode), ["Jakke", "Parkas", "Oppjustert", "Full lengde"]);
+          assert.equal(new Set(boxes.map((b) => b.top)).size, 1);
+          for (const [i, box] of boxes.entries()) assert(box.x >= (boxes[i - 1]?.right ?? 0) - 1 && box.right <= width);
+          assert.equal(models.filter((u) => u.includes("58d9221ba088")).length, 0);
+          await button("Utforsk i 3D").press("Enter");
+          await page.waitForFunction(() => document.querySelectorAll("#julestue-live [data-status=ready]").length === 4);
+          await button("Forstørr parkas").press("Enter");
+          await button("Vis alle").press("Escape");
+          await page.waitForFunction(() => document.activeElement.getAttribute("aria-label") === "Forstørr parkas");
+        }
+        await live.locator("canvas").press("ArrowRight");
+        assert.equal(await button("Skrått").getAttribute("aria-pressed"), "false");
+        await button("Bakfra").click();
+        assert.equal(await button("Bakfra").getAttribute("aria-pressed"), "true");
+        await button("Fullskjerm").click();
+        await button("Avslutt fullskjerm").click();
+        assert.equal(await action.isVisible(), true);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        assert.deepEqual(errors, []);
+      }
+    });
+  }
+}

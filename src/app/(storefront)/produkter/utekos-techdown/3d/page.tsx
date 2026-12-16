@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Download, ExternalLink } from "lucide-react";
+import { ArrowRight, Columns4, Download, ExternalLink } from "lucide-react";
 import { techDownModelPath } from "@/lib/products/techDownModel";
 import { TECHDOWN_MODEL } from "@/components/frontpage/techdown-model-config";
 import { TechDownStudio } from "./TechDownStudio";
@@ -29,6 +29,12 @@ export default function TechDown3DPage() {
         </Link>
       </div>
       <div className={styles.links}>
+        {process.env.VERCEL_ENV === "preview" && (
+          <Link href="/produkter/utekos-techdown/3d/sammenlign" prefetch={false}>
+            <Columns4 size={17} aria-hidden />
+            Sammenlign alle fire lengder
+          </Link>
+        )}
         <a href={techDownModelPath} download>
           <Download size={17} aria-hidden />
           Last ned 3D-modellen (GLB, Liten)

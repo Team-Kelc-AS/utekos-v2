@@ -83,6 +83,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: "/kampanje/julegave", destination: "/kampanje/julegaver", permanent: false },
       { source: "/produkter/utekos-svale", destination: "/produkter", permanent: true },
       {
         source: "/skreddersy-varmen",
