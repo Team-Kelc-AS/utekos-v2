@@ -184,6 +184,12 @@ function content(url, { longJourney = false } = {}) {
         <div id="gift-card" data-tracking-commerce="${attr(commerce('9'))}" style="height:200px;width:300px"><a id="gift-card-link" href="/produkter/gavekort" onclick="event.preventDefault()">Kjøp gavekort</a></div>
       </section></main>`;
   }
+  if (parsed.pathname === '/produkter/test-product-hidden-heading') {
+    // TechDown on mobile: the h1 is visually hidden by product.module.css while its row stays visible.
+    return `<main data-tracking-route="${parsed.pathname}" style="min-height:3000px"><article data-tracking-product="${parsed.pathname}" data-tracking-selection="" data-tracking-commerce="${attr(commerce())}" style="display:block;padding-top:1200px">
+      <div data-tracking-view-target style="display:flex;height:44px"><h1 style="position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0">Fixture product</h1><button type="button">Lagre</button></div>
+    </article></main>`;
+  }
   if (parsed.pathname.startsWith('/produkter/test-product')) {
     const id = parsed.searchParams.get('variant') || '1';
     const selection = parsed.searchParams.has('variant') ? `variant=${id}` : '';
@@ -324,6 +330,29 @@ for (const crawler of [false, true]) test(`tracking hydration is stable and only
   if (!crawler) await api.page.waitForFunction(() => document.getElementById('hydrated-tracking-gate').textContent === 'enabled');
   assert.equal(await api.page.locator('#hydrated-tracking-gate').textContent(), crawler ? '' : 'enabled');
   assert.deepEqual(await api.page.evaluate(() => window.__gateHydrationErrors), []);
+});
+
+for (const safariMode of [false, true]) test(`a product with a visually hidden heading reports one view when its title row is seen (${safariMode ? 'WebKit' : 'Chromium'})`, async t => {
+  const api = await fixture(t, 'https://utekos.no/produkter/test-product-hidden-heading', { safariMode });
+  await api.waitFor('page_view');
+  await api.page.waitForTimeout(300);
+  assert.equal(api.events('view_item').length, 0, 'the product is below the fold');
+  await api.page.evaluate(() => scrollTo(0, 900));
+  await api.waitFor('view_item');
+  await api.page.evaluate(() => scrollTo(0, 0));
+  await api.page.waitForTimeout(100);
+  await api.page.evaluate(() => scrollTo(0, 900));
+  await api.page.waitForTimeout(300);
+  const events = api.events('view_item');
+  assert.equal(events.length, 1);
+  const pixel = await api.page.evaluate(() => window.__pixelCalls.filter(call => call[2] === 'ViewContent'));
+  assert.equal(pixel.length, 1);
+  assert.equal(pixel[0][4].eventID, events[0].event_id);
+});
+
+test('the product page marks its visible title row as the product view target', () => {
+  const source = fs.readFileSync(path.join(root, 'src/assets/components/product/SelectedProduct.tsx'), 'utf8');
+  assert.match(source, /<div className=\{styles\.titleRow\} data-tracking-view-target>/);
 });
 
 test('size guide dialog reports each opening without counting closing or other dialogs as accordion interactions', async t => {

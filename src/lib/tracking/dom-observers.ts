@@ -267,10 +267,14 @@ export function observeStorefront() {
     "[data-tracking-commerce], [data-tracking-promotion], [data-tracking-category]";
   function watch(element: Element, force = false) {
     if (!element.matches(selector)) return;
+    // Chromium never reports a visually hidden heading (clip-path: inset(50%),
+    // as on TechDown on mobile) as intersecting, so the page marks a visible row.
     const target =
       element.hasAttribute("data-tracking-product") ||
       element.hasAttribute("data-tracking-category")
-        ? (element.querySelector("h1, h2") ?? element)
+        ? (element.querySelector("[data-tracking-view-target]") ??
+          element.querySelector("h1, h2") ??
+          element)
         : element;
     const previous = watched.get(element);
     if (previous && !force && previous === target) return;

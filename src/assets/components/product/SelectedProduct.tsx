@@ -134,7 +134,7 @@ export async function SelectedProduct({
           aria-labelledby="product-title"
           data-journey-section="purchase"
         >
-          <div className={styles.titleRow}>
+          <div className={styles.titleRow} data-tracking-view-target>
             <h1 id="product-title">{title}</h1>
             <WishlistButton
               productId={product.id}
