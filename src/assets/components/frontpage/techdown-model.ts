@@ -1,6 +1,6 @@
-// 3D-visningen av TechDown™ for landingssider. Lastes bare med import() fra TechDownExplorer, så three.js
+// 3D-visningen av TechDown™ for landingssider. Lastes med import() ved behov, så three.js
 // og modellene aldri er med i sidens første last. Lyssettingen er den samme som i hele 3D-visningen
-// (utekos-techdown/web/viewer.js): RoomEnvironment, to retningslys, ACES og eksponering 0,48.
+// (utekos-techdown/web/viewer.js), med ekstra kantlys på produktsidens 3D-visning.
 import {
   ACESFilmicToneMapping,
   Box3,
@@ -30,6 +30,8 @@ export type TechDownModel = { url: string; floor: number; hemY?: number };
 export type TechDownViewer = {
   readonly azimuth: number;
   setAzimuth(degrees: number): void;
+  setZoom(zoom: number): void;
+  spin(enabled: boolean): void;
   focusDetail(detail: TechDownDetail): void;
   rotateBy(degrees: number): void;
   /** Henter og klargjør en modus uten å vise den. Trygt å kalle flere ganger. */
@@ -43,6 +45,12 @@ export type TechDownViewer = {
 
 type Options = {
   model: TechDownModel;
+  /** Egen bilderamme, zoom og rotasjon i den store 3D-visningen. */
+  studio?: {
+    frame: HTMLElement;
+    onZoom: (zoom: number) => void;
+    onSpin: (spinning: boolean) => void;
+  };
   response?: Response;
   signal?: AbortSignal;
   /** Kalles når brukeren eller en knapp har dreid modellen (grader, 0 = forfra). */
@@ -101,7 +109,7 @@ export async function mountTechDownViewer(
   canvas: HTMLCanvasElement,
   options: Options,
 ): Promise<TechDownViewer> {
-  const { signal, onAzimuth, onInteract, onLost } = options;
+  const { signal, onAzimuth, onInteract, onLost, studio } = options;
   const { camera: view, exposure, floorY } = TECHDOWN_MODEL;
   const first = options.response ?? await fetch(options.model.url, { signal });
   if (!first.ok)
@@ -163,6 +171,12 @@ export async function mountTechDownViewer(
     shadow = contactShadow();
     shadow.position.y = floorY + 0.002;
     scene.add(rearKey, frontFill, shadow);
+    // Kaldt kantlys gjør det lettere å se sømmene når man snur plagget.
+    if (studio) {
+      const rim = new DirectionalLight("#dbeaff", 1.65);
+      rim.position.set(4, 2.6, -2);
+      scene.add(rim);
+    }
     performance.mark("techdown:environment");
     await nextTask();
 
@@ -192,16 +206,30 @@ export async function mountTechDownViewer(
     let detail: TechDownDetail = TECHDOWN_DETAILS[0];
     let activeModel = options.model;
 
-    function focusDetail(next: TechDownDetail) {
+    let zoom: number = 1;
+    let focus: { fromY: number; toY: number; fromZoom: number; start: number } | null = null;
+    function frameDetail(next: TechDownDetail, amount: number, animate: boolean) {
       detail = next;
       // Hetten og midjen følger kroppen når føttene senkes til gulvet.
       const offset = floorY - activeModel.floor;
-      target.y = next === TECHDOWN_DETAILS[3]
+      const center = next === TECHDOWN_DETAILS[3]
         ? activeModel.hemY ?? next.y
         : next.y + (next === TECHDOWN_DETAILS[0] ? 0 : offset);
-      camera.zoom = next.zoom;
-      camera.updateProjectionMatrix();
+      zoom = MathUtils.clamp(amount, 1, 3.25);
+      const toY = MathUtils.lerp(view.target[1], center, Math.min(1, (zoom - 1) * 2));
+      if (studio && animate && !reducedMotion.matches) {
+        focus = { fromY: target.y, toY, fromZoom: camera.zoom, start: performance.now() };
+      } else {
+        focus = null;
+        target.y = toY;
+        camera.zoom = zoom;
+        camera.updateProjectionMatrix();
+      }
+      studio?.onZoom(zoom);
       invalidate();
+    }
+    function focusDetail(next: TechDownDetail) {
+      frameDetail(next, next.zoom, true);
     }
 
     function show(model: TechDownModel) {
@@ -211,17 +239,16 @@ export async function mountTechDownViewer(
       scene.add(next);
       current = next;
       activeModel = model;
-      focusDetail(detail);
+      frameDetail(detail, zoom, false);
       const [x, z] = next.userData.footprint as [number, number];
       shadow!.scale.set(x, z, 1);
       invalidate();
     }
 
     function prepare(model: TechDownModel) {
+      if (pending.has(model.url)) return pending.get(model.url)!;
       if (models.has(model.url)) return Promise.resolve();
-      let job = pending.get(model.url);
-      if (!job) {
-        job = fetch(model.url, { signal })
+      const job = fetch(model.url, { signal })
           .then((response) => {
             if (!response.ok)
               throw new Error(
@@ -231,8 +258,7 @@ export async function mountTechDownViewer(
           })
           .then((bytes) => parse(model, bytes))
           .finally(() => pending.delete(model.url));
-        pending.set(model.url, job);
-      }
+      pending.set(model.url, job);
       return job;
     }
 
@@ -252,12 +278,28 @@ export async function mountTechDownViewer(
       const width = Math.max(1, canvas.clientWidth);
       const height = Math.max(1, canvas.clientHeight);
       renderer.setSize(width, height, false);
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
+      if (studio) {
+        // Innrammingen følger stillbildet. Tegn også bak knappene, så nærbilder fyller flaten.
+        const frame = studio.frame;
+        camera.setViewOffset(width, Math.max(1, frame.clientHeight), 0, -frame.offsetTop, width, height);
+      } else {
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+      }
     }
 
     let frame = 0;
     let velocity = 0;
+    let rotation: { start: number; from: number } | null = null;
+    function spin(enabled: boolean) {
+      rotation = enabled ? { start: performance.now(), from: azimuth } : null;
+      if (enabled) {
+        turn = sway = null;
+        velocity = 0;
+        invalidate();
+      }
+      studio?.onSpin(enabled);
+    }
     let turn: { from: number; to: number; start: number } | null = null;
     let sway: { from: number; start: number } | null = null;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -267,7 +309,19 @@ export async function mountTechDownViewer(
     }
     function tick(now: number) {
       frame = 0;
-      if (sway) {
+      if (focus) {
+        const t = MathUtils.clamp((now - focus.start) / 440, 0, 1);
+        const eased = t * t * (3 - 2 * t);
+        target.y = MathUtils.lerp(focus.fromY, focus.toY, eased);
+        camera.zoom = MathUtils.lerp(focus.fromZoom, zoom, eased);
+        camera.updateProjectionMatrix();
+        if (t === 1) focus = null;
+      }
+      if (rotation) {
+        const t = MathUtils.clamp((now - rotation.start) / 9800, 0, 1);
+        azimuth = rotation.from + 360 * t;
+        if (t === 1) spin(false);
+      } else if (sway) {
         const t = Math.min(1, (now - sway.start) / NUDGE_MS);
         azimuth = sway.from + NUDGE_DEGREES * Math.sin(Math.PI * 2 * t) * (1 - t);
         if (t === 1) {
@@ -285,13 +339,14 @@ export async function mountTechDownViewer(
       } else velocity = 0;
       render();
       if (!sway) onAzimuth?.(normalize(azimuth));
-      if (sway || turn || velocity) frame = requestAnimationFrame(tick);
+      if (rotation || focus || sway || turn || velocity) frame = requestAnimationFrame(tick);
     }
     function invalidate() {
       if (!frame) frame = requestAnimationFrame(tick);
     }
     // Avbryter en dreiing som går av seg selv; modellen blir stående der den er.
     function settle() {
+      if (rotation) spin(false);
       sway = null;
       turn = null;
       velocity = 0;
@@ -313,9 +368,9 @@ export async function mountTechDownViewer(
       invalidate();
     });
     observer.observe(canvas);
+    if (studio) observer.observe(studio.frame);
 
-    // Vannrett dra med én finger dreier modellen. Loddrett dra ruller siden, og to fingre zoomer siden
-    // (touch-action: pan-y pinch-zoom i CSS), så de to gestene ikke kan forveksles.
+    // Én finger dreier modellen vannrett. Vertikal rulling er forbeholdt siden utenfor fullskjerm.
     let dragging: { id: number; x: number; last: number; time: number } | null =
       null;
     let interacted = false;
@@ -344,6 +399,7 @@ export async function mountTechDownViewer(
       velocity = reducedMotion.matches
         ? 0
         : (-dx * DRAG_DEGREES_PER_PIXEL * 16) / dt;
+      velocity = MathUtils.clamp(velocity, -5, 5);
       dragging.last = event.clientX;
       dragging.time = event.timeStamp;
       if (!interacted && Math.abs(event.clientX - dragging.x) > 6) {
@@ -354,9 +410,33 @@ export async function mountTechDownViewer(
     }
     function up(event: PointerEvent) {
       if (!dragging || event.pointerId !== dragging.id) return;
+      if (event.type === "pointercancel" || event.timeStamp - dragging.time > 75)
+        velocity = 0;
       dragging = null;
       invalidate();
     }
+    // Klyping justerer kameraet i den store visningen. Ellers zoomer nettleseren siden.
+    let pinch: { distance: number; zoom: number } | null = null;
+    function pinchDistance(event: TouchEvent) {
+      const [a, b] = Array.from(event.touches);
+      return Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
+    }
+    function touch(event: TouchEvent) {
+      if (event.touches.length !== 2) {
+        pinch = null;
+        return;
+      }
+      if (event.cancelable) event.preventDefault();
+      dragging = null;
+      settle();
+      const distance = pinchDistance(event);
+      if (!pinch) pinch = { distance, zoom };
+      else frameDetail(detail, pinch.zoom * distance / pinch.distance, false);
+    }
+    const touchEvents = ["touchstart", "touchmove", "touchend", "touchcancel"] as const;
+    if (studio) for (const type of touchEvents)
+      canvas.addEventListener(type, touch, { passive: false });
+
     function lost(event: Event) {
       event.preventDefault();
       onLost?.();
@@ -383,6 +463,10 @@ export async function mountTechDownViewer(
         return normalize(azimuth);
       },
       focusDetail,
+      spin,
+      setZoom(amount: number) {
+        frameDetail(detail, amount, true);
+      },
       setAzimuth,
       rotateBy(degrees) {
         // Fra der en pågående dreiing skal ende, så to raske trykk gir to steg.
@@ -400,6 +484,7 @@ export async function mountTechDownViewer(
         disposed = true;
         cancelAnimationFrame(frame);
         observer.disconnect();
+        if (studio) for (const type of touchEvents) canvas.removeEventListener(type, touch);
         canvas.removeEventListener("pointerdown", down);
         canvas.removeEventListener("pointermove", move);
         canvas.removeEventListener("pointerup", up);

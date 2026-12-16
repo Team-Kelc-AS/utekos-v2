@@ -13,7 +13,6 @@ import { techDownReviewSummary } from "./data/reviews";
 import styles from "./TechDownModelSection.module.css";
 import { TechDownExplorer } from "./TechDownExplorer";
 import {
-  TECHDOWN_MODEL,
   TECHDOWN_MODES,
   type TechDownModeId,
 } from "./techdown-model-config";
@@ -95,10 +94,10 @@ export function TechDownModelSection({
           <Link href="/produkter/utekos-techdown" className={styles.primary}>
             Se pris og størrelser
           </Link>
-          <a href={TECHDOWN_MODEL.fullViewerUrl} className={styles.ghost}>
+          <Link prefetch={false} href="/produkter/utekos-techdown/3d" className={styles.ghost}>
             Åpne den fulle 3D-visningen
             <ArrowRight size={18} aria-hidden />
-          </a>
+          </Link>
           {!showRating ? null : reviewsHref ? (
             <a
               href={reviewsHref}
