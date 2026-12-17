@@ -7,5 +7,8 @@ export function GET(request: Request) {
 }
 
 export function POST(request: Request) {
-  return receiveCatalogWebhook(request, { appSecret: process.env.META_APP_SECRET });
+  return receiveCatalogWebhook(request, {
+    appSecret: process.env.META_APP_SECRET,
+    appId: process.env.META_APP_ID,
+  });
 }

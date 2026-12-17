@@ -1,17 +1,19 @@
 import 'server-only';
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { metric } from '@vercel/functions';
+import {
+  isObject, logStorageFailure, metaWebhookEvents, readSignedJson, storeMetaWebhookEvents, verifyMetaWebhook,
+  webhookResponse, type StoreMetaWebhookEvents,
+} from '@/lib/meta-webhooks/inbox';
 
-// Meta catalog webhooks (topic "Catalog", fields items_batch and product_feed). They only report that
-// a catalog items batch or product feed upload has persisted, with catalog_id, status and either the
-// batch handle or the product_feed_id. No customer data is involved, so events are reported as bounded
-// structured log lines and Vercel custom metrics rather than stored.
+// Meta catalog webhooks (topic "catalog", fields items_batch and product_feed). They report that a
+// catalog items batch or product feed upload has persisted, with catalog_id, status and either the
+// batch handle or the product_feed_id. Every change is stored in public.meta_webhook_events before
+// Meta gets a 200, and is also reported as a bounded log line and a Vercel custom metric.
 // https://developers.facebook.com/docs/graph-api/webhooks/reference/catalog/
 
 const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_EVENTS = 500;
-type JsonObject = Record<string, unknown>;
-type Config = { verifyToken?: string; appSecret?: string };
+type Config = { verifyToken?: string; appSecret?: string; appId?: string };
 export type CatalogWebhookEvent = {
   field: 'items_batch' | 'product_feed' | 'other';
   catalog_id: string;
@@ -22,60 +24,25 @@ export type CatalogWebhookEvent = {
 };
 type Report = (events: CatalogWebhookEvent[]) => void;
 
-const object = (value: unknown): value is JsonObject =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const numericId = (value: unknown): value is string => typeof value === 'string' && /^\d{1,32}$/.test(value);
-// Status is a short word such as "Finished"; anything else is collapsed so logs and metric tags stay bounded.
+// Status is a short word such as "finished"; anything else is collapsed so logs and metric tags stay bounded.
 const status = (value: unknown) =>
   value === undefined ? 'missing' : typeof value === 'string' && /^[A-Za-z][A-Za-z _-]{0,31}$/.test(value) ? value : 'other';
 
-function equal(a: string, b: string) {
-  return timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
-}
-function response(status: number, body: string) {
-  return new Response(body, { status, headers: {
-    'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'private, no-store',
-  } });
-}
-
 export function verifyCatalogWebhook(request: Request, config: Config) {
-  if (!config.verifyToken) return response(503, 'webhook_not_configured');
-  const params = new URL(request.url).searchParams;
-  const token = params.get('hub.verify_token');
-  const challenge = params.get('hub.challenge');
-  if (params.get('hub.mode') !== 'subscribe' || !token || !challenge || challenge.length > 1024
-    || !equal(token, config.verifyToken)) return response(403, 'verification_failed');
-  return response(200, challenge);
-}
-
-async function readBody(request: Request) {
-  if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) throw new RangeError();
-  if (!request.body) return Buffer.alloc(0);
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > MAX_BODY_BYTES) { await reader.cancel(); throw new RangeError(); }
-      chunks.push(value);
-    }
-  } finally { reader.releaseLock(); }
-  return Buffer.concat(chunks);
+  return verifyMetaWebhook(request, config.verifyToken);
 }
 
 // Meta's reference documents the change values but not the top-level `object` string, so any non-empty
-// object name is accepted; authenticity comes from the X-Hub-Signature-256 check, not from this field.
+// object name is accepted here; authenticity comes from the X-Hub-Signature-256 check.
 export function catalogEvents(payload: unknown): CatalogWebhookEvent[] {
-  if (!object(payload) || typeof payload.object !== 'string' || !payload.object
+  if (!isObject(payload) || typeof payload.object !== 'string' || !payload.object
     || !Array.isArray(payload.entry) || payload.entry.length === 0) throw new Error('invalid_payload');
   const events: CatalogWebhookEvent[] = [];
   for (const entry of payload.entry) {
-    if (!object(entry) || !Array.isArray(entry.changes) || !entry.changes.length) throw new Error('invalid_entry');
+    if (!isObject(entry) || !Array.isArray(entry.changes) || !entry.changes.length) throw new Error('invalid_entry');
     for (const change of entry.changes) {
-      if (!object(change) || typeof change.field !== 'string' || !object(change.value)) throw new Error('invalid_change');
+      if (!isObject(change) || typeof change.field !== 'string' || !isObject(change.value)) throw new Error('invalid_change');
       const value = change.value;
       const catalogId = numericId(value.catalog_id) ? value.catalog_id : numericId(entry.id) ? entry.id : undefined;
       if (change.field === 'items_batch' || change.field === 'product_feed') {
@@ -106,18 +73,24 @@ export function reportCatalogEvents(events: CatalogWebhookEvent[]) {
   }
 }
 
-export async function receiveCatalogWebhook(request: Request, config: Config, report: Report = reportCatalogEvents) {
-  if (!config.appSecret) return response(503, 'webhook_not_configured');
-  const signature = request.headers.get('x-hub-signature-256');
-  if (!signature || !/^sha256=[a-fA-F0-9]{64}$/.test(signature)) return response(401, 'invalid_signature');
-  let raw: Buffer;
-  try { raw = await readBody(request); }
-  catch (error) { return response(error instanceof RangeError ? 413 : 400, 'invalid_body'); }
-  const expected = createHmac('sha256', config.appSecret).update(raw).digest();
-  if (!timingSafeEqual(expected, Buffer.from(signature.slice(7), 'hex'))) return response(401, 'invalid_signature');
+export async function receiveCatalogWebhook(
+  request: Request, config: Config,
+  store: StoreMetaWebhookEvents = storeMetaWebhookEvents, report: Report = reportCatalogEvents,
+) {
+  if (!config.appId) return webhookResponse(503, 'webhook_not_configured');
+  const signed = await readSignedJson(request, config.appSecret, MAX_BODY_BYTES);
+  if ('response' in signed) return signed.response;
   let events: CatalogWebhookEvent[];
-  try { events = catalogEvents(JSON.parse(raw.toString('utf8'))); }
-  catch { return response(400, 'invalid_payload'); }
+  let rows;
+  try {
+    events = catalogEvents(signed.payload);
+    rows = metaWebhookEvents(signed.payload, config.appId);
+  } catch { return webhookResponse(400, 'invalid_payload'); }
+  try { await store(rows); }
+  catch (error) {
+    logStorageFailure('catalog', error);
+    return webhookResponse(503, 'storage_unavailable');
+  }
   report(events);
-  return response(200, 'EVENT_RECEIVED');
+  return webhookResponse(200, 'EVENT_RECEIVED');
 }
