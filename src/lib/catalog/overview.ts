@@ -1,4 +1,5 @@
 import { productTitle } from './productTitle';
+import { giftCardArtwork } from './giftCardArtwork';
 import { optionParam, publicVariants } from '@/lib/products/variants';
 import { giftCardValueLabel, isGiftCardProduct } from '@/lib/products/giftCard';
 import type { ProductImage, ProductVariant, ShopifyProduct } from '@/lib/shopify/product-types';
@@ -43,6 +44,13 @@ export type OverviewCard = {
 };
 export type OverviewRow = { id: string; label: string; cards: OverviewCard[] };
 
+const giftCardImages: ProductImage[] = giftCardArtwork.map(({ src, alt }) => ({
+  url: src,
+  altText: alt,
+  width: 1254,
+  height: 1254,
+}));
+
 export function productOverviewRows(products: ShopifyProduct[]): OverviewRow[] {
   const rows = new Map<string, OverviewRow>();
   for (const definition of definitions) {
@@ -71,13 +79,15 @@ export function productOverviewRows(products: ShopifyProduct[]): OverviewRow[] {
   // Keep accessories and future products visible, using their own variant media.
   for (const product of products.filter(product => !definitions.some(definition => definition.handle === product.handle))) {
     const title = productTitle(product);
+    const isGiftCard = isGiftCardProduct(product);
+    const hasGiftCardArtwork = isGiftCard && product.handle === 'gavekort';
     const isStapper = product.handle === 'utekos-stapper';
     const rowId = isStapper ? 'comfyrobe' : product.handle;
     const existing = rows.get(rowId);
-    const cards = publicVariants(product).map(variant => ({
+    const cards = publicVariants(product).map((variant, index) => ({
       product, variant,
-      title: product.variants.nodes.length === 1 ? title : `${title} ${isGiftCardProduct(product) ? giftCardValueLabel(variant) : variant.title}`,
-      image: isStapper ? {
+      title: product.variants.nodes.length === 1 ? title : `${title} ${isGiftCard ? giftCardValueLabel(variant) : variant.title}`,
+      image: hasGiftCardArtwork ? giftCardImages[index % giftCardImages.length] : isStapper ? {
         url: '/images/products/Stapper-1000x1500.jpg',
         altText: 'Svart Utekos Stapper™ med kompresjonsstropper og Utekos-logo',
         width: 1000, height: 1500,

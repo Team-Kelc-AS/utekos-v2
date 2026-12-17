@@ -37,6 +37,17 @@ test('denominations render as prices and non-numeric values keep their Shopify n
   for (const value of [false, undefined, null]) assert.equal(isGiftCardProduct({ isGiftCard: value }), false);
 });
 
+test('the overview gives the three gift card denominations distinct artwork', () => {
+  const { productOverviewRows } = loadTypeScript('lib/catalog/overview.ts');
+  const [row] = productOverviewRows([giftCard()]);
+  assert.deepEqual(Array.from(row.cards, card => card.variant), giftVariants);
+  assert.deepEqual(Array.from(row.cards, card => card.image.url), [
+    '/images/gaveguide/gavekort-kobber.webp',
+    '/images/gaveguide/gavekort-marinebla.webp',
+    '/images/gaveguide/gavekort-skogsgronn.webp',
+  ]);
+});
+
 test('gift card gallery keeps the square Shopify artwork on both viewports', () => {
   const { productGallery } = loadTypeScript('lib/products/gallery.ts', {
     globals: { console: { warn: () => {} } },
