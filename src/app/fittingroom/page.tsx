@@ -10,7 +10,10 @@ export const metadata: Metadata = {
 export default function FittingRoomPage() {
   return (
     <main className={styles.room}>
-      <iframe src="/fittingroom/index.html" title="Fittingroom – prøv TechDown i 3D" />
+      <iframe
+        src="/fittingroom/studio/index.html"
+        title="Fittingroom – prøv TechDown i 3D"
+      />
     </main>
   );
 }

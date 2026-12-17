@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <title>Prøverom · Utekos TechDown™</title>
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <style>
+      /*STYLES*/
+    </style>
+  </head>
+  <body>
+    <main>
+      <div id="room">
+        <div id="stage" aria-busy="true">
+          <canvas
+            id="model"
+            tabindex="0"
+            aria-label="TechDown i 3D. Dra for å snu, knip for å zoome eller bruk piltastene og pluss og minus."
+          ></canvas>
+          <div id="scale" hidden><span id="readout"></span></div>
+          <div id="zones" hidden>
+            <button></button><button></button><button></button>
+          </div>
+          <div id="labels" hidden><b></b><b></b></div>
+          <div id="load" role="status">Henter TechDown …</div>
+          <div id="fallback" hidden>
+            3D kunne ikke vises. Du kan fortsatt sjekke målene og sammenligne
+            størrelser. <button id="retry">Prøv igjen</button>
+          </div>
+        </div>
+        <header class="row">
+          <a
+            class="circle glass"
+            aria-label="Til produktet"
+            id="back"
+            target="_top"
+            href="https://utekos.no/produkter/utekos-techdown"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m15 5-7 7 7 7" /></svg
+          ></a>
+          <div>
+            <h1>Prøverom</h1>
+            <span>Utekos TechDown™</span>
+          </div>
+          <button class="circle glass" id="more" aria-label="Visningsvalg">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-width="3.4" d="M5 12h.01M12 12h.01M19 12h.01" />
+            </svg>
+          </button>
+        </header>
+        <aside id="tools" class="glass">
+          <button id="spin" aria-label="Rotér automatisk" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M9 7C.5 8 .1 15 9 16m6-9c9 1 9 8 0 9m2-3-3 3 3 3M7 4l3 3-3 3"
+              />
+            </svg>
+          </button>
+          <button id="magnify" aria-label="Forstørr" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.2" cy="10.2" r="6.7" />
+              <path d="m15 15 6 6M7.6 10.2h5.2" />
+              <path class="plus" d="M10.2 7.6v5.2" />
+            </svg>
+          </button>
+          <button
+            id="measure"
+            aria-label="Vis passform på figuren"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 15 15 2l7 7L9 22zM6 11l3 3m0-6 2 2m1-5 3 3" />
+            </svg>
+          </button>
+        </aside>
+        <div id="motionNote" role="status" hidden></div>
+        <div class="modes glass" id="modes" aria-label="Bruksmåte">
+          <button data-mode="full">Lang</button
+          ><button data-mode="raised">Oppjustert</button
+          ><button data-mode="parka">Parkas</button
+          ><button data-mode="jacket">Jakke</button>
+        </div>
+        <div id="motionBar" class="glass" hidden>
+          <div id="step"></div>
+          <div class="row">
+            <button id="pauseMotion">Pause</button
+            ><input type="range" id="progress" /><button id="skipMotion">
+              Hopp over
+            </button>
+          </div>
+        </div>
+      </div>
+      <section id="panel">
+        <div id="summary">
+          <div class="row">
+            <button id="customize">
+              <span class="portrait"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21c0-8 16-8 16 0" /></svg></span
+              ><span>Min figur<small id="intro"></small></span
+              ><svg class="arrow"><path d="m9 5 7 7-7 7" /></svg>
+            </button>
+            <button id="compare" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="4" width="7" height="16" rx="2" />
+                <rect x="14" y="4" width="7" height="16" rx="2" /></svg
+              ><span>Sammenlign</span>
+            </button>
+          </div>
+          <div id="choices" aria-label="Størrelse"></div>
+          <div class="row" id="compareRow" hidden>
+            <label for="other">Sammenlign med</label
+            ><select id="other"></select>
+          </div>
+          <div class="row" id="action">
+            <button id="fit">
+              <span id="result" aria-live="polite"></span
+              ><small>Se passform <span>›</span></small></button
+            ><a id="shop" target="_top"
+              >Se produkt
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" /></svg
+            ></a>
+          </div>
+        </div>
+        <div id="editor" hidden>
+          <div class="row">
+            <button class="subtle" id="cancel">Avbryt</button>
+            <h2>Min figur</h2>
+            <button id="save">Ferdig</button>
+          </div>
+          <div class="row" id="view">
+            <button data-gender="woman">Dame</button
+            ><button data-gender="man">Herre</button>
+            <button id="bare" aria-pressed="false">Uten plagg</button>
+          </div>
+          <div id="sliders"></div>
+          <div id="moreMeasures">
+            <label class="row"
+              ><span>Eget mål fra nakke til gulv</span
+              ><input type="checkbox" id="manualNeck"
+            /></label>
+            <div id="nape" hidden></div>
+            <p>
+              Mål stående fra nakkekulen rett ned til gulvet. Uten mål bruker vi
+              høyden din minus 26,6 cm.
+            </p>
+            <div id="tones" aria-label="Hudtone"></div>
+            <button id="restore">Tilbakestill eksempel</button>
+            <p>
+              Figuren viser et anslag. Kroppsmålene behandles lokalt og
+              forsvinner når du laster siden på nytt.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <dialog id="details" aria-labelledby="dialogTitle">
+      <div class="row">
+        <h2 id="dialogTitle">Passform</h2>
+        <button class="circle" id="close" aria-label="Lukk">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 6 12 12M6 18 18 6" />
+          </svg>
+        </button>
+      </div>
+      <div id="analysis">
+        <p id="note"></p>
+        <div id="tables"></div>
+        <p id="prediction"></p>
+        <button id="autoSize">Bruk foreslått størrelse</button>
+        <p>
+          Veiledende passform. Plaggvidden er beregnet fra flate mål og slakk
+          snor. Isolasjon, kroppsform og klær under tar plass. Ermet måles fra
+          midt bak i nakken over skulderen til mansjetten.
+        </p>
+        <label class="row" id="own"
+          >Brystbredde på egen jakke
+          <input
+            type="number"
+            id="width"
+            placeholder="cm"
+            min="25"
+            max="120"
+            step=".5"
+        /></label>
+        <p id="widthNote">Mål flatt fra armhule til armhule.</p>
+      </div>
+      <div id="options">
+        <button id="home">Tilbakestill visning</button>
+        <button data-mode="waist">Stram livet i langform</button>
+        <button id="playMotion">Se omstilling · 30 MB</button>
+        <div id="zipRow">
+          <label for="zip" class="row"
+            >Glidelås <output id="zipValue"></output></label
+          ><input type="range" min="0" max="100" value="0" id="zip" />
+        </div>
+        <button id="photos">Se plagget på mennesker</button>
+        <button id="ar">Vis i rommet med Apple Quick Look</button>
+        <p>
+          Dra for å snu figuren. Knip eller dobbelttrykk for å zoome. Linjalen
+          viser passform og høyde. Glidelåsen og omstillingen bruker samme
+          animasjon på 30 MB. Du kan sammenligne to størrelser på samme figur.
+        </p>
+      </div>
+      <div id="gallery" hidden>
+        <img id="photo" alt="" />
+        <div class="row">
+          <button id="prev">Forrige</button><span id="photoLabel"></span
+          ><button id="next">Neste</button>
+        </div>
+      </div>
+      <div id="quick" hidden>
+        <p>
+          Se eksempelmodellen i skala 1:1. Eira er 168 cm høy og har på TechDown
+          i Middels som parkas. Dine egne mål følger ikke med.
+        </p>
+        <a id="reality" rel="ar" href="TechDown.usdz#allowsContentScaling=0"
+          ><img src="fjord.jpg" alt="" />Åpne i Apple Quick Look</a
+        >
+      </div>
+    </dialog>
+    <script src="studio.js"></script>
+  </body>
+</html>

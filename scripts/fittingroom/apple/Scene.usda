@@ -1,0 +1,15 @@
+#usda 1.0
+(
+    defaultPrim = "Studio"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "Studio" {
+    def Xform "Eira_Middels_Parkas" (
+        prepend references = @TechDown.usdz@</Root>
+    ) {
+        float xformOp:rotateY = -14
+        uniform token[] xformOpOrder = ["xformOp:rotateY"]
+    }
+}
