@@ -99,7 +99,8 @@ export function catalogEvents(payload: unknown): CatalogWebhookEvent[] {
 
 export function reportCatalogEvents(events: CatalogWebhookEvent[]) {
   for (const event of events) {
-    const log = event.status === 'Finished' ? console.info : console.warn;
+    // Meta documents "Finished", but delivered payloads use "finished"; treat both as success.
+    const log = event.status.toLowerCase() === 'finished' ? console.info : console.warn;
     log('meta_catalog_webhook', event);
     metric('meta_catalog.webhook_event', 1, { field: event.field, status: event.status });
   }

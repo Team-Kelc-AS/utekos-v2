@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import test from 'node:test';
-import { catalogEvents, receiveCatalogWebhook, verifyCatalogWebhook, type CatalogWebhookEvent } from '../src/lib/meta-catalog/webhook';
+import { catalogEvents, receiveCatalogWebhook, reportCatalogEvents, verifyCatalogWebhook, type CatalogWebhookEvent } from '../src/lib/meta-catalog/webhook';
 
 const secret = 'synthetic-app-secret';
 const payload = (field: string, value: Record<string, unknown>) =>
@@ -62,6 +62,17 @@ test('signed malformed payloads are rejected without reporting', async () => {
     const response = await receiveCatalogWebhook(signed(body), { appSecret: secret }, () => assert.fail('must not report'));
     assert.equal(response.status, 400, body);
   }
+});
+
+test('finished status is logged as info in either case; other statuses as warnings', () => {
+  const calls: string[] = [];
+  const { info, warn } = console;
+  console.info = () => { calls.push('info'); };
+  console.warn = () => { calls.push('warn'); };
+  try {
+    reportCatalogEvents(['finished', 'Finished', 'Failed'].map(status => ({ field: 'product_feed' as const, catalog_id: '1', status })));
+  } finally { Object.assign(console, { info, warn }); }
+  assert.deepEqual(calls, ['info', 'info', 'warn']);
 });
 
 test('oversized bodies are refused before parsing', async () => {

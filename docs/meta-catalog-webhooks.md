@@ -18,7 +18,8 @@ The GET handler returns the exact `hub.challenge` only for `hub.mode=subscribe` 
 
 The events contain no customer data. They are not stored: each one becomes a bounded log line,
 `meta_catalog_webhook`, and a `meta_catalog.webhook_event` Vercel custom metric tagged with `field`
-and `status`. `Finished` is logged with `console.info`; any other status uses `console.warn`.
+and `status`. `finished` (any letter case) is logged with `console.info`; any other status uses
+`console.warn`. Meta's reference writes `Finished`, but a delivered test payload used `finished`.
 The authoritative state can always be read again from the Graph API. Unknown future fields
 are acknowledged with their name only, so Meta does not retry them. Meta's reference does not
 document the top-level `object` string, so any non-empty value is accepted. Authenticity
@@ -62,5 +63,19 @@ Local `next dev` readback on 2026-12-17, using the real App Master secret:
 | Signed POST | 200 `EVENT_RECEIVED`, and the log line was written |
 | Unsigned POST | 401 |
 
-Not yet verified: the production deployment, Meta's acceptance of the callback, the catalog
-subscription, and a natural event.
+### Production readback, 2026-12-17
+
+- Commit `a4bd941` was deployed to Production and reported Ready on `utekos.no`.
+  - GET with the correct token returned 200 and the exact challenge.
+  - GET with a wrong token returned 403.
+  - Unsigned POST returned 401.
+- `META_CATALOG_WEBHOOK_VERIFY_TOKEN` was saved in Vercel as a sensitive Production variable.
+- Meta accepted the callback on Utekos App Master. The `catalog` topic is subscribed to
+  `items_batch` and `product_feed`, with values included.
+- The app is subscribed on catalog `690208780604782` ("Utekos Catalog", owned by Utekos
+  Marketing Group). This was read back with `GET /{catalog-id}/subscribed_apps`.
+- The Shopify catalog `1096983932863151` belongs to the "Shopify: erling7921" business. The
+  system user cannot reach it (HTTP 500 and 400), so it is not subscribed.
+- A Meta dashboard test for `product_feed` reached Production with HTTP 200 and was logged.
+
+Not yet verified: a natural event from a real feed upload or items batch.
