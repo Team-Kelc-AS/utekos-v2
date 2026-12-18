@@ -3,6 +3,10 @@ import { resolveClickIds } from './clickIdSessionStore'
 import { resolveTrackingAuthorization } from '@/lib/consent/resolveTrackingAuthorization'
 import { readObservedMetaFbclid } from './metaFbclid'
 import { selectMetaFbcCookie } from './selectMetaFbcCookie'
+import {
+  extractMicrosoftUetCookieToken,
+  parseMicrosoftUetMsclkidCookie
+} from './microsoftUetIdentity'
 
 const metaCookiePattern = /^fb\.\d+\.\d{13}\.[^;\s]+$/
 
@@ -62,14 +66,19 @@ export function extractClickIds(
   marketingConsentGranted: boolean = false
 ) {
   if (!marketingConsentGranted) return undefined
-  const epik = parseCookies(cookieHeader).get('_epik')
+  const cookies = parseCookies(cookieHeader)
+  const epik = cookies.get('_epik')
+  const msclkid = parseMicrosoftUetMsclkidCookie(cookies.get('_uetmsclkid'))
 
   return resolveClickIds(
     pageUrl,
     undefined,
     undefined,
     undefined,
-    epik ? { epik } : {},
+    {
+      ...(epik ? { epik } : {}),
+      ...(msclkid ? { msclkid } : {})
+    },
     marketingConsentGranted
   )
 }
@@ -86,13 +95,18 @@ export function extractBrowserIds(
     const fbclid = pageUrl ? readObservedMetaFbclid(pageUrl).value : undefined
     const fbp = readMetaCookie(cookieHeader, '_fbp')
     const fbc = readMetaCookie(cookieHeader, '_fbc', fbclid)
-    const uetSession = cookies.get('_uetsid')
-    const uetVisitor = cookies.get('_uetvid')
+    const rawUetSession = cookies.get('_uetsid')
+    const rawUetVisitor = cookies.get('_uetvid')
+    const rawUetMsclkid = cookies.get('_uetmsclkid')
+    const uetSession = extractMicrosoftUetCookieToken(rawUetSession) ?? rawUetSession
+    const uetVisitor = extractMicrosoftUetCookieToken(rawUetVisitor) ?? rawUetVisitor
+    const uetMsclkid = parseMicrosoftUetMsclkidCookie(rawUetMsclkid)
     const snapchatCookie = cookies.get('_scid')
     if (fbp) identifiers.fbp = fbp
     if (fbc) identifiers.fbc = fbc
     if (uetSession) identifiers.uet_session = uetSession
     if (uetVisitor) identifiers.uet_visitor = uetVisitor
+    if (uetMsclkid) identifiers.uet_msclkid = rawUetMsclkid!
     if (snapchatCookie) identifiers.sc_cookie1 = snapchatCookie
   }
 

@@ -1,6 +1,6 @@
 import * as z from '@/lib/validation/zodMini'
 
-const MICROSOFT_GUID_OR_HEX32_PATTERN =
+export const MICROSOFT_GUID_OR_HEX32_PATTERN =
   /^(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
 const guidOrHex32Schema = z
   .string()
@@ -19,6 +19,31 @@ function parseMicrosoftGuidOrHex32(value: string | undefined) {
   if (!trimmed) return undefined
   const parsed = guidOrHex32Schema.safeParse(trimmed)
   return parsed.success ? parsed.data : undefined
+}
+
+/**
+ * Extracts the primary 32-hex / GUID token from bat.js `_uetvid` / `_uetsid`
+ * cookies, which may append pipe-delimited metadata (`<id>|1|<ts>|...`).
+ */
+export function extractMicrosoftUetCookieToken(
+  raw: string | undefined
+): string | undefined {
+  const firstSegment = raw?.split('|')[0]?.trim()
+  if (!firstSegment) return undefined
+  return parseMicrosoftGuidOrHex32(firstSegment)
+}
+
+/**
+ * Parses bat.js `_uetmsclkid` cookie values (`_uet<32hex>` or `<32hex>`,
+ * optionally followed by `|<metadata>`) into a clean Microsoft `msclkid`.
+ */
+export function parseMicrosoftUetMsclkidCookie(
+  raw: string | undefined
+): string | undefined {
+  const firstSegment = raw?.split('|')[0]?.trim()
+  if (!firstSegment) return undefined
+  const stripped = firstSegment.replace(/^_uet/i, '')
+  return parseMicrosoftGuidOrHex32(stripped)
 }
 
 export function findMicrosoftUetAnonymousId(
@@ -42,8 +67,10 @@ export function findMicrosoftUetAnonymousId(
     )
   }
 
-  const uetVisitor = source.browser_id?.uet_visitor?.trim()
-  if (uetVisitor && /^[0-9a-f]{32}$/i.test(uetVisitor)) {
+  const uetVisitor = extractMicrosoftUetCookieToken(
+    source.browser_id?.uet_visitor
+  )
+  if (uetVisitor) {
     return uetVisitor
   }
 

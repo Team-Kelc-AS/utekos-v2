@@ -294,7 +294,7 @@ function metaNonWebProviders(
       adapterVersion: 1,
       productionStatus: "active",
       productionDetail:
-        "Meta Business SDK v26 outbox delivery is active for authenticated, consent-qualified source events.",
+        "Meta Business SDK v27 outbox delivery is active for authenticated, consent-qualified source events.",
       serverOutbox: "active",
     }),
     microsoft_uet: notRelevantProvider(
@@ -858,11 +858,11 @@ const viewItemProviders = {
     ],
     dedupeField: "event_id",
     consentRequirement: "marketing",
-    adapterVersion: 1,
+    adapterVersion: 2,
     productionStatus: "active",
     productionDetail:
-      "Browser UET is active; server delivery is blocked because no UET CAPI worker exists.",
-    serverOutbox: "blocked_no_worker",
+      "Browser UET Tag 131 and canonical Microsoft UET CAPI view_item outbox are active with shared event_id deduplication and Merchant Center numeric variant IDs.",
+    serverOutbox: "active",
   }),
   pinterest: pinterestCatalogProvider("page_visit", {
     active: true,
@@ -1406,6 +1406,7 @@ const eventCatalogBase = {
       microsoft: {
         eventName: "view_item_list",
         requiredParameters: ["items"],
+        serverActive: true,
       },
     }),
   },
@@ -1443,6 +1444,7 @@ const eventCatalogBase = {
       microsoft: {
         eventName: "select_item",
         requiredParameters: ["items"],
+        serverActive: true,
       },
     }),
   },
@@ -1788,6 +1790,7 @@ const eventCatalogBase = {
       microsoft: {
         eventName: "search",
         requiredParameters: ["search_term"],
+        serverActive: true,
       },
       pinterest: {
         eventName: "search",

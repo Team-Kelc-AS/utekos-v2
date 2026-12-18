@@ -13,6 +13,10 @@ import { createHash } from "node:crypto";
 import { extractFbclidFromFbc } from "@/lib/analytics/extractFbclidFromFbc";
 import { readObservedMetaFbclid } from "@/lib/analytics/metaFbclid";
 import { extractBrowserIds } from "@/lib/analytics/pageViewClientContext";
+import {
+  extractMicrosoftUetCookieToken,
+  parseMicrosoftUetMsclkidCookie,
+} from "@/lib/analytics/microsoftUetIdentity";
 import { privateHeaders } from "./request";
 import { resolveCampaignAttribution } from "@/lib/analytics/campaignAttributionSessionStore";
 import { resolveTrackingAuthorization } from "@/lib/consent/resolveTrackingAuthorization";
@@ -122,14 +126,25 @@ export function GET(request: NextRequest) {
   ) {
     clickIds.msclkid = backupMicrosoftClick;
   }
+  if (!clickIds.msclkid && consent.marketing === "granted") {
+    const cookieMsclkid = parseMicrosoftUetMsclkidCookie(
+      request.cookies.get("_uetmsclkid")?.value,
+    );
+    if (cookieMsclkid) clickIds.msclkid = cookieMsclkid;
+  }
   const snapshot = createCheckoutAttributionSnapshot({
     consent,
     browser_id: {
       ...Object.fromEntries(
         Object.entries(browserCookies).flatMap(([field, name]) => {
           if (field === "fbc" || field === "fbp") return [];
-          const value = request.cookies.get(name)?.value;
-          return value ? [[field, value]] : [];
+          const rawValue = request.cookies.get(name)?.value;
+          if (!rawValue) return [];
+          const value =
+            field === "uet_session" || field === "uet_visitor"
+              ? (extractMicrosoftUetCookieToken(rawValue) ?? rawValue)
+              : rawValue;
+          return [[field, value]];
         }),
       ),
       ...(fbc ? { fbc } : {}),

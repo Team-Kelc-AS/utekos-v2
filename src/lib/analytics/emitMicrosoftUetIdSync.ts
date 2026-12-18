@@ -2,13 +2,20 @@
 
 import { sendGTMEvent } from '@next/third-parties/google'
 import * as z from '@/lib/validation/zodMini'
-import { findMicrosoftUetAnonymousId } from './microsoftUetIdentity'
+import {
+  findMicrosoftUetAnonymousId,
+  MICROSOFT_GUID_OR_HEX32_PATTERN
+} from './microsoftUetIdentity'
 
 const microsoftUetIdSyncEventSchema = z.strictObject({
   event: z.literal('microsoft_uet_id_sync'),
-  microsoft_vid: z.string().check(z.uuid()),
-  page_view_event_id: z.optional(z.string().check(z.uuid())),
-  page_view_id: z.optional(z.string().check(z.uuid()))
+  microsoft_vid: z.string().check(z.regex(MICROSOFT_GUID_OR_HEX32_PATTERN)),
+  page_view_event_id: z.optional(
+    z.string().check(z.regex(MICROSOFT_GUID_OR_HEX32_PATTERN))
+  ),
+  page_view_id: z.optional(
+    z.string().check(z.regex(MICROSOFT_GUID_OR_HEX32_PATTERN))
+  )
 })
 
 export type MicrosoftUetIdSyncEvent = z.infer<
