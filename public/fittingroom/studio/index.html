@@ -1624,8 +1624,61 @@ header > * {
     max-height: none;
   }
 }
+/* The pickers live in the header for reading order; header text styles
+   are for its title, not for them. */
+#labels .pick span {
+  display: inline;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+}
 #labels.compact .len {
   display: none;
+}
+/* Hover for mouse and trackpad. Touch screens keep no hover state, so it
+   never sticks after a tap. Glass gets lighter, inset controls darker,
+   and nothing moves. */
+@media (hover: hover) and (pointer: fine) {
+  header .circle.glass:hover,
+  #labels .pick:hover,
+  .more button:hover {
+    background-color: rgb(255 255 255 / 0.3);
+  }
+  #tools button:not([aria-pressed="true"]):hover,
+  #modes button:not([aria-pressed="true"]):hover,
+  #view button:not([aria-pressed="true"]):hover,
+  .info:hover,
+  #close:hover {
+    background-color: rgb(0 23 21 / 0.07);
+  }
+  #compare:not([aria-pressed="true"]):hover,
+  #fit:hover,
+  #customize:hover .portrait {
+    background-color: rgb(0 23 21 / 0.11);
+  }
+  #tools button[aria-pressed="true"]:hover,
+  #compare[aria-pressed="true"]:hover,
+  #view #bare[aria-pressed="true"]:hover {
+    background: #0d302c;
+  }
+  #cancel:hover,
+  #restore:hover,
+  #autoSize:hover,
+  #options button:hover,
+  #gallery button:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  #tones button:not([aria-pressed="true"]):hover::after {
+    outline: 2px solid rgb(0 23 21 / 0.3);
+    outline-offset: 3px;
+  }
+  #grip:hover::before {
+    background: rgb(0 23 21 / 0.4);
+  }
+  #panel.folded:hover {
+    background-color: rgb(255 255 255 / 0.18);
+  }
 }
 </style>
   </head>
@@ -1642,6 +1695,23 @@ header > * {
           <div id="zones" hidden>
             <button></button><button></button><button></button>
           </div>
+          <div id="load" role="status">Henter TechDown …</div>
+          <div id="fallback" hidden>
+            3D kunne ikke vises. Du kan fortsatt sjekke målene og sammenligne
+            størrelser. <button id="retry">Prøv igjen</button>
+          </div>
+        </div>
+        <header class="row">
+          <a
+            class="circle glass"
+            aria-label="Til produktet"
+            id="back"
+            target="_top"
+            href="https://utekos.no/produkter/utekos-techdown"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m15 5-7 7 7 7" /></svg
+          ></a>
+          <h1 class="hide">Prøverom for Utekos TechDown™</h1>
           <div id="labels">
             <button
               type="button"
@@ -1671,23 +1741,6 @@ header > * {
               </svg>
             </button>
           </div>
-          <div id="load" role="status">Henter TechDown …</div>
-          <div id="fallback" hidden>
-            3D kunne ikke vises. Du kan fortsatt sjekke målene og sammenligne
-            størrelser. <button id="retry">Prøv igjen</button>
-          </div>
-        </div>
-        <header class="row">
-          <a
-            class="circle glass"
-            aria-label="Til produktet"
-            id="back"
-            target="_top"
-            href="https://utekos.no/produkter/utekos-techdown"
-            ><svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m15 5-7 7 7 7" /></svg
-          ></a>
-          <h1 class="hide">Prøverom for Utekos TechDown™</h1>
           <button class="circle glass" id="more" aria-label="Visningsvalg">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-width="3.4" d="M5 12h.01M12 12h.01M19 12h.01" />
@@ -1720,7 +1773,7 @@ header > * {
           </button>
         </aside>
         <div id="motionNote" role="status" hidden></div>
-        <div class="modes glass" id="modes" aria-label="Bruksmåte">
+        <div class="modes glass" id="modes" role="group" aria-label="Bruksmåte">
           <button data-mode="full">Lang</button
           ><button data-mode="raised">Oppjustert</button
           ><button data-mode="parka">Parkas</button
@@ -1809,7 +1862,7 @@ header > * {
               høyden din minus 26,6 cm.
             </p>
             <div id="nape" hidden></div>
-            <div id="tones" aria-label="Hudtone"></div>
+            <div id="tones" role="group" aria-label="Hudtone"></div>
             <div class="row">
               <button id="restore">Tilbakestill eksempel</button>
               <button

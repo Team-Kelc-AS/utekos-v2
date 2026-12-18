@@ -30,6 +30,23 @@
           <div id="zones" hidden>
             <button></button><button></button><button></button>
           </div>
+          <div id="load" role="status">Henter TechDown …</div>
+          <div id="fallback" hidden>
+            3D kunne ikke vises. Du kan fortsatt sjekke målene og sammenligne
+            størrelser. <button id="retry">Prøv igjen</button>
+          </div>
+        </div>
+        <header class="row">
+          <a
+            class="circle glass"
+            aria-label="Til produktet"
+            id="back"
+            target="_top"
+            href="https://utekos.no/produkter/utekos-techdown"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m15 5-7 7 7 7" /></svg
+          ></a>
+          <h1 class="hide">Prøverom for Utekos TechDown™</h1>
           <div id="labels">
             <button
               type="button"
@@ -59,23 +76,6 @@
               </svg>
             </button>
           </div>
-          <div id="load" role="status">Henter TechDown …</div>
-          <div id="fallback" hidden>
-            3D kunne ikke vises. Du kan fortsatt sjekke målene og sammenligne
-            størrelser. <button id="retry">Prøv igjen</button>
-          </div>
-        </div>
-        <header class="row">
-          <a
-            class="circle glass"
-            aria-label="Til produktet"
-            id="back"
-            target="_top"
-            href="https://utekos.no/produkter/utekos-techdown"
-            ><svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m15 5-7 7 7 7" /></svg
-          ></a>
-          <h1 class="hide">Prøverom for Utekos TechDown™</h1>
           <button class="circle glass" id="more" aria-label="Visningsvalg">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-width="3.4" d="M5 12h.01M12 12h.01M19 12h.01" />
@@ -108,7 +108,7 @@
           </button>
         </aside>
         <div id="motionNote" role="status" hidden></div>
-        <div class="modes glass" id="modes" aria-label="Bruksmåte">
+        <div class="modes glass" id="modes" role="group" aria-label="Bruksmåte">
           <button data-mode="full">Lang</button
           ><button data-mode="raised">Oppjustert</button
           ><button data-mode="parka">Parkas</button
@@ -197,7 +197,7 @@
               høyden din minus 26,6 cm.
             </p>
             <div id="nape" hidden></div>
-            <div id="tones" aria-label="Hudtone"></div>
+            <div id="tones" role="group" aria-label="Hudtone"></div>
             <div class="row">
               <button id="restore">Tilbakestill eksempel</button>
               <button

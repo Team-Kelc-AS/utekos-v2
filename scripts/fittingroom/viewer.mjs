@@ -469,9 +469,15 @@ export function createViewer(files, base, motionUrl) {
       top += back.height + gap;
       x = fit(gap * 2, w - gap * 2);
     }
+    // The pickers sit in the top bar, between the back and more buttons,
+    // so they come in that order for the keyboard too. Lay them out in
+    // stage coordinates, then place them in their own box.
+    const own = labels.getBoundingClientRect(),
+      dx = box.left - own.left,
+      dy = box.top - own.top;
     picks.forEach((p, i) => {
-      p.style.left = Math.round(x[i]) + "px";
-      p.style.top = Math.round(top) + "px";
+      p.style.left = Math.round(x[i] + dx) + "px";
+      p.style.top = Math.round(top + dy) + "px";
     });
     const bottom = Math.max(1, Math.round(top + height));
     const overlap =
