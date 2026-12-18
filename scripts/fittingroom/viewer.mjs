@@ -261,7 +261,7 @@ export function createViewer(files, base, motionUrl) {
       try {
         pose = master.seek(motion.frame, angle, state.tone);
         if (view.frame === "whole") {
-          ui.resize(bounds, w / h / rigs.length, h, labels.hidden ? 0 : labels.firstElementChild.offsetHeight);
+          ui.resize(bounds, w / h / rigs.length, h, placeLabels());
         }
       } catch (error) {
         problem(error);
@@ -314,13 +314,15 @@ export function createViewer(files, base, motionUrl) {
         if (hem <= 0) avatar.group.getObjectByName("Boots").visible = false;
       }
       if (rig.size) {
-        const text =
-          rig.size.name +
-          (moving || state.mode !== state.style
+        const length =
+          moving || state.mode !== state.style
             ? ""
-            : " · " + rig.size[state.mode] + " cm");
-        const span = labels.children[i].firstElementChild;
-        if (span.textContent !== text) span.textContent = text;
+            : " · " + rig.size[state.mode] + " cm";
+        if (setLabel(labels.children[i], rig.size.name, length)) {
+          // A longer name can push the pair onto a row of its own.
+          const before = labelBottom;
+          if (placeLabels() !== before) requestAnimationFrame(resize);
+        }
       }
       shadow.position.y = 0;
       const x = Math.round(i * width),
@@ -417,6 +419,66 @@ export function createViewer(files, base, motionUrl) {
     backdrop.style.backgroundPosition =
       Math.round(left) + "px " + Math.round(top) + "px";
   }
+  // The size pickers sit in the top bar like a title menu: centred between
+  // the back and options buttons, or one over each figure when comparing.
+  // A row of their own below the bar is used only when the two do not fit.
+  // Returns the space they take from the top of the stage, in pixels.
+  let labelBottom = 0;
+  function setLabel(label, name, length) {
+    const [first, second] = label.children;
+    if (first.textContent === name && second.textContent === length) return false;
+    first.textContent = name;
+    second.textContent = length;
+    return true;
+  }
+  function placeLabels() {
+    const picks = [...labels.children].filter((p) => !p.hidden);
+    if (labels.hidden || !picks.length) return (labelBottom = 0);
+    labels.classList.remove("compact");
+    let bottom = layoutLabels(picks);
+    // Very large text: keep the names and drop the lengths rather than
+    // let the pickers run off the screen.
+    if (bottom < 0) {
+      labels.classList.add("compact");
+      bottom = Math.abs(layoutLabels(picks));
+    }
+    return (labelBottom = bottom);
+  }
+  // Positions the pickers. Negative when they do not fit side by side.
+  function layoutLabels(picks) {
+    const box = stage.getBoundingClientRect();
+    const back = el("back").getBoundingClientRect(),
+      more = el("more").getBoundingClientRect();
+    const gap = 8,
+      w = box.width;
+    const from = back.right - box.left + gap,
+      to = more.left - box.left - gap;
+    const widths = picks.map((p) => p.offsetWidth),
+      height = picks[0].offsetHeight;
+    const centres = picks.length === 1 ? [w / 2] : [w / 4, (3 * w) / 4];
+    const fit = (lo, hi) =>
+      centres.map((c, i) =>
+        Math.min(Math.max(c, lo + widths[i] / 2), hi - widths[i] / 2),
+      );
+    let x = fit(from, to),
+      top = back.top - box.top;
+    const clash =
+      x.some((c, i) => c - widths[i] / 2 < from - 0.5 || c + widths[i] / 2 > to + 0.5) ||
+      (x.length === 2 && x[0] + widths[0] / 2 + gap > x[1] - widths[1] / 2);
+    if (clash) {
+      top += back.height + gap;
+      x = fit(gap * 2, w - gap * 2);
+    }
+    picks.forEach((p, i) => {
+      p.style.left = Math.round(x[i]) + "px";
+      p.style.top = Math.round(top) + "px";
+    });
+    const bottom = Math.max(1, Math.round(top + height));
+    const overlap =
+      x.length === 2 && x[0] + widths[0] / 2 + gap > x[1] - widths[1] / 2;
+    const outside = widths.some((wd) => wd > w - gap * 4);
+    return overlap || outside ? -bottom : bottom;
+  }
   function resize() {
     const w = stage.clientWidth,
       h = stage.clientHeight;
@@ -430,7 +492,7 @@ export function createViewer(files, base, motionUrl) {
     ) {
       renderer.setSize(w, total, false);
     }
-    if (rigs.length) ui.resize(bounds, w / h / rigs.length, h, labels.hidden ? 0 : labels.firstElementChild.offsetHeight);
+    if (rigs.length) ui.resize(bounds, w / h / rigs.length, h, placeLabels());
     schedule();
   }
   const observer = new ResizeObserver(resize);
@@ -545,13 +607,13 @@ export function createViewer(files, base, motionUrl) {
         }
         points.needsUpdate = true;
         const y = r.garment.position.y;
-        const label = labels.children[i];
-        label.style.left =
-          rigs.length === 1 ? "50%" : i === 0 ? "25%" : "75%";
-        label.firstElementChild.textContent =
+        setLabel(
+          labels.children[i],
+          r.size.name,
           settings.style !== settings.mode
-            ? r.size.name
-            : r.size.name + " · " + r.size[state.mode] + " cm";
+            ? ""
+            : " · " + r.size[state.mode] + " cm",
+        );
         return {
           ...fit,
           top,

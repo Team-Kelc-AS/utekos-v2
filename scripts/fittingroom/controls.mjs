@@ -22,18 +22,18 @@ export function controls(canvas, stage, schedule) {
     center = 1,
     min = 0,
     max = 2;
-  // label: height in pixels of the size pickers below the feet.
+  // label: pixels the size pickers take from the top of the stage.
   function resize(bounds, aspect, pixels, label = 0) {
     max = Math.max(...bounds.map((b) => b.top));
     min = Math.min(...bounds.map((b) => b.bottom));
-    const reserve = label ? Math.min(0.24, (label + 8) / pixels) : 0;
+    const reserve = label ? Math.min(0.24, (label + 6) / pixels) : 0;
     const padding = 0.04;
     // 0.72 m holds the coat with the arms as they hang in every pose.
     span = Math.max(
       ((max - min) * (1 + padding)) / (1 - reserve),
       0.72 / aspect,
     );
-    center = (max + min) / 2 - (reserve * span) / 2;
+    center = (max + min) / 2 + (reserve * span) / 2;
     if (view.zoom === 1) view.focus = center * 100;
   }
   function spin(active) {

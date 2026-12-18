@@ -1428,8 +1428,187 @@ header > * {
   padding: 0 4px;
   font-size: min(0.8125rem, 19.5px);
 }
-/* The editor title stays readable over the sliders that scroll under it. */
+/* Size pickers are title chips in the top bar, made of the same glass as
+   the round buttons beside them. The viewer places them and keeps the
+   figure clear of them. */
+#labels {
+  inset: 0 0 auto;
+  height: 0;
+  z-index: 3;
+}
+#labels .pick {
+  top: 0;
+  bottom: auto;
+  transform: translateX(-50%);
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px 0 18px;
+  border-radius: 22px;
+  font-size: min(0.9375rem, 30px);
+  font-weight: 640;
+}
+#labels .pick svg {
+  transition: transform 0.2s;
+}
+#labels .pick[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+#labels .pick:focus-visible {
+  outline: 3px solid #ce591b;
+  outline-offset: 2px;
+}
+#sizeMenu {
+  position: fixed;
+  z-index: 40;
+  margin: 0;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  min-width: min(15.5rem, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  border-radius: 24px;
+  background: var(--glass);
+  animation: menu-in 0.2s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+#sizeMenu[hidden] {
+  display: none;
+}
+#sizeMenu button {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px 6px 10px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+}
+#sizeMenu button:hover,
+#sizeMenu button:focus-visible {
+  background: rgb(0 23 21 / 0.06);
+  outline: none;
+}
+#sizeMenu button:focus-visible {
+  box-shadow: inset 0 0 0 2px #ce591b;
+}
+#sizeMenu svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--ember);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  visibility: hidden;
+}
+#sizeMenu [aria-selected="true"] svg {
+  visibility: visible;
+}
+#sizeMenu b {
+  display: block;
+  font-size: min(1rem, 32px);
+  font-weight: 650;
+}
+#sizeMenu small {
+  display: block;
+  margin-top: 1px;
+  font-size: min(0.8125rem, 26px);
+  font-weight: 500;
+  color: var(--muted);
+}
+#sizeMenu i {
+  font-style: normal;
+  white-space: nowrap;
+  padding: 4px 9px;
+  border-radius: 12px;
+  font-size: min(0.75rem, 24px);
+  font-weight: 600;
+  color: var(--muted);
+  background: rgb(0 23 21 / 0.06);
+}
+#sizeMenu i.hint {
+  color: #8f3a07;
+  background: rgb(206 89 27 / 0.12);
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sizeMenu {
+    animation: none;
+  }
+}
+/* The editor keeps its title row fixed and scrolls only the settings, which
+   fade out beneath it. No separate band of colour behind the title. */
+#editor:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  max-height: none;
+  overflow: visible;
+}
 #editor > .row:first-child {
-  background: linear-gradient(#f7f3ed 80%, rgb(247 243 237 / 0));
-  padding-bottom: 10px;
+  position: static;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 0 12px;
+  background: none;
+}
+#cancel {
+  min-height: 44px;
+  margin-left: -10px;
+  padding: 0 10px;
+}
+#editorBody {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  max-height: min(30dvh, 290px);
+}
+#editorBody.scrolled {
+  -webkit-mask-image: linear-gradient(transparent, #000 18px);
+  mask-image: linear-gradient(transparent, #000 18px);
+}
+/* The sheet is dragged by its handle or its own surface. The settings list
+   still scrolls on its own. */
+#grip {
+  left: calc(50% - 60px);
+  width: 120px;
+  height: 30px;
+  min-height: 30px;
+  cursor: grab;
+  touch-action: none;
+}
+#panel.folded {
+  cursor: pointer;
+}
+#panel.folded button,
+#panel.folded a {
+  cursor: pointer;
+}
+@media not all and (min-width: 700px) and (min-aspect-ratio: 1/1) {
+  #panel {
+    touch-action: none;
+  }
+  #editorBody {
+    touch-action: pan-y;
+  }
+}
+@media (min-width: 700px) and (min-aspect-ratio: 1/1),
+  (min-aspect-ratio: 3/2) and (max-height: 520px) {
+  #editorBody {
+    max-height: none;
+  }
+}
+#labels.compact .len {
+  display: none;
 }

@@ -31,18 +31,33 @@
             <button></button><button></button><button></button>
           </div>
           <div id="labels">
-            <label class="pick"
-              ><span></span
+            <button
+              type="button"
+              class="pick glass"
+              id="sizePick"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-controls="sizeMenu"
+            >
+              <span></span><span class="len"></span
               ><svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m7 10 5 5 5-5" /></svg
-              ><select id="size" aria-label="Størrelse"></select
-            ></label>
-            <label class="pick" hidden
-              ><span></span
+                <path d="m7 10 5 5 5-5" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="pick glass"
+              id="otherPick"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-controls="sizeMenu"
+              hidden
+            >
+              <span></span><span class="len"></span
               ><svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m7 10 5 5 5-5" /></svg
-              ><select id="other" aria-label="Størrelse til høyre"></select
-            ></label>
+                <path d="m7 10 5 5 5-5" />
+              </svg>
+            </button>
           </div>
           <div id="load" role="status">Henter TechDown …</div>
           <div id="fallback" hidden>
@@ -155,6 +170,7 @@
             <h2>Min figur</h2>
             <button id="save">Ferdig</button>
           </div>
+          <div id="editorBody">
           <div class="row" id="view">
             <button data-gender="woman">Dame</button
             ><button data-gender="man">Herre</button>
@@ -201,8 +217,10 @@
               forsvinner når du laster siden på nytt.
             </p>
           </div>
+          </div>
         </div>
       </section>
+      <div id="sizeMenu" class="glass" role="listbox" tabindex="-1" hidden></div>
     </main>
     <dialog id="details" aria-labelledby="dialogTitle">
       <div class="row">

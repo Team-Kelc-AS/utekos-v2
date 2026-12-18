@@ -146,6 +146,7 @@ function moreHint(scroller) {
     "scroll",
     () => {
       if (scroller.scrollTop > 8) holder.classList.add("seen");
+      scroller.classList.toggle("scrolled", scroller.scrollTop > 2);
       check();
     },
     { passive: true },
@@ -159,23 +160,115 @@ function moreHint(scroller) {
   });
   return check;
 }
-for (const id of ["editor", "panel", "details"]) moreHint(el(id));
-// One native picker per figure on the stage. The height guide is shown in
-// the system list only, where it helps the choice without crowding the room.
-for (const id of ["size", "other"])
-  el(id).append(
-    ...sizes.map(
-      ({ name, guide }, i) => new Option(name + " · " + guide + " cm", i),
-    ),
-  );
-el("size").onchange = (e) => {
-  const i = Number(e.target.value);
-  // Picking the size already shown on the right swaps the two figures.
-  if (state.other === i) state.other = state.index;
+for (const id of ["editorBody", "panel", "details"]) moreHint(el(id));
+// One size picker per figure, in the top bar. The list opens under it with
+// the height each size is made for, the suggestion for this figure and, when
+// comparing, which size the other figure wears. Choosing that one swaps them.
+const picks = [el("sizePick"), el("otherPick")],
+  menu = el("sizeMenu");
+let menuSlot = null;
+function chooseSize(slot, i) {
+  if (slot === 0) {
+    if (state.other === i) state.other = state.index;
+    state.index = i;
+  } else {
+    if (state.index === i) state.index = state.other;
+    state.other = i;
+  }
   state.auto = false;
-  state.index = i;
   update();
-};
+}
+const svg = (d) =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+function closeMenu(refocus) {
+  if (menuSlot == null) return;
+  const pick = picks[menuSlot];
+  menuSlot = null;
+  menu.hidden = true;
+  pick.setAttribute("aria-expanded", "false");
+  if (refocus) pick.focus({ preventScroll: true });
+}
+function openMenu(slot) {
+  if (menuSlot === slot) return closeMenu(true);
+  closeMenu(false);
+  menuSlot = slot;
+  const pair = state.other != null;
+  const current = slot ? state.other : state.index;
+  const partner = pair ? (slot ? state.index : state.other) : null;
+  const suggestion = suggestedSize(sizes, state)?.index;
+  menu.replaceChildren();
+  menu.setAttribute(
+    "aria-label",
+    pair ? (slot ? "Størrelse til høyre" : "Størrelse til venstre") : "Størrelse",
+  );
+  for (const [i, size] of sizes.entries()) {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", String(i === current));
+    option.tabIndex = -1;
+    option.innerHTML = svg("m5 12.5 4.5 4.5L19 7.5") + "<span><b></b><small></small></span><i></i>";
+    option.querySelector("b").textContent = size.name;
+    option.querySelector("small").textContent = "Høyde " + size.guide + " cm";
+    const tag =
+      i === partner
+        ? slot
+          ? "Til venstre"
+          : "Til høyre"
+        : i === suggestion
+          ? "Anbefalt"
+          : "";
+    option.querySelector("i").textContent = tag;
+    option.querySelector("i").className = i === partner ? "" : "hint";
+    option.querySelector("i").hidden = !tag;
+    option.onclick = () => {
+      closeMenu(true);
+      if (i !== current) chooseSize(slot, i);
+    };
+    menu.append(option);
+  }
+  picks[slot].setAttribute("aria-expanded", "true");
+  menu.hidden = false;
+  const anchor = picks[slot].getBoundingClientRect();
+  const width = menu.offsetWidth,
+    height = menu.offsetHeight;
+  const left = Math.min(
+    Math.max(8, anchor.left + anchor.width / 2 - width / 2),
+    innerWidth - width - 8,
+  );
+  let top = anchor.bottom + 8;
+  if (top + height > innerHeight - 8)
+    top = Math.max(8, anchor.top - height - 8);
+  menu.style.left = left + "px";
+  menu.style.top = top + "px";
+  menu.style.transformOrigin =
+    anchor.left + anchor.width / 2 - left + "px " + (top > anchor.top ? "0" : "100%");
+  menu.querySelector('[aria-selected="true"]').focus({ preventScroll: true });
+}
+picks.forEach((pick, slot) => (pick.onclick = () => openMenu(slot)));
+menu.addEventListener("keydown", (e) => {
+  const options = [...menu.children];
+  const at = options.indexOf(document.activeElement);
+  const go = (i) => options[(i + options.length) % options.length].focus();
+  if (e.key === "ArrowDown") go(at + 1);
+  else if (e.key === "ArrowUp") go(at - 1);
+  else if (e.key === "Home") go(0);
+  else if (e.key === "End") go(-1);
+  else if (e.key === "Escape") closeMenu(true);
+  else if (e.key === "Tab") return closeMenu(false);
+  else return;
+  e.preventDefault();
+  e.stopPropagation();
+});
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    if (menuSlot != null && !menu.contains(e.target) && !picks[menuSlot].contains(e.target))
+      closeMenu(false);
+  },
+  true,
+);
+addEventListener("resize", () => closeMenu(false));
 function compareWith() {
   const i = state.index;
   return i === 3
@@ -192,21 +285,85 @@ el("compare").onclick = () => {
   if (state.other != null) viewer?.reset();
   update();
 };
-el("other").onchange = (e) => {
-  const i = Number(e.target.value);
-  if (state.index === i) {
-    state.index = state.other;
-    state.auto = false;
-  }
-  state.other = i;
-  update();
-};
 // The panel folds down to its main action so the figure gets the room.
-el("grip").onclick = () => {
-  const open = el("panel").classList.toggle("folded");
-  el("grip").setAttribute("aria-expanded", String(!open));
-  el("grip").setAttribute("aria-label", open ? "Vis valg" : "Skjul valg");
+// Tap or drag the handle, drag the panel's own surface, or tap a folded panel
+// anywhere outside its buttons to bring it back.
+const panel = el("panel"),
+  grip = el("grip");
+const side = matchMedia("(min-width: 700px) and (min-aspect-ratio: 1/1)"),
+  calm = matchMedia("(prefers-reduced-motion: reduce)");
+function slide(offset) {
+  panel.style.transition = "none";
+  panel.style.transform = offset ? `translateY(${offset}px)` : "";
+  if (!offset || calm.matches) return (panel.style.transform = "");
+  panel.getBoundingClientRect();
+  panel.style.transition = "transform .36s cubic-bezier(.2, .85, .25, 1)";
+  panel.style.transform = "";
+}
+function fold(folded) {
+  const before = panel.getBoundingClientRect().top;
+  panel.style.transition = "none";
+  panel.style.transform = "";
+  panel.classList.toggle("folded", folded);
+  grip.setAttribute("aria-expanded", String(!folded));
+  grip.setAttribute("aria-label", folded ? "Vis valg" : "Skjul valg");
+  slide(before - panel.getBoundingClientRect().top);
+}
+const isFolded = () => panel.classList.contains("folded");
+// Keyboard and assistive technology click the handle without a pointer.
+grip.onclick = (e) => {
+  if (e.detail === 0) fold(!isFolded());
 };
+let drag = null;
+panel.addEventListener("pointerdown", (e) => {
+  if (side.matches || e.button !== 0 || !panel.contains(e.target)) return;
+  const own = e.target === grip;
+  if (
+    !own &&
+    e.target.closest("button, a, input, label, #editorBody, .tip")
+  )
+    return;
+  drag = { id: e.pointerId, y: e.clientY, offset: 0, own, moved: false, trail: [] };
+});
+addEventListener("pointermove", (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dy = e.clientY - drag.y;
+  if (!drag.moved) {
+    if (Math.abs(dy) < 6) return;
+    drag.moved = true;
+    panel.style.transition = "none";
+  }
+  // Follow the finger the way it can go; resist the way it cannot.
+  drag.offset = isFolded()
+    ? dy < 0
+      ? dy * 0.35
+      : dy * 0.12
+    : dy > 0
+      ? dy
+      : dy * 0.18;
+  panel.style.transform = `translateY(${drag.offset}px)`;
+  drag.trail.push([e.timeStamp, e.clientY]);
+  if (drag.trail.length > 6) drag.trail.shift();
+});
+function release(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { moved, offset, own, trail } = drag;
+  const dy = e.clientY - drag.y;
+  drag = null;
+  if (e.type === "pointercancel") return slide(offset);
+  if (!moved) {
+    if (own) fold(!isFolded());
+    else if (isFolded()) fold(false);
+    return;
+  }
+  const [t0, y0] = trail[0] ?? [e.timeStamp, e.clientY];
+  const speed = (e.clientY - y0) / Math.max(16, e.timeStamp - t0);
+  if (!isFolded() && (dy > 56 || speed > 0.5)) fold(true);
+  else if (isFolded() && (dy < -24 || speed < -0.4)) fold(false);
+  else slide(offset);
+}
+addEventListener("pointerup", release);
+addEventListener("pointercancel", release);
 el("autoSize").onclick = () => {
   state.auto = true;
   state.other = null;
@@ -236,7 +393,7 @@ function edit(show) {
   if (show) {
     snapshot = { ...state };
     state.other = null;
-    el("editor").scrollTop = 0;
+    el("editorBody").scrollTop = 0;
   } else state.bodyOnly = false;
   update();
   el(show ? "cancel" : "customize").focus({ preventScroll: true });
@@ -483,17 +640,21 @@ function sync() {
   for (const b of modes) press(b, b.dataset.mode === state.style);
   for (const b of genders) press(b, b.dataset.gender === state.gender);
   for (const render of [...fields, ...tones]) render();
-  el("size").value = state.index;
-  el("size").setAttribute(
-    "aria-label",
-    pair ? "Størrelse til venstre" : "Størrelse",
-  );
-  el("other").parentElement.hidden = !pair;
-  if (pair) el("other").value = state.other;
+  el("otherPick").hidden = !pair;
+  for (const [slot, i] of [state.index, state.other].entries())
+    if (i != null)
+      picks[slot].setAttribute(
+        "aria-label",
+        (pair ? (slot ? "Størrelse til høyre: " : "Størrelse til venstre: ") : "Størrelse: ") +
+          sizes[i].name,
+      );
   el("labels").hidden = state.bodyOnly;
-  for (const [i, s] of selected().entries())
-    el("labels").children[i].firstElementChild.textContent =
-      s.name + (state.mode !== state.style ? "" : " · " + s[state.mode] + " cm");
+  for (const [i, s] of selected().entries()) {
+    const [name, length] = picks[i].children;
+    name.textContent = s.name;
+    length.textContent =
+      state.mode !== state.style ? "" : " · " + s[state.mode] + " cm";
+  }
   press(el("compare"), pair);
   el("compare").lastElementChild.textContent = pair ? "Vis én" : "Sammenlign";
   analysis();
