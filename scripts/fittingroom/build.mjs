@@ -26,7 +26,7 @@ const paths = {
   full: "../full-3dc3e605865b.glb",
   parka: "../parka-f87dbf2cf36a.glb",
   man: "../ask-7420f818b496.glb",
-  woman: "eira.glb",
+  woman: "eira-2813b1f5484e.glb",
   motion: "../liten-2195f1bf7dbf.bin",
 };
 for (const file of Object.values(paths)) {
