@@ -194,13 +194,21 @@ export async function sendSgtmEdgeObservation(
 ): Promise<boolean> {
   const supabaseUrl =
     process.env.SGTM_EDGE_OBSERVATION_SUPABASE_URL?.trim() ||
+    process.env.META_WEBHOOK_SUPABASE_URL?.trim() ||
+    process.env.WHATSAPP_SUPABASE_URL?.trim() ||
     process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
     process.env.SUPABASE_URL?.trim()
-  const serviceRoleKey =
+  const apiKey =
+    process.env.SGTM_EDGE_OBSERVATION_SUPABASE_KEY?.trim() ||
     process.env.SGTM_EDGE_OBSERVATION_SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    process.env.META_WEBHOOK_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    process.env.WHATSAPP_SUPABASE_PUBLISHABLE_KEY?.trim() ||
     process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+  const ingestToken =
+    process.env.SGTM_EDGE_OBSERVATION_INGEST_TOKEN?.trim() ||
+    process.env.META_WEBHOOK_INGEST_TOKEN?.trim()
 
-  if (!supabaseUrl || !serviceRoleKey) return false
+  if (!supabaseUrl || !apiKey) return false
 
   let endpoint: URL
   try {
@@ -209,17 +217,24 @@ export async function sendSgtmEdgeObservation(
     return false
   }
 
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    apikey: apiKey
+  }
+  if (!apiKey.startsWith('sb_publishable_')) {
+    headers.Authorization = `Bearer ${apiKey}`
+  }
+  if (ingestToken) {
+    headers['x-utekos-edge-observation-token'] = ingestToken
+  }
+
   try {
     const response = await fetchImpl(endpoint, {
       method: 'POST',
       cache: 'no-store',
       redirect: 'error',
       signal: AbortSignal.timeout(3000),
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: serviceRoleKey,
-        Authorization: `Bearer ${serviceRoleKey}`
-      },
+      headers,
       body: JSON.stringify({ p_observations: [observation] })
     })
     return response.ok

@@ -752,15 +752,23 @@ test('Stape gateway captures native Vercel geo, Stape trace-id and errors withou
 })
 
 test('sendSgtmEdgeObservation posts to Supabase RPC when configured and fails closed otherwise', async () => {
-  const savedUrl = process.env.SGTM_EDGE_OBSERVATION_SUPABASE_URL
-  const savedKey = process.env.SGTM_EDGE_OBSERVATION_SUPABASE_SERVICE_ROLE_KEY
-  const savedPublicUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const savedServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const envKeys = [
+    'SGTM_EDGE_OBSERVATION_SUPABASE_URL',
+    'SGTM_EDGE_OBSERVATION_SUPABASE_KEY',
+    'SGTM_EDGE_OBSERVATION_SUPABASE_SERVICE_ROLE_KEY',
+    'SGTM_EDGE_OBSERVATION_INGEST_TOKEN',
+    'META_WEBHOOK_SUPABASE_URL',
+    'META_WEBHOOK_SUPABASE_PUBLISHABLE_KEY',
+    'META_WEBHOOK_INGEST_TOKEN',
+    'WHATSAPP_SUPABASE_URL',
+    'WHATSAPP_SUPABASE_PUBLISHABLE_KEY',
+    'NEXT_PUBLIC_SUPABASE_URL',
+    'SUPABASE_URL',
+    'SUPABASE_SERVICE_ROLE_KEY'
+  ] as const
+  const saved = Object.fromEntries(envKeys.map(key => [key, process.env[key]]))
   try {
-    delete process.env.SGTM_EDGE_OBSERVATION_SUPABASE_URL
-    delete process.env.SGTM_EDGE_OBSERVATION_SUPABASE_SERVICE_ROLE_KEY
-    delete process.env.NEXT_PUBLIC_SUPABASE_URL
-    delete process.env.SUPABASE_SERVICE_ROLE_KEY
+    for (const key of envKeys) delete process.env[key]
 
     const sample: SgtmEdgeObservation = {
       observed_at: '2026-12-18T12:00:00.000Z',
@@ -779,30 +787,28 @@ test('sendSgtmEdgeObservation posts to Supabase RPC when configured and fails cl
       throw new Error('should not fetch without config')
     }), false)
 
-    process.env.SGTM_EDGE_OBSERVATION_SUPABASE_URL = 'https://example.supabase.co'
-    process.env.SGTM_EDGE_OBSERVATION_SUPABASE_SERVICE_ROLE_KEY = 'fixture-service-key'
+    process.env.META_WEBHOOK_SUPABASE_URL = 'https://example.supabase.co'
+    process.env.META_WEBHOOK_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_fixture'
+    process.env.META_WEBHOOK_INGEST_TOKEN = 't'.repeat(43)
     let capturedUrl: string | undefined
     let capturedBody: string | undefined
     const ok = await sendSgtmEdgeObservation(sample, async (url, init) => {
       capturedUrl = String(url)
       capturedBody = String(init?.body ?? '')
       const headers = new Headers(init?.headers)
-      assert.equal(headers.get('apikey'), 'fixture-service-key')
-      assert.equal(headers.get('authorization'), 'Bearer fixture-service-key')
+      assert.equal(headers.get('apikey'), 'sb_publishable_fixture')
+      assert.equal(headers.get('authorization'), null)
+      assert.equal(headers.get('x-utekos-edge-observation-token'), 't'.repeat(43))
       return new Response('1', { status: 200 })
     })
     assert.equal(ok, true)
     assert.equal(capturedUrl, 'https://example.supabase.co/rest/v1/rpc/ingest_sgtm_edge_observations')
     assert.deepEqual(JSON.parse(capturedBody ?? '{}'), { p_observations: [sample] })
   } finally {
-    if (savedUrl === undefined) delete process.env.SGTM_EDGE_OBSERVATION_SUPABASE_URL
-    else process.env.SGTM_EDGE_OBSERVATION_SUPABASE_URL = savedUrl
-    if (savedKey === undefined) delete process.env.SGTM_EDGE_OBSERVATION_SUPABASE_SERVICE_ROLE_KEY
-    else process.env.SGTM_EDGE_OBSERVATION_SUPABASE_SERVICE_ROLE_KEY = savedKey
-    if (savedPublicUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL
-    else process.env.NEXT_PUBLIC_SUPABASE_URL = savedPublicUrl
-    if (savedServiceKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY
-    else process.env.SUPABASE_SERVICE_ROLE_KEY = savedServiceKey
+    for (const key of envKeys) {
+      if (saved[key] === undefined) delete process.env[key]
+      else process.env[key] = saved[key]
+    }
   }
 })
 

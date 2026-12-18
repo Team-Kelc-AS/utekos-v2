@@ -109,7 +109,7 @@ group by 1, 2, 3, 4, 5, 6, 7, 8;
 revoke all on governance.sgtm_edge_summary_7d from public, anon, authenticated;
 grant select on governance.sgtm_edge_summary_7d to service_role;
 
--- Insert-only service_role RPC so PostgREST can ingest without exposing governance schema directly.
+-- Insert-only RPC supporting either service_role JWT or publishable API key + high-entropy ingest token.
 create or replace function public.ingest_sgtm_edge_observations(p_observations jsonb)
 returns integer
 language plpgsql
@@ -117,8 +117,20 @@ security definer
 set search_path = ''
 as $$
 declare
+  token text;
+  jwt_role text;
   inserted integer;
 begin
+  jwt_role := coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), '');
+  token := coalesce(nullif(current_setting('request.headers', true), '')::jsonb ->> 'x-utekos-edge-observation-token', '');
+
+  if jwt_role <> 'service_role' and (
+    length(token) <> 43
+    or encode(extensions.digest(token, 'sha256'), 'hex') <> 'a77154ab27bf1fdefbc3fefbac92de000b8fa8a08b814c9ff97c5a1440443065'
+  ) then
+    raise exception using errcode = '42501', message = 'not_authorized';
+  end if;
+
   if jsonb_typeof(p_observations) is distinct from 'array'
     or jsonb_array_length(p_observations) not between 1 and 500
     or octet_length(p_observations::text) > 1024 * 1024 then
@@ -193,8 +205,8 @@ begin
 end;
 $$;
 
-revoke all on function public.ingest_sgtm_edge_observations(jsonb) from public, anon, authenticated;
-grant execute on function public.ingest_sgtm_edge_observations(jsonb) to service_role, postgres;
+revoke all on function public.ingest_sgtm_edge_observations(jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.ingest_sgtm_edge_observations(jsonb) to anon, service_role, postgres;
 
 create or replace function governance.purge_sgtm_edge_observations(p_retention_days integer default 90)
 returns integer
