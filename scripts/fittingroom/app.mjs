@@ -407,8 +407,15 @@ el("save").onclick = () => {
   state.other = snapshot.other;
   edit(false);
 };
+// Escape cancels the editor, unless it is closing an info bubble: that
+// Escape belongs to the bubble, and must not throw away the measurements.
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !el("editor").hidden && !dialog.open)
+  if (
+    e.key === "Escape" &&
+    !el("editor").hidden &&
+    !dialog.open &&
+    !document.querySelector(".tip:popover-open")
+  )
     el("cancel").click();
 });
 el("restore").onclick = () => {
