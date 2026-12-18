@@ -11,6 +11,8 @@
     <!-- Indexed as part of /fittingroom, not as a page of its own. -->
     <meta name="robots" content="noindex, indexifembedded" />
     <meta name="referrer" content="no-referrer" />
+    <!-- Chrome 146+: 1rem follows the text size set in Android. -->
+    <meta name="text-scale" content="scale" />
     <style>
       /*STYLES*/
     </style>
@@ -28,7 +30,20 @@
           <div id="zones" hidden>
             <button></button><button></button><button></button>
           </div>
-          <div id="labels" hidden><b></b><b></b></div>
+          <div id="labels">
+            <label class="pick"
+              ><span></span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m7 10 5 5 5-5" /></svg
+              ><select id="size" aria-label="Størrelse"></select
+            ></label>
+            <label class="pick" hidden
+              ><span></span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m7 10 5 5 5-5" /></svg
+              ><select id="other" aria-label="Størrelse til høyre"></select
+            ></label>
+          </div>
           <div id="load" role="status">Henter TechDown …</div>
           <div id="fallback" hidden>
             3D kunne ikke vises. Du kan fortsatt sjekke målene og sammenligne
@@ -45,10 +60,7 @@
             ><svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="m15 5-7 7 7 7" /></svg
           ></a>
-          <div>
-            <h1>Prøverom</h1>
-            <span>Utekos TechDown™</span>
-          </div>
+          <h1 class="hide">Prøverom for Utekos TechDown™</h1>
           <button class="circle glass" id="more" aria-label="Visningsvalg">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-width="3.4" d="M5 12h.01M12 12h.01M19 12h.01" />
@@ -98,22 +110,23 @@
         </div>
       </div>
       <section id="panel">
+        <button
+          id="grip"
+          aria-label="Skjul valg"
+          aria-expanded="true"
+          aria-controls="panel"
+        ></button>
         <div id="summary">
-          <div id="lede">
-            <h2>Finn størrelsen din</h2>
-            <p>
-              Tilpass figuren til målene dine og se hvordan TechDown™ sitter i
-              hver størrelse og bruksmåte.
-            </p>
-          </div>
-          <div class="row">
+          <div class="row" id="figureRow">
             <button id="customize">
               <span class="portrait"
                 ><svg viewBox="0 0 24 24" aria-hidden="true">
                   <circle cx="12" cy="8" r="4" />
                   <path d="M4 21c0-8 16-8 16 0" /></svg></span
-              ><span>Min figur<small id="intro"></small></span
-              ><svg class="arrow"><path d="m9 5 7 7-7 7" /></svg>
+              ><span>Min figur <b id="intro"></b></span
+              ><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 5 7 7-7 7" />
+              </svg>
             </button>
             <button id="compare" aria-pressed="false">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -122,15 +135,13 @@
               ><span>Sammenlign</span>
             </button>
           </div>
-          <div id="choices" aria-label="Størrelse"></div>
-          <div class="row" id="compareRow" hidden>
-            <label for="other">Sammenlign med</label
-            ><select id="other"></select>
-          </div>
           <div class="row" id="action">
-            <button id="fit">
+            <button id="fit" title="Se passform">
               <span id="result" aria-live="polite"></span
-              ><small>Se passform <span>›</span></small></button
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v6M12 7.5v.01" /></svg
+            ></button
             ><a id="shop" target="_top"
               >Se produkt
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -152,17 +163,40 @@
           <div id="sliders"></div>
           <div id="moreMeasures">
             <label class="row"
-              ><span>Eget mål fra nakke til gulv</span
+              ><span
+                >Eget mål fra nakke til gulv
+                <button
+                  class="info"
+                  type="button"
+                  popovertarget="napeHelp"
+                  aria-label="Om målet"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 11v6M12 7.5v.01" /></svg></button></span
               ><input type="checkbox" id="manualNeck"
             /></label>
-            <div id="nape" hidden></div>
-            <p>
+            <p id="napeHelp" class="tip" popover>
               Mål stående fra nakkekulen rett ned til gulvet. Uten mål bruker vi
               høyden din minus 26,6 cm.
             </p>
+            <div id="nape" hidden></div>
             <div id="tones" aria-label="Hudtone"></div>
-            <button id="restore">Tilbakestill eksempel</button>
-            <p>
+            <div class="row">
+              <button id="restore">Tilbakestill eksempel</button>
+              <button
+                class="info"
+                type="button"
+                popovertarget="privacy"
+                aria-label="Om målene dine"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 11v6M12 7.5v.01" />
+                </svg>
+              </button>
+            </div>
+            <p id="privacy" class="tip" popover>
               Figuren viser et anslag. Kroppsmålene behandles lokalt og
               forsvinner når du laster siden på nytt.
             </p>

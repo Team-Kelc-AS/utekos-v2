@@ -65,7 +65,7 @@ try {
       await get("#manualNeck").check();
       await get("#neckFloor").fill("155");
       await get("#save").click();
-      await get("#choices button").nth(2).click();
+      await get("#size").selectOption("2");
       await get("#compare").click();
       await ready();
       await get("#fit").click();

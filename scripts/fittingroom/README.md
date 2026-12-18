@@ -15,7 +15,7 @@ PORT=3000 node scripts/fittingroom/verify.mjs
 bash scripts/fittingroom/apple/build.sh "$arbeid"
 ```
 
-Testen forutsetter lokal Next.js på oppgitt port. Posisjonene er avledet av R13, med original bildestruktur fra butikkeksporten. Apple-versjonen krever Apples verktøykjede og en arm64 iPhone-simulator med iOS 26 eller nyere. Bygg i en ny arbeidsmappe ved endret scene. Ingen produksjonspublisering er del av byggingen.
+Testen forutsetter lokal Next.js på oppgitt port. Posisjonene er avledet av R13, med original bildestruktur fra butikkeksporten. I bilde 520 er overarmene løftet rundt 10 grader ut fra kroppen. Oppjustert beholder derfor 40 prosent av dette. `arms.patch` blander overarmene og armmerket mot bilde 1, slik at mansjettene hviler mot den oppbrettede kanten. Apple-versjonen krever Apples verktøykjede og en arm64 iPhone-simulator med iOS 26 eller nyere. Bygg i en ny arbeidsmappe ved endret scene. Ingen produksjonspublisering er del av byggingen.
 
 Sett `STANDALONE` til en filsti før webbygg for en lokal HTML med innebygd grafikk. Legg TechDown.usdz i samme mappe for Apple Quick Look. Alle de vanlige plaggvalgene bruker lette stillinger. Den større filen med bevegelse lastes ved eksplisitt valg av omstilling eller glidelås. HTML-filen inneholder også denne filen.
 

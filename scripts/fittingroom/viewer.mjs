@@ -261,7 +261,7 @@ export function createViewer(files, base, motionUrl) {
       try {
         pose = master.seek(motion.frame, angle, state.tone);
         if (view.frame === "whole") {
-          ui.resize(bounds, w / h / rigs.length, h);
+          ui.resize(bounds, w / h / rigs.length, h, labels.hidden ? 0 : labels.firstElementChild.offsetHeight);
         }
       } catch (error) {
         problem(error);
@@ -285,6 +285,7 @@ export function createViewer(files, base, motionUrl) {
     camera.lookAt(0, focus, 0);
     camera.updateProjectionMatrix();
     illuminate();
+    if (!zoomed && Math.abs(view.tilt) < 0.01) placeRoom(h * (0.5 + focus / span), h / span, rigs.length);
     stage.classList.toggle("detail", zoomed || view.frame === "manual");
     shadow.visible = !zoomed && Math.abs(view.tilt) < 8;
     shadow.quaternion.copy(camera.quaternion);
@@ -312,12 +313,15 @@ export function createViewer(files, base, motionUrl) {
         // Once the closed hem rests on the floor, the soles are covered.
         if (hem <= 0) avatar.group.getObjectByName("Boots").visible = false;
       }
-      if (pair)
-        labels.children[i].textContent =
+      if (rig.size) {
+        const text =
           rig.size.name +
           (moving || state.mode !== state.style
             ? ""
             : " · " + rig.size[state.mode] + " cm");
+        const span = labels.children[i].firstElementChild;
+        if (span.textContent !== text) span.textContent = text;
+      }
       shadow.position.y = 0;
       const x = Math.round(i * width),
         slice = Math.round((i + 1) * width) - x;
@@ -380,6 +384,39 @@ export function createViewer(files, base, motionUrl) {
   function schedule() {
     if (!pending && !stopped) pending = requestAnimationFrame(draw);
   }
+  // Stand the figure on the floor of the room photo rather than at the foot
+  // of the back wall. fjord.jpg is 1024 × 1536: the back wall meets the floor
+  // 72.4 % down, and the window wall meets it along a line from (19.2 %,
+  // 72.4 %) to (0, 82.4 %). The back wall is drawn 0.42 m above the feet, as
+  // seen from about two metres into the room. The photo then slides as far
+  // right as it can while every figure stays clear of the window wall.
+  const backdrop = document.querySelector("main");
+  let roomKey = "";
+  function placeRoom(floor, metre, count) {
+    const box = backdrop.getBoundingClientRect(),
+      area = stage.getBoundingClientRect();
+    const W = box.width,
+      H = box.height,
+      line = 0.724,
+      feet = area.top - box.top + floor,
+      wall = feet - 0.42 * metre;
+    const height = Math.max(H, W * 1.5, wall / line, (H - wall) / (1 - line));
+    const width = height / 1.5,
+      top = wall - line * height;
+    const window = 0.192 - 1.92 * ((feet - top) / height - line);
+    const figure =
+      area.left - box.left + area.width / (2 * count) - 0.4 * metre;
+    const left = Math.min(
+      0,
+      Math.max(W - width, figure - Math.max(0, window) * width),
+    );
+    const key = [height, left, top].map(Math.round).join();
+    if (key === roomKey) return;
+    roomKey = key;
+    backdrop.style.backgroundSize = "auto " + Math.round(height) + "px";
+    backdrop.style.backgroundPosition =
+      Math.round(left) + "px " + Math.round(top) + "px";
+  }
   function resize() {
     const w = stage.clientWidth,
       h = stage.clientHeight;
@@ -393,7 +430,7 @@ export function createViewer(files, base, motionUrl) {
     ) {
       renderer.setSize(w, total, false);
     }
-    if (rigs.length) ui.resize(bounds, w / h / rigs.length, h);
+    if (rigs.length) ui.resize(bounds, w / h / rigs.length, h, labels.hidden ? 0 : labels.firstElementChild.offsetHeight);
     schedule();
   }
   const observer = new ResizeObserver(resize);
@@ -473,8 +510,7 @@ export function createViewer(files, base, motionUrl) {
         }
       for (const r of next) if (!r.group.parent) scene.add(r.group);
       rigs = next;
-      labels.hidden = rigs.length === 1;
-      stage.classList.toggle("pair", !labels.hidden);
+      stage.classList.toggle("pair", rigs.length === 2);
       bounds = rigs.map((r, i) => {
         // Reserve the same headroom and floor in both views. A short person
         // must not become as tall as a tall person just because the coat hides.
@@ -510,12 +546,12 @@ export function createViewer(files, base, motionUrl) {
         points.needsUpdate = true;
         const y = r.garment.position.y;
         const label = labels.children[i];
-        label.style.left = i === 0 ? "25%" : "75%";
-        label.textContent =
+        label.style.left =
+          rigs.length === 1 ? "50%" : i === 0 ? "25%" : "75%";
+        label.firstElementChild.textContent =
           settings.style !== settings.mode
             ? r.size.name
             : r.size.name + " · " + r.size[state.mode] + " cm";
-        label.removeAttribute("aria-label");
         return {
           ...fit,
           top,

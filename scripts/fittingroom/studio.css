@@ -1,11 +1,6 @@
 :root {
   color: #16201e;
   background: #efe9e0;
-  font:
-    16px/1.24 -apple-system,
-    BlinkMacSystemFont,
-    system-ui,
-    sans-serif;
   letter-spacing: -0.025em;
   --ink: #102925;
   --warm: #ae440c;
@@ -27,6 +22,17 @@ p {
 }
 body {
   overscroll-behavior: none;
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  line-height: 1.24;
+}
+/* Text size follows the reader: Chrome scales 1rem with the Android setting
+   through <meta name="text-scale">, and on iPhone the body text style follows
+   Dynamic Type. Sizes are capped at twice the design size so the 3D room
+   keeps its place on the screen. */
+@supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+  :root {
+    font: -apple-system-body;
+  }
 }
 button,
 a,
@@ -51,7 +57,7 @@ select {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: min(0.875rem, 28px);
   font-weight: 570;
   transition:
     transform 0.18s,
@@ -129,13 +135,13 @@ header {
   text-align: center;
 }
 h1 {
-  font-size: 18px;
+  font-size: min(1.125rem, 36px);
   letter-spacing: -0.045em;
   font-weight: 690;
 }
 header span {
   font-weight: 490;
-  font-size: 12px;
+  font-size: min(0.75rem, 24px);
   display: block;
   margin-top: 1px;
 }
@@ -186,7 +192,7 @@ header span {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 14px;
+  font-size: min(0.875rem, 28px);
 }
 #load,
 #fallback {
@@ -209,7 +215,7 @@ header span {
   padding: 0 8px;
   border-radius: 24px;
   min-height: 40px;
-  font-size: 13px;
+  font-size: min(0.8125rem, 26px);
 }
 #modes button[aria-pressed="true"],
 #view button[aria-pressed="true"] {
@@ -243,12 +249,12 @@ header span {
   border-radius: 50%;
   width: 44px;
 }
-#labels b {
+#labels .pick {
   position: absolute;
   bottom: 0;
   transform: translateX(-50%);
   white-space: nowrap;
-  font-size: 12px;
+  font-size: min(0.75rem, 24px);
   background: #fffc;
   padding: 6px 10px;
   border-radius: 20px;
@@ -274,7 +280,7 @@ header span {
   background: #fffe;
   border-radius: 18px;
   padding: 7px 10px;
-  font-size: 13px;
+  font-size: min(0.8125rem, 26px);
   font-weight: 600;
 }
 #scale.muted {
@@ -302,12 +308,12 @@ header span {
 #customize {
   gap: 10px;
   text-align: left;
-  font-size: 17px;
+  font-size: min(1.0625rem, 34px);
   font-weight: 650;
 }
 small {
   display: block;
-  font-size: 13px;
+  font-size: min(0.8125rem, 26px);
   font-weight: 450;
   color: #626967;
   margin-top: 3px;
@@ -326,7 +332,7 @@ small {
   place-items: center;
 }
 #compare {
-  font-size: 13px;
+  font-size: min(0.8125rem, 26px);
   gap: 5px;
   border-radius: 22px;
   padding: 0 9px;
@@ -348,7 +354,7 @@ small {
   flex: 1;
   border-radius: 13px;
   display: block;
-  font-size: 14px;
+  font-size: min(0.875rem, 28px);
 }
 #choices button[aria-pressed="true"] {
   background: #fff;
@@ -360,11 +366,11 @@ small {
   background: #d8dfdb;
 }
 #choices small {
-  font-size: 11px;
+  font-size: min(0.6875rem, 22px);
   margin-top: 1px;
 }
 #compareRow {
-  font-size: 14px;
+  font-size: min(0.875rem, 28px);
 }
 select {
   padding-inline: 10px;
@@ -373,7 +379,7 @@ select {
   display: block;
   text-align: left;
   font-weight: 650;
-  font-size: 15px;
+  font-size: min(0.9375rem, 30px);
   line-height: 1.22;
 }
 #fit small,
@@ -395,7 +401,7 @@ select {
   color: white;
   padding: 0 19px;
   min-height: 49px;
-  font-size: 15px;
+  font-size: min(0.9375rem, 30px);
   flex: none;
 }
 #shop svg {
@@ -414,12 +420,12 @@ select {
   padding-bottom: 7px;
 }
 #save {
-  font-size: 14px;
+  font-size: min(0.875rem, 28px);
   padding: 0 15px;
   min-height: 40px;
 }
 h2 {
-  font-size: 19px;
+  font-size: min(1.1875rem, 38px);
   letter-spacing: -0.04em;
 }
 #view button {
@@ -433,7 +439,7 @@ h2 {
   grid-template-columns: 78px 1fr 63px;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: min(0.875rem, 28px);
 }
 .measurement output {
   text-align: right;
@@ -453,11 +459,11 @@ input[type="checkbox"] {
   accent-color: #184339;
 }
 #moreMeasures label {
-  font-size: 14px;
+  font-size: min(0.875rem, 28px);
   min-height: 44px;
 }
 p {
-  font-size: 14px;
+  font-size: min(0.875rem, 28px);
   line-height: 1.45;
   color: #515957;
   margin: 10px 0;
@@ -508,7 +514,7 @@ dialog[open] {
   justify-content: flex-start;
   min-height: 52px;
   border-bottom: 1px solid #eee;
-  font-size: 16px;
+  font-size: min(1rem, 32px);
 }
 #zipRow {
   padding-top: 14px;
@@ -525,7 +531,7 @@ dialog[open] {
 table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 14px;
+  font-size: min(0.875rem, 28px);
   line-height: 1.21;
 }
 th,
@@ -543,7 +549,7 @@ td.tight {
   font-weight: 630;
 }
 #own {
-  font-size: 14px;
+  font-size: min(0.875rem, 28px);
 }
 #width {
   width: 77px;
@@ -558,7 +564,7 @@ td.tight {
   object-fit: contain;
 }
 #photoLabel {
-  font-size: 13px;
+  font-size: min(0.8125rem, 26px);
   text-align: center;
 }
 @media (max-height: 730px) {
@@ -584,24 +590,24 @@ td.tight {
   }
   #customize {
     gap: 5px;
-    font-size: 15px;
+    font-size: min(0.9375rem, 30px);
   }
   #customize .portrait {
     display: none;
   }
   #shop {
     padding: 0 12px;
-    font-size: 14px;
+    font-size: min(0.875rem, 28px);
   }
   #fit {
-    font-size: 14px;
+    font-size: min(0.875rem, 28px);
   }
   #modes button {
-    font-size: 12px;
+    font-size: min(0.75rem, 24px);
     padding: 0 5px;
   }
   #compare {
-    font-size: 12px;
+    font-size: min(0.75rem, 24px);
   }
 }
 @media (min-width: 700px) and (min-aspect-ratio: 1/1) {
@@ -716,7 +722,7 @@ td.tight {
   font-variant-numeric: tabular-nums;
   text-align: left;
   padding: 5px 9px;
-  font-size: 13px;
+  font-size: min(0.8125rem, 26px);
   line-height: 1.2;
   min-height: 44px;
 }
@@ -741,7 +747,7 @@ td.tight {
   border-radius: 50%;
 }
 #zones small {
-  font-size: 11px;
+  font-size: min(0.6875rem, 22px);
   margin-top: 1px;
 }
 #zones .tight small {
@@ -758,7 +764,7 @@ td.tight {
 }
 @media (max-height: 670px) {
   #zones button {
-    font-size: 12px;
+    font-size: min(0.75rem, 24px);
     min-height: 39px;
   }
   #stage:has(#zones:not([hidden])) ~ #tools {
@@ -779,10 +785,10 @@ td.tight {
   #zones button {
     width: 99px;
     right: 6px;
-    font-size: 12px;
+    font-size: min(0.75rem, 24px);
   }
   #zones small {
-    font-size: 10.5px;
+    font-size: min(0.65625rem, 21px);
   }
 }
 @media (min-width: 680px) and (min-aspect-ratio: 1/1) {
@@ -818,7 +824,7 @@ td.tight {
   }
   #zones button {
     min-height: 35px;
-    font-size: 11px;
+    font-size: min(0.6875rem, 22px);
     padding-block: 2px;
   }
 }
@@ -1042,7 +1048,7 @@ dialog::backdrop {
   backdrop-filter: blur(6px) saturate(120%);
 }
 #zones button,
-#labels b,
+#labels .pick,
 #scale span {
   background: var(--glass-thin);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -1136,7 +1142,7 @@ dialog::backdrop {
   #panel,
   dialog,
   #zones button,
-  #labels b,
+  #labels .pick,
   #scale span {
     background: #f7f4ee;
     -webkit-backdrop-filter: none;
@@ -1180,14 +1186,14 @@ dialog::backdrop {
     padding: 6px 2px 4px;
   }
   #lede h2 {
-    font-size: 26px;
+    font-size: min(1.625rem, 52px);
     line-height: 1.1;
     letter-spacing: -0.045em;
     font-weight: 720;
   }
   #lede p {
     margin: 8px 0 0;
-    font-size: 15px;
+    font-size: min(0.9375rem, 30px);
   }
   #summary > #action {
     padding-top: 16px;
@@ -1199,4 +1205,231 @@ dialog::backdrop {
 }
 #modes button {
   min-height: 44px;
+}
+/* ── Room first ──────────────────────────────────────────────────────
+   The figure owns the screen. Sizes are chosen on the stage with the
+   system picker, one per figure, and the panel keeps only what leads to a
+   decision. Help text lives in pop-overs and the native size list. */
+.hide {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+header {
+  pointer-events: none;
+}
+header > * {
+  pointer-events: auto;
+}
+#room {
+  padding-top: calc(var(--safe) + 10px);
+  /* The photo sits on main, placed by the viewer so the floor meets the feet. */
+  background: none;
+}
+#labels {
+  position: absolute;
+  inset: auto 0 0;
+}
+#labels .pick {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 0 10px 0 16px;
+  border-radius: 22px;
+  font-size: min(0.9375rem, 30px);
+  font-weight: 640;
+  white-space: nowrap;
+  color: var(--ink);
+  cursor: pointer;
+}
+#labels .pick svg {
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+}
+#labels select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  opacity: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  /* iOS zooms into focused fields under 16px. */
+  font-size: 16px;
+}
+#labels .pick:has(select:focus-visible) {
+  outline: 3px solid #ce591b;
+  outline-offset: 2px;
+}
+#panel {
+  padding-top: 26px;
+}
+#grip {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 40px);
+  width: 80px;
+  min-height: 26px;
+  height: 26px;
+  z-index: 1;
+}
+#grip::before {
+  content: "";
+  width: 38px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(0 23 21 / 0.24);
+}
+#panel.folded #figureRow,
+#panel.folded #editor > :not(:first-child),
+#panel.folded .more {
+  display: none;
+}
+#summary {
+  gap: 10px;
+}
+#figureRow,
+#action {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+#customize {
+  gap: 10px;
+  font-size: min(1rem, 32px);
+  font-weight: 640;
+}
+#customize b {
+  font-weight: 500;
+  color: var(--muted);
+  margin-left: 3px;
+}
+#fit {
+  display: inline-flex;
+  gap: 6px;
+  padding: 0 12px 0 16px;
+  border-radius: 24px;
+  min-height: 48px;
+  background: rgb(0 23 21 / 0.06);
+  box-shadow: inset 0 0 0 0.5px rgb(0 23 21 / 0.08);
+  font-size: min(0.9375rem, 30px);
+  font-weight: 640;
+}
+#fit svg {
+  width: 19px;
+  height: 19px;
+  color: var(--muted);
+}
+#result.alert + svg {
+  color: #9a3b00;
+}
+#compare {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: min(0.875rem, 28px);
+}
+#editor {
+  max-height: min(30dvh, 290px);
+}
+/* Help text opens on demand next to the setting it explains. */
+.info {
+  min-height: 32px;
+  width: 32px;
+  border-radius: 50%;
+  vertical-align: middle;
+  color: var(--muted);
+}
+.info svg {
+  width: 19px;
+  height: 19px;
+}
+.tip {
+  margin: auto;
+  max-width: min(22rem, calc(100vw - 32px));
+  padding: 16px 18px;
+  border-radius: 20px;
+  border: 1px solid var(--glass-edge);
+  background: #fbf9f5;
+  box-shadow: var(--glass-shadow);
+  color: var(--ink);
+  font-size: min(0.9375rem, 30px);
+  line-height: 1.4;
+}
+.tip::backdrop {
+  background: rgb(0 23 21 / 0.18);
+}
+/* A quiet nudge says the list goes on. It rests, dips once every few
+   seconds, stops moving once the reader has scrolled and leaves at the end. */
+.more {
+  position: sticky;
+  bottom: 0;
+  height: 0;
+  z-index: 2;
+}
+.more button {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--glass-thin);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+  animation: nudge 4s ease-in-out 1.5s infinite;
+}
+.more.seen button {
+  animation: none;
+}
+.more svg {
+  width: 20px;
+  height: 20px;
+}
+@keyframes nudge {
+  0%,
+  70%,
+  100% {
+    transform: translateX(-50%);
+  }
+  80% {
+    transform: translate(-50%, 6px);
+  }
+  90% {
+    transform: translate(-50%, 1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .more button {
+    animation: none;
+  }
+}
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) {
+  #grip {
+    display: none;
+  }
+  #panel {
+    padding-top: 22px;
+  }
+}
+/* Four modes share one row. Let them grow to 1.5× before the row overflows. */
+#modes button {
+  min-width: 0;
+  padding: 0 4px;
+  font-size: min(0.8125rem, 19.5px);
+}
+/* The editor title stays readable over the sliders that scroll under it. */
+#editor > .row:first-child {
+  background: linear-gradient(#f7f3ed 80%, rgb(247 243 237 / 0));
+  padding-bottom: 10px;
 }

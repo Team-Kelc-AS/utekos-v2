@@ -128,18 +128,54 @@ function button(parent, label, fn) {
   el(parent).append(b);
   return b;
 }
-const sizesUI = sizes.map(({ name, guide }, i) => {
-  const b = button("choices", name, () => {
-    if (state.other === i) state.other = state.index;
-    state.auto = false;
-    state.index = i;
-    update();
+// Long lists get a chevron that dips now and then while more lies below.
+function moreHint(scroller) {
+  const holder = document.createElement("div");
+  holder.className = "more";
+  holder.innerHTML =
+    '<button type="button" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>';
+  scroller.append(holder);
+  const check = () => {
+    const below =
+      scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+    holder.hidden = below < 12;
+  };
+  holder.firstChild.onclick = () =>
+    scroller.scrollBy({ top: scroller.clientHeight * 0.6, behavior: "smooth" });
+  scroller.addEventListener(
+    "scroll",
+    () => {
+      if (scroller.scrollTop > 8) holder.classList.add("seen");
+      check();
+    },
+    { passive: true },
+  );
+  new ResizeObserver(check).observe(scroller);
+  new MutationObserver(() => requestAnimationFrame(check)).observe(scroller, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["hidden"],
   });
-  const small = document.createElement("small");
-  small.textContent = guide + " cm";
-  b.append(small);
-  return b;
-});
+  return check;
+}
+for (const id of ["editor", "panel", "details"]) moreHint(el(id));
+// One native picker per figure on the stage. The height guide is shown in
+// the system list only, where it helps the choice without crowding the room.
+for (const id of ["size", "other"])
+  el(id).append(
+    ...sizes.map(
+      ({ name, guide }, i) => new Option(name + " · " + guide + " cm", i),
+    ),
+  );
+el("size").onchange = (e) => {
+  const i = Number(e.target.value);
+  // Picking the size already shown on the right swaps the two figures.
+  if (state.other === i) state.other = state.index;
+  state.auto = false;
+  state.index = i;
+  update();
+};
 function compareWith() {
   const i = state.index;
   return i === 3
@@ -157,8 +193,19 @@ el("compare").onclick = () => {
   update();
 };
 el("other").onchange = (e) => {
-  state.other = Number(e.target.value);
+  const i = Number(e.target.value);
+  if (state.index === i) {
+    state.index = state.other;
+    state.auto = false;
+  }
+  state.other = i;
   update();
+};
+// The panel folds down to its main action so the figure gets the room.
+el("grip").onclick = () => {
+  const open = el("panel").classList.toggle("folded");
+  el("grip").setAttribute("aria-expanded", String(!open));
+  el("grip").setAttribute("aria-label", open ? "Vis valg" : "Skjul valg");
 };
 el("autoSize").onclick = () => {
   state.auto = true;
@@ -420,8 +467,10 @@ function sync() {
   if (state.other === state.index) state.other = compareWith();
   const pair = state.other != null;
   const size = sizes[state.index];
-  el("intro").textContent =
-    cm(state.height) + " · " + (state.example ? "Eksempel" : "Egne mål");
+  el("intro").textContent = cm(state.height);
+  el("customize").title = state.example
+    ? "Eksempelmål. Trykk for å legge inn dine egne."
+    : "Dine mål. Trykk for å endre.";
   el("shop").href = el("back").href =
     "https://utekos.no/produkter/utekos-techdown?farge=havdyp&storrelse=" +
     size.code;
@@ -434,21 +483,19 @@ function sync() {
   for (const b of modes) press(b, b.dataset.mode === state.style);
   for (const b of genders) press(b, b.dataset.gender === state.gender);
   for (const render of [...fields, ...tones]) render();
-  sizesUI.forEach((b, i) => {
-    press(b, i === state.index);
-    b.classList.toggle("paired", state.other === i);
-  });
+  el("size").value = state.index;
+  el("size").setAttribute(
+    "aria-label",
+    pair ? "Størrelse til venstre" : "Størrelse",
+  );
+  el("other").parentElement.hidden = !pair;
+  if (pair) el("other").value = state.other;
+  el("labels").hidden = state.bodyOnly;
+  for (const [i, s] of selected().entries())
+    el("labels").children[i].firstElementChild.textContent =
+      s.name + (state.mode !== state.style ? "" : " · " + s[state.mode] + " cm");
   press(el("compare"), pair);
   el("compare").lastElementChild.textContent = pair ? "Vis én" : "Sammenlign";
-  el("compareRow").hidden = !pair;
-  if (pair)
-    el("other").replaceChildren(
-      ...sizes.flatMap((s, i) =>
-        i === state.index
-          ? []
-          : [new Option(s.name, i, false, i === state.other)],
-      ),
-    );
   analysis();
 }
 function fallback(error) {
@@ -460,7 +507,6 @@ function fallback(error) {
     "load",
     "tools",
     "model",
-    "labels",
     "scale",
     "zones",
     "zipRow",

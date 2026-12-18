@@ -1,0 +1,45 @@
+--- frame.mjs
++++ frame.mjs
+@@ -87,6 +87,7 @@
+ 
+ // Tidslinjen i TIME. Før første og etter siste nøkkel klampes verdien, slik three.js gjør. Mellom to nøkler
+ // brukes samme interpolasjon som three.js: lineær for posisjon, skala og formvekter, slerp for rotasjon.
++function sample(TIME) {
+ const animated = new Map();
+ for (const animation of doc.animations ?? []) for (const channel of animation.channels) {
+   const sampler = animation.samplers[channel.sampler];
+@@ -113,6 +114,34 @@
+   animated.set(channel.target.node, state);
+ }
+ 
++return animated;
++}
++const animated = sample(TIME);
++// Pose override (scripts/fittingroom/poses.sh): blend the upper arms towards
++// another frame so a pose keeps its torso and hood but lets the arms hang closer.
++if (process.env.ARMS) {
++  const re = new RegExp(process.env.ARMS_MATCH ?? 'upperarm|badge|logo decal', 'i');
++  const mix = Number(process.env.ARMS_MIX ?? 1);
++  const other = sample(Number(process.env.ARMS) / 24);
++  const swapped = [];
++  for (const [ni, st] of other) {
++    const name = doc.nodes[ni].name ?? '';
++    if (!re.test(name) || !st.rotation) continue;
++    const cur = animated.get(ni) ?? {};
++    cur.rotation = new Quaternion().fromArray(cur.rotation ?? doc.nodes[ni].rotation ?? [0, 0, 0, 1])
++      .slerp(new Quaternion().fromArray(st.rotation), mix).toArray();
++    // The sleeve badge is a separate rigid node; move it with the sleeve.
++    if (/badge|logo decal/i.test(name)) {
++      for (const k of ['translation', 'scale']) if (st[k]) {
++        const base = cur[k] ?? doc.nodes[ni][k] ?? (k === 'scale' ? [1, 1, 1] : [0, 0, 0]);
++        cur[k] = base.map((v, j) => v + (st[k][j] - v) * mix);
++      }
++    }
++    animated.set(ni, cur);
++    swapped.push(name);
++  }
++  console.error('ARMS from frame', process.env.ARMS, swapped.join(','));
++}
+ const local = doc.nodes.map((node, i) => {
+   if (node.matrix) { assert(!animated.has(i)); return new Matrix4().fromArray(node.matrix); }
+   const a = animated.get(i) ?? {};
