@@ -1,0 +1,435 @@
+diff --git a/src/ParamBuilder.js b/src/ParamBuilder.js
+index 609f7103271e0ed11c1fe6bf554673f581e6b5ff..df09f7334035127787bd2a6d7f22a71838a1505b 100644
+--- a/src/ParamBuilder.js
++++ b/src/ParamBuilder.js
+@@ -13,6 +13,7 @@ const RequestContextAdaptor = require('./utils/RequestContextAdaptor');
+ const net = require('net');
+ const { getNormalizedAndHashedPII } = require('./piiUtil/PIIUtil');
+ const { getAppendixInfo } = require('./utils/AppendixProvider');
++const { isWellFormedPixelCookie } = require('./utils/PixelCookieUtil');
+ 
+ class ParamBuilder {
+   constructor(input_params) {
+@@ -50,34 +51,20 @@ class ParamBuilder {
+   }
+ 
+   _preprocessCookie(cookies, cookie_name) {
+-    if (!cookies || !cookies.hasOwnProperty(cookie_name) || !cookies[cookie_name]) {
++    if (!cookies || !Object.prototype.hasOwnProperty.call(cookies, cookie_name) || typeof cookies[cookie_name] !== 'string' || !cookies[cookie_name]) {
+       return null;
+     }
+ 
+     const cookie_value = cookies[cookie_name];
+-    const segments = cookie_value.split('.');
+-    if (!this._isValidSegmentCount(segments.length)) {
++    if (!isWellFormedPixelCookie(cookie_value)) {
+       return null;
+     }
+-    if (segments.length === Constants.MAX_PAYLOAD_WITH_LANGUAGE_TOKEN_SPLIT_LENGTH) {
+-      if (!this._validateAppendix(segments[segments.length - 1])) {
+-        return null;
+-      }
+-    }
+-    if (!this._validateCoreStructure(segments)) {
+-      return null;
+-    }
+-    if (segments.length === Constants.MIN_PAYLOAD_SPLIT_LENGTH) {
++    if (cookie_value.split('.').length === Constants.MIN_PAYLOAD_SPLIT_LENGTH) {
+       return this._updateCookieWithLanguageToken(cookie_value, cookie_name);
+     }
+     return cookie_value;
+   }
+ 
+-  _isValidSegmentCount(length) {
+-    return length >= Constants.MIN_PAYLOAD_SPLIT_LENGTH &&
+-      length <= Constants.MAX_PAYLOAD_WITH_LANGUAGE_TOKEN_SPLIT_LENGTH;
+-  }
+-
+   _validateAppendix(appendix_value) {
+     const appendix_length = appendix_value.length;
+ 
+@@ -157,18 +144,22 @@ class ParamBuilder {
+     this.fbc = this._preprocessCookie(cookies, Constants.FBC_NAME_STRING);
+     this.fbp = this._preprocessCookie(cookies, Constants.FBP_NAME_STRING);
+ 
+-    const referer_query = this._getRefererQuery(referer);
+-    const new_fbc_payload = this.fbc_param_configs.reduce((acc, param_config) => {
++    const new_click_id = this.fbc_param_configs.reduce((acc, param_config) => {
+       if (!acc) {
+         acc = '';
+       }
+-      if (queries && queries[param_config.query]) {
+-        acc = this._buildParamConfigs(acc, param_config.query, param_config.prefix, queries[param_config.query]);
+-      } else if (referer_query && referer_query.get(param_config.query)) {
+-        acc = this._buildParamConfigs(acc, param_config.query, param_config.prefix, referer_query.get(param_config.query));
++      const query_val = queries ? queries[param_config.query] : undefined;
++      const referer_val = this._getRefererParam(referer, param_config.query);
++      if (typeof query_val === 'string' && query_val.trim().length > 0) {
++        acc = this._buildParamConfigs(acc, param_config.query, param_config.prefix, query_val);
++      } else if (typeof referer_val === 'string' && referer_val.trim().length > 0) {
++        acc = this._buildParamConfigs(acc, param_config.query, param_config.prefix, referer_val);
+       }
+       return acc;
+     }, '');
++    const new_fbc_payload = new_click_id.length > Constants.MAX_CLICK_ID_LENGTH
++      ? ''
++      : new_click_id.replace(/\./g, Constants.DOT_ESCAPE);
+ 
+     // set fbp if none exists
+     if (!this.fbp) {
+@@ -270,16 +261,11 @@ class ParamBuilder {
+     return getNormalizedAndHashedPII(piiValue, dataType);
+   }
+ 
+-  _getRefererQuery(referer_url) {
+-    if (!referer_url) {
+-      return null;
+-    }
+-    if (!referer_url.includes('://')) {
+-      referer_url = 'http://' + referer_url;
++  _getRefererParam(referer_url, name) {
++    if (typeof referer_url !== 'string' || referer_url === '') {
++      return undefined;
+     }
+-    const referer = new URL(referer_url);
+-    const query = new URLSearchParams(referer.search);
+-    return query;
++    return RequestContextAdaptor.firstUrlParam(referer_url, name)[name];
+   }
+   _computeETLDPlus1ForHost(host) {
+     if (this.etld_plus_1 === null || this.host !== host) {
+diff --git a/src/model/Constants.js b/src/model/Constants.js
+index 89728eadaa98e3dfd8c83a53d3d447388ea1ac2c..b71fac7e3255c645b2d197722b6a4081ae46461f 100644
+--- a/src/model/Constants.js
++++ b/src/model/Constants.js
+@@ -15,6 +15,8 @@ class Constants {
+     static IPV4_REGEX = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+     static IPV6_SEG_REGEX = /^[0-9a-fA-F]{1,4}$/;
+     static FBCLID_STRING = 'fbclid';
++    static MAX_CLICK_ID_LENGTH = 500;
++    static DOT_ESCAPE = '__DOT__';
+     static CLICK_ID_STRING = 'clickid';
+     static FBC_NAME_STRING = '_fbc';
+     static FBP_NAME_STRING = '_fbp';
+diff --git a/src/utils/PixelCookieUtil.js b/src/utils/PixelCookieUtil.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..c0f751ce85c8a873eee2a07d7b3d0ecbc693898f
+--- /dev/null
++++ b/src/utils/PixelCookieUtil.js
+@@ -0,0 +1,50 @@
++/*
++ * Copyright (c) Meta Platforms, Inc. and affiliates.
++ * All rights reserved.
++ *
++ * This source code is licensed under the license found in the
++ * LICENSE file in the root directory of this source tree.
++ */
++
++'use strict';
++
++const Constants = require('../model/Constants');
++
++const APPENDIX_V2_PATTERN = /^[A-Za-z0-9_-]{8}$/;
++
++// Same rule as Client JS and Meta's `_fbc` parser, plus base64url character check
++// matching Utekos' extractFbclidFromFbc. `_fbi` keeps the stricter
++// ParamBuilder._validateAppendix(), which decides what is stripped from the IP.
++function isAcceptedCookieAppendix(appendix_value) {
++  return Constants.SUPPORTED_PARAM_BUILDER_LANGUAGES_TOKEN.includes(appendix_value) ||
++    (appendix_value.length === Constants.APPENDIX_LENGTH_V2 &&
++      APPENDIX_V2_PATTERN.test(appendix_value));
++}
++
++/**
++ * Whether a `_fbc` / `_fbp` value has the structure ParamBuilder accepts:
++ * fb.<subdomain index>.<creation time>.<payload>[.<appendix>], as in Client JS
++ * and Meta's cookie parser.
++ * @param {*} value
++ * @returns {boolean}
++ */
++function isWellFormedPixelCookie(value) {
++  if (typeof value !== 'string') {
++    return false;
++  }
++  const segments = value.split('.');
++  if (segments.length < Constants.MIN_PAYLOAD_SPLIT_LENGTH ||
++    segments.length > Constants.MAX_PAYLOAD_WITH_LANGUAGE_TOKEN_SPLIT_LENGTH) {
++    return false;
++  }
++  if (segments[0] !== 'fb' ||
++    !/^\d+$/.test(segments[1]) || // sub_domain_index
++    !/^\d+$/.test(segments[2]) || // timestamp
++    segments[3] === '') { // payload
++    return false;
++  }
++  return segments.length === Constants.MIN_PAYLOAD_SPLIT_LENGTH ||
++    isAcceptedCookieAppendix(segments[4]);
++}
++
++module.exports = { isWellFormedPixelCookie };
+diff --git a/src/utils/RequestContextAdaptor.js b/src/utils/RequestContextAdaptor.js
+index 787bb7c4ac8b2940a7d6bbdaff1007356630fe0b..dadb3656bf62d66127a59be5e4aaaa47044205c3 100644
+--- a/src/utils/RequestContextAdaptor.js
++++ b/src/utils/RequestContextAdaptor.js
+@@ -1,5 +1,6 @@
+ /*
+  * Copyright (c) Meta Platforms, Inc. and affiliates.
++ * All rights reserved.
+  *
+  * This source code is licensed under the license found in the
+  * LICENSE file in the root directory of this source tree.
+@@ -8,19 +9,48 @@
+ 'use strict';
+ 
+ const PlainDataObject = require('../model/PlainDataObject');
++const { isWellFormedPixelCookie } = require('./PixelCookieUtil');
+ 
+ /**
+  * Helper: Safe Splitter for parsing cookie strings.
+  *
+  * Splits each pair on the FIRST `=` only, so values containing literal `=`
+  * (e.g. base64 padding in `_fbc=fb.1.123.YWJjZA==`) are preserved intact.
+- * Decode failures are isolated per pair so one malformed `%XX` does not
+- * drop every cookie.
++ * A key or value that fails to decode is kept raw, as Client JS reads it, so
++ * it still claims its name and a later same-name cookie cannot take over.
+  *
+  * @param {string} str - The string to parse
+  * @param {string} delimiter - The delimiter to split on
+  * @returns {Object.<string, string>} - The parsed key-value pairs
+  */
++function decodeOrRaw(value) {
++  try {
++    return decodeURIComponent(value);
++  } catch (e) {
++    return value;
++  }
++}
++
++const FBP_NAME = '_fbp';
++
++// A hand-built or third-party request object can hold a header as an array
++// of its values. Use the first one, as the PHP SDK does for Swoole.
++function firstHeaderValue(value) {
++  if (!Array.isArray(value)) {
++    return value;
++  }
++  return typeof value[0] === 'string' ? value[0] : undefined;
++}
++
++// The Cookie header can arrive as an array too (HTTP/2 may split it): every
++// value counts, so join them as one header.
++function joinCookieHeader(value) {
++  if (!Array.isArray(value)) {
++    return value;
++  }
++  return value.filter((v) => typeof v === 'string').join('; ');
++}
++
+ function strToMap(str, delimiter) {
+   const acc = {};
+   for (const pair of str.split(delimiter)) {
+@@ -29,32 +59,112 @@ function strToMap(str, delimiter) {
+       // Skip malformed pairs (no `=`) and pairs with empty key.
+       continue;
+     }
+-    const rawKey = pair.substring(0, eq).trim();
+-    const rawVal = pair.substring(eq + 1).trim();
+-    try {
+-      acc[decodeURIComponent(rawKey)] = decodeURIComponent(rawVal);
+-    } catch (e) {
+-      // Per-pair isolation: skip only the malformed pair, keep the rest.
++    const key = decodeOrRaw(pair.substring(0, eq).trim());
++    const value = decodeOrRaw(pair.substring(eq + 1).trim());
++    // First occurrence wins, as in Client JS and browsers' own ordering of
++    // same-name cookies (most specific Path, then oldest, first). For `_fbp`,
++    // the first well-formed one wins: a malformed `_fbp` listed first would
++    // otherwise make ParamBuilder mint a new one, which then replaces the
++    // valid cookie on every request.
++    if (!Object.prototype.hasOwnProperty.call(acc, key) ||
++      (key === FBP_NAME && !isWellFormedPixelCookie(acc[key]) && isWellFormedPixelCookie(value))) {
++      acc[key] = value;
+     }
+   }
+   return acc;
+ }
+ 
+ /**
+- * Helper: Parse query parameters safely from a URL path.
+- * Uses a dummy base to handle relative URLs without needing the real Host header.
++ * Helper: Parse query parameters from a URL path the way Client JS reads
++ * them: the first occurrence of a key wins, keys are kept literally (no
++ * `a[0]` arrays) and `+` decodes to a space. A value that fails to decode
++ * still claims its key (as an empty string), so a later duplicate cannot
++ * take its place.
+  * @param {string} path - The URL path (e.g., "/page?id=123")
+  * @returns {Object.<string, string>}
+  */
+ function parseQueryString(path) {
+-  try {
+-    // We use a dummy base ('http://n') because the URL constructor requires one
+-    // for relative paths. We only care about searchParams, so the base is irrelevant.
+-    const urlObj = new URL(path, 'http://n');
+-    return Object.fromEntries(urlObj.searchParams);
+-  } catch (e) {
++  const params = new Map();
++  const start = path.indexOf('?');
++  if (start < 0) {
+     return {};
+   }
++  let query = path.substring(start + 1);
++  const hash = query.indexOf('#');
++  if (hash >= 0) {
++    query = query.substring(0, hash);
++  }
++  const decode = (s) => decodeURIComponent(s.replace(/\+/g, ' '));
++  for (const pair of query.split('&')) {
++    const eq = pair.indexOf('=');
++    let key;
++    try {
++      key = decode(eq < 0 ? pair : pair.substring(0, eq));
++    } catch (e) {
++      continue;
++    }
++    if (key === '' || params.has(key)) {
++      continue;
++    }
++    let value = '';
++    try {
++      value = decode(eq < 0 ? '' : pair.substring(eq + 1));
++    } catch (e) {
++      // Keep the key with an empty value.
++    }
++    params.set(key, value);
++  }
++  return Object.fromEntries(params);
++}
++
++/**
++ * The first `name` parameter Client JS would read from a full URL, as
++ * `{[name]: value}`, or `{}`: a parameter starts after any `?`, `#` or `&`, so
++ * a hash route (`#/p?fbclid=X`) and `?a=1?fbclid=X` count. A key runs to `=`,
++ * `&`, `#` or the end; one that runs into a `?` holds that `?`. Keys and
++ * values decode as in parseQueryString. Linear in the URL length.
++ * @param {string} url - A full URL, such as a Referer header
++ * @param {string} name - The parameter name, in ASCII
++ * @returns {Object.<string, string>}
++ */
++const NON_ASCII_OR_MALFORMED_ESCAPE = /%(?![0-7][0-9A-Fa-f])/;
++
++function firstUrlParam(url, name) {
++  const keyPattern = /[?#&]([^?#&=]*)(=?)/g;
++  let match;
++  while ((match = keyPattern.exec(url)) !== null) {
++    const end = keyPattern.lastIndex;
++    const hasValue = match[2] === '=';
++    if (!hasValue && url[end] === '?') {
++      continue;
++    }
++    // Skip, without decoding (which throws on a malformed escape), a key that
++    // cannot decode to the ASCII `name`: one shorter than it, longer than
++    // three times it, or holding a malformed or non-ASCII `%` escape.
++    if (
++      match[1].length < name.length ||
++      match[1].length > 3 * name.length ||
++      NON_ASCII_OR_MALFORMED_ESCAPE.test(match[1])
++    ) {
++      continue;
++    }
++    const key = parseQueryString(`?${match[1]}`);
++    if (!Object.prototype.hasOwnProperty.call(key, name)) {
++      continue;
++    }
++    if (!hasValue) {
++      return key;
++    }
++    let stop = url.length;
++    for (const c of ['&', '#']) {
++      const i = url.indexOf(c, end);
++      if (i >= 0 && i < stop) {
++        stop = i;
++      }
++    }
++    return parseQueryString(`?${match[1]}=${url.substring(end, stop)}`);
++  }
++  return {};
+ }
+ 
+ /**
+@@ -97,37 +207,53 @@ class RequestContextAdaptor {
+       // 2. Drill down to native request safely (Unwraps Wrappers)
+       const request = req.req || req.raw || req;
+       const headers = request.headers || {};
++      const header = (name) => firstHeaderValue(headers[name]);
++      const cookie_header = joinCookieHeader(headers['cookie']);
+ 
+       // Host. HTTP/2 requests may only provide `:authority` (Node's http2
+       // server does not synthesize a `host` header), so fall back to it.
+-      host = headers['host'] || headers[':authority'] || '';
++      host = header('host') || header(':authority') || '';
+ 
+       // Referer & XFF
+-      referer = headers['referer'] || headers['referrer'] || null;
+-      x_forwarded_for = headers['x-forwarded-for'] || null;
++      referer = header('referer') || header('referrer') || null;
++      x_forwarded_for = header('x-forwarded-for') || null;
+ 
+       // Remote Address (Socket check)
+       if (request.socket && request.socket.remoteAddress) {
+         remote_address = request.socket.remoteAddress;
+       }
+ 
+-      // Query Params (Try framework first, then fallback to manual).
+-      // Reject arrays explicitly: `typeof [] === 'object'` is true in JS
+-      // and an array would silently get stored as the query bag, breaking
+-      // downstream `queries[paramName]` lookups.
+-      if (req.query && typeof req.query === 'object' && !Array.isArray(req.query)) {
++      // Query Params. Parse the raw URL first: framework parsers (Express
++      // `qs`, Fastify / Node `querystring`) turn `fbclid=A&fbclid=B` and
++      // `fbclid[0]=B` into arrays, while Client JS uses the first literal
++      // `fbclid`. Fall back to the framework object only when the URL has
++      // no query string. Reject arrays: `typeof [] === 'object'` in JS.
++      const raw_url = typeof req.originalUrl === 'string' ? req.originalUrl : request.url;
++      const has_framework_query =
++        req.query && typeof req.query === 'object' && !Array.isArray(req.query);
++      if (typeof raw_url === 'string' && (raw_url.includes('?') || !has_framework_query)) {
++        query_params = parseQueryString(raw_url);
++      } else if (has_framework_query) {
+         query_params = req.query;
+-      } else if (request.url) {
+-        // Fallback: Manually parse using our safe helper
+-        query_params = parseQueryString(request.url);
+       }
+ 
+       // Cookies (Try framework first, then fallback to manual). Same
+-      // array-rejection rationale as above.
+-      if (req.cookies && typeof req.cookies === 'object' && !Array.isArray(req.cookies)) {
++      // array-rejection rationale as above. A cookie jar from the `cookies`
++      // package (Cookies.express(), Koa's ctx.cookies, NextRequest.cookies)
++      // holds no plain values, only get()/set(), so read the Cookie header for it.
++      if (req.cookies && typeof req.cookies === 'object' && !Array.isArray(req.cookies) &&
++          typeof req.cookies.get !== 'function') {
+         cookies = req.cookies;
+-      } else if (headers['cookie']) {
+-        cookies = strToMap(headers['cookie'], ';');
++        // `req.cookies` keeps one value per name. If its `_fbp` is malformed,
++        // a well-formed one may follow it in the raw header.
++        if (cookie_header && !isWellFormedPixelCookie(cookies[FBP_NAME])) {
++          const fbp = strToMap(cookie_header, ';')[FBP_NAME];
++          if (isWellFormedPixelCookie(fbp)) {
++            cookies = { ...cookies, [FBP_NAME]: fbp };
++          }
++        }
++      } else if (cookie_header) {
++        cookies = strToMap(cookie_header, ';');
+       }
+ 
+       // Scheme
+@@ -158,4 +284,7 @@ class RequestContextAdaptor {
+   }
+ }
+ 
++RequestContextAdaptor.parseQueryString = parseQueryString;
++RequestContextAdaptor.firstUrlParam = firstUrlParam;
++
+ module.exports = RequestContextAdaptor;

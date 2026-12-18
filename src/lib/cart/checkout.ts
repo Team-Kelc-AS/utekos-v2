@@ -14,6 +14,10 @@ import { checkoutProductContextToShopifyAttributes } from "@/lib/analytics/check
 import { resolveTrackingAuthorization } from "@/lib/consent/resolveTrackingAuthorization";
 import { extractBrowserIds } from "@/lib/analytics/pageViewClientContext";
 import { extractFbclidFromFbc } from "@/lib/analytics/extractFbclidFromFbc";
+import {
+  META_IDENTITY_BACKUP_COOKIE,
+  decodeMetaIdentityBackup,
+} from "@/lib/analytics/server/metaIdentityBackupCookie";
 import type { CampaignAttribution } from "@/lib/analytics/campaignAttribution";
 import {
   readUtmTouchesFromCookieHeader,
@@ -103,6 +107,89 @@ export function checkoutAttributes(
   return checkoutPreparation(...args).attributes;
 }
 
+function parseFbcCreationTimeMs(fbc: string | undefined): number | undefined {
+  if (!fbc) return undefined;
+  const match = /^fb\.\d+\.(\d{13})\.[^;\s]+$/.exec(fbc);
+  if (!match) return undefined;
+  const timestamp = Number(match[1]);
+  return Number.isSafeInteger(timestamp) && timestamp > 0 ? timestamp : undefined;
+}
+
+function readRawCookie(cookieHeader: string, name: string): string | undefined {
+  const prefix = `${name}=`;
+  for (const part of cookieHeader.split(";")) {
+    const candidate = part.trim();
+    if (!candidate.startsWith(prefix)) continue;
+    const value = candidate.slice(prefix.length).trim();
+    if (value) return value;
+  }
+  return undefined;
+}
+
+function recoverCheckoutMetaIds(
+  event: CanonicalBeginCheckout | null,
+  cookieHeader: string,
+  consent: ReturnType<typeof resolveTrackingAuthorization>,
+) {
+  if (consent.marketing !== "granted" || !cookieHeader) return undefined;
+
+  const eventTimeMs = event?.event_time ? Date.parse(event.event_time) : Number.NaN;
+  const referenceNowMs = Number.isFinite(eventTimeMs) ? eventTimeMs : Date.now();
+  const requestBrowserIds = extractBrowserIds(cookieHeader, consent);
+  const backup = decodeMetaIdentityBackup(
+    readRawCookie(cookieHeader, META_IDENTITY_BACKUP_COOKIE),
+    referenceNowMs,
+  );
+  const hasRawFbcCookie = /(?:^|;\s*)_fbc=/.test(cookieHeader);
+  const hasRawFbpCookie = /(?:^|;\s*)_fbp=/.test(cookieHeader);
+
+  const candidateFbc =
+    requestBrowserIds?.fbc ?? (!hasRawFbcCookie ? backup.fbc : undefined);
+  const candidateFbp =
+    requestBrowserIds?.fbp ?? (!hasRawFbpCookie ? backup.fbp : undefined);
+
+  if (!event) {
+    const fbc = candidateFbc;
+    const fbp = candidateFbp;
+    const fbclid = extractFbclidFromFbc(fbc);
+    return {
+      browserId: {
+        ...(fbc ? { fbc } : {}),
+        ...(fbp ? { fbp } : {}),
+      },
+      ...(fbclid ? { fbclid } : {}),
+    };
+  }
+
+  let recoveredFbc: string | undefined;
+  let recoveredFbclid: string | undefined;
+  if (!event.browser_id?.fbc && candidateFbc) {
+    const createdAtMs = parseFbcCreationTimeMs(candidateFbc);
+    const click = extractFbclidFromFbc(candidateFbc);
+    if (
+      click &&
+      createdAtMs !== undefined &&
+      (!Number.isFinite(eventTimeMs) || createdAtMs <= eventTimeMs) &&
+      (!event.click_id?.fbclid || event.click_id.fbclid === click)
+    ) {
+      recoveredFbc = candidateFbc;
+      recoveredFbclid = click;
+    }
+  }
+
+  const recoveredFbp = !event.browser_id?.fbp ? candidateFbp : undefined;
+  if (!recoveredFbc && !recoveredFbp) return undefined;
+
+  return {
+    browserId: {
+      ...(event.browser_id ?? {}),
+      ...(recoveredFbc ? { fbc: recoveredFbc } : {}),
+      ...(recoveredFbp ? { fbp: recoveredFbp } : {}),
+    },
+    ...(recoveredFbclid ? { fbclid: recoveredFbclid } : {}),
+  };
+}
+
 function checkoutPreparation(
   cart: Cart,
   event: CanonicalBeginCheckout | null,
@@ -113,14 +200,7 @@ function checkoutPreparation(
   existingAttributes?: ReadonlyArray<{ key: string; value: string }>,
 ) {
   const consent = resolveTrackingAuthorization();
-  const requestBrowserIds = !event && consent.marketing === "granted"
-    ? extractBrowserIds(cookieHeader, consent)
-    : undefined;
-  const fallbackBrowserId = {
-    ...(requestBrowserIds?.fbc ? { fbc: requestBrowserIds.fbc } : {}),
-    ...(requestBrowserIds?.fbp ? { fbp: requestBrowserIds.fbp } : {}),
-  };
-  const fallbackFbclid = extractFbclidFromFbc(requestBrowserIds?.fbc);
+  const recovered = recoverCheckoutMetaIds(event, cookieHeader, consent);
   // Facebook's app-scoped ID is accepted only from the verified, encrypted v2
   // session. Client payloads cannot assert that identity on an order.
   const userData = { ...event?.user_data };
@@ -128,11 +208,11 @@ function checkoutPreparation(
   const snapshot = createCheckoutAttributionSnapshot(
     {
       ...event,
-      ...(!event && Object.keys(fallbackBrowserId).length
-        ? { browser_id: fallbackBrowserId }
+      ...(recovered && Object.keys(recovered.browserId).length
+        ? { browser_id: recovered.browserId }
         : {}),
-      ...(!event && fallbackFbclid
-        ? { click_id: { fbclid: fallbackFbclid } }
+      ...(recovered?.fbclid
+        ? { click_id: { ...(event?.click_id ?? {}), fbclid: recovered.fbclid } }
         : {}),
       consent,
       ...(campaign && event ? { campaign } : {}),

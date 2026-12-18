@@ -313,9 +313,17 @@ test('checkout without a browser event refreshes one observed Meta cookie pair',
   assert.equal(attributes.get('fbclid'), 'SyntheticClickB');
   assert.equal(attributes.get('utekos_begin_checkout_event_id'), '');
 
-  const ambiguous = new Map(api.checkoutAttributes(
+  const orderedDistinct = new Map(api.checkoutAttributes(
     cart, null, undefined, undefined, undefined,
     `_fbc=${firstFbc}; ${cookieHeader}`,
+  ).map(attribute => [attribute.key, attribute.value]));
+  assert.equal(orderedDistinct.get('_fbc'), nextFbc);
+  assert.equal(orderedDistinct.get('fbclid'), 'SyntheticClickB');
+
+  const sameMillisecondClickA = 'fb.1.1793380100000.SyntheticClickA';
+  const ambiguous = new Map(api.checkoutAttributes(
+    cart, null, undefined, undefined, undefined,
+    `_fbc=${sameMillisecondClickA}; ${cookieHeader}`,
   ).map(attribute => [attribute.key, attribute.value]));
   assert.equal(ambiguous.has('_fbc'), false);
   assert.equal(ambiguous.get('fbclid'), '');
@@ -390,6 +398,72 @@ test('a new raw click without fbc clears an older cart fbc', () => {
   ).map(attribute => [attribute.key, attribute.value]));
   assert.equal(attributes.get('_fbc'), '');
   assert.equal(attributes.get('fbclid'), 'SyntheticClickB');
+});
+
+test('checkout with a browser event missing fbc recovers a prior unambiguous _fbc from Cookie header or HttpOnly utekos_meta_ids backup', () => {
+  const api = checkoutHarness();
+  const cart = makeCart([makeLine(1, '800')]);
+  const eventAt = '2026-12-18T12:00:00.000Z';
+  const priorClickMs = Date.parse('2026-12-15T12:00:00.000Z');
+  const futureClickMs = Date.parse('2026-12-18T12:05:00.000Z');
+  const priorFbc = `fb.1.${priorClickMs}.SyntheticPriorClick.AQQCAQMC`;
+  const futureFbc = `fb.1.${futureClickMs}.SyntheticFutureClick`;
+  const backupFbp = `fb.1.${priorClickMs}.987654321`;
+
+  const eventMissingFbc = {
+    ...beginEvent(cart),
+    event_time: eventAt,
+    page_url: 'https://utekos.no/produkter/test-product',
+    browser_id: { fbp: backupFbp, ga_client_id: '123.456' },
+  };
+
+  // 1. Recover from _fbc request Cookie header
+  const fromCookie = new Map(api.checkoutAttributes(
+    cart, eventMissingFbc, undefined, undefined, undefined,
+    `_fbc=${encodeURIComponent(priorFbc)}; _fbp=${backupFbp}`,
+  ).map(attribute => [attribute.key, attribute.value]));
+  assert.equal(fromCookie.get('_fbc'), priorFbc);
+  assert.equal(fromCookie.get('fbclid'), 'SyntheticPriorClick');
+
+  // 2. Recover from HttpOnly utekos_meta_ids when Safari ITP deleted _fbc and _fbp
+  const eventMissingBoth = {
+    ...eventMissingFbc,
+    browser_id: { ga_client_id: '123.456' },
+  };
+  const backupCookie = `utekos_meta_ids=${encodeURIComponent(`v1|${backupFbp}|${priorFbc}`)}`;
+  const fromBackup = new Map(api.checkoutAttributes(
+    cart, eventMissingBoth, undefined, undefined, undefined, backupCookie,
+  ).map(attribute => [attribute.key, attribute.value]));
+  assert.equal(fromBackup.get('_fbc'), priorFbc);
+  assert.equal(fromBackup.get('_fbp'), backupFbp);
+  assert.equal(fromBackup.get('fbclid'), 'SyntheticPriorClick');
+
+  // 3. Refuse future click created after event_time
+  const fromFuture = new Map(api.checkoutAttributes(
+    cart, eventMissingFbc, undefined, undefined, undefined,
+    `_fbc=${encodeURIComponent(futureFbc)}`,
+  ).map(attribute => [attribute.key, attribute.value]));
+  assert.equal(fromFuture.has('_fbc'), false);
+
+  // 4. Refuse recovery when event carries a different raw fbclid
+  const conflictingRawClick = {
+    ...eventMissingFbc,
+    click_id: { fbclid: 'DifferentRawClick' },
+  };
+  const fromConflict = new Map(api.checkoutAttributes(
+    cart, conflictingRawClick, undefined, undefined, undefined,
+    `_fbc=${encodeURIComponent(priorFbc)}`,
+  ).map(attribute => [attribute.key, attribute.value]));
+  assert.equal(fromConflict.get('_fbc'), '');
+  assert.equal(fromConflict.get('fbclid'), 'DifferentRawClick');
+
+  // 5. Refuse recovery when two distinct clicks share the exact same millisecond
+  const tiedFbc = `fb.1.${priorClickMs}.SyntheticTiedClick`;
+  const fromTied = new Map(api.checkoutAttributes(
+    cart, eventMissingFbc, undefined, undefined, undefined,
+    `_fbc=${encodeURIComponent(priorFbc)}; _fbc=${encodeURIComponent(tiedFbc)}`,
+  ).map(attribute => [attribute.key, attribute.value]));
+  assert.equal(fromTied.has('_fbc'), false);
 });
 
 test('checkout readback replaces an older Shopify click with the current cookie pair', async () => {

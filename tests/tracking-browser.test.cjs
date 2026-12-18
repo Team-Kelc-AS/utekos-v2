@@ -201,9 +201,12 @@ function content(url, { longJourney = false } = {}) {
   }
   return `<main data-tracking-route="${parsed.pathname}" data-tracking-page="${Number(parsed.searchParams.get('page') ?? '1')}"><h1>Fixture list</h1><section data-tracking-list="fixture-list" data-tracking-list-name="Fixture list"><div id="card" data-tracking-commerce="${attr(commerce())}" style="height:200px;width:300px;margin-top:1000px"><a href="/produkter/test-product?variant=1">Fixture product</a></div></section></main>`;
 }
-async function fixture(t, initial = 'https://utekos.no/produkter/test-product?variant=1', { deferCommerce = false, deferObservers = false, preview = false, longJourney = false, gaDelay = 0, gaBlocked = false, safariMode = false, userAgent, metaBackupDelay = 0, metaBackupBlocked = false, metaBackupRejected = false, metaAndroidResponse, metaIpDelay = 0, metaFirstIpDelay = 0, storedClicks, storedDurableClicks, metaCookie, metaHostFbcCookie, metaFbpCookie, metaCookiesBlocked = false, metaContextFbc, metaContextFbp = 'fb.1.1700000000000.123456789', pixelConfigLockMs = 0, pixelReadinessSignal = true, customerMatching = null, matchingDelay = 0, matchingPreloaded = false, metaEdgeIp } = {}) {
+async function fixture(t, initial = 'https://utekos.no/produkter/test-product?variant=1', { deferCommerce = false, deferObservers = false, preview = false, longJourney = false, gaDelay = 0, gaBlocked = false, safariMode = false, userAgent, documentReferrer, metaBackupDelay = 0, metaBackupBlocked = false, metaBackupRejected = false, metaAndroidResponse, metaIpDelay = 0, metaFirstIpDelay = 0, storedClicks, storedDurableClicks, metaCookie, metaHostFbcCookie, metaHostFbpCookie, metaFbpCookie, metaCookiesBlocked = false, metaContextFbc, metaContextFbp = 'fb.1.1700000000000.123456789', pixelConfigLockMs = 0, pixelReadinessSignal = true, customerMatching = null, matchingDelay = 0, matchingPreloaded = false, metaEdgeIp } = {}) {
   const context = await (safariMode ? safari : browser).newContext({ viewport: { width: 1000, height: 700 }, serviceWorkers: 'block', userAgent });
   t.after(() => context.close());
+  if (documentReferrer) await context.addInitScript(value => {
+    Object.defineProperty(document, 'referrer', { configurable: true, get: () => value });
+  }, documentReferrer);
   if (matchingPreloaded) await context.addInitScript(value => { window.__utekosCustomerMatchingSnapshot = value; }, customerMatching);
   if (storedClicks) await context.addInitScript(identifiers => {
     if (!sessionStorage.getItem('utekos_click_ids')) sessionStorage.setItem('utekos_click_ids', JSON.stringify(identifiers));
@@ -232,6 +235,7 @@ async function fixture(t, initial = 'https://utekos.no/produkter/test-product?va
   }, metaAndroidResponse);
   if (metaHostFbcCookie) await context.addCookies([{ name: '_fbc', value: metaHostFbcCookie, domain: 'utekos.no', path: '/' }]);
   if (metaCookie) await context.addCookies([{ name: '_fbc', value: metaCookie, domain: '.utekos.no', path: '/' }]);
+  if (metaHostFbpCookie) await context.addCookies([{ name: '_fbp', value: metaHostFbpCookie, domain: 'utekos.no', path: '/produkter' }]);
   if (metaFbpCookie) await context.addCookies([{ name: '_fbp', value: metaFbpCookie, domain: '.utekos.no', path: '/' }]);
   if (metaCookiesBlocked) await context.addInitScript(() => Object.defineProperty(document, 'cookie', { get: () => '', set: () => {} }));
   const requests = [], forbidden = [], errors = [];
@@ -1210,6 +1214,57 @@ test('Meta accepts an encoded percent sign as an opaque click byte', async t => 
   const event = api.events('page_view')[0];
   assert.equal(event.click_id.fbclid, '%ZZ');
   assert.equal(event.browser_id.fbc.split('.')[3], '%ZZ');
+});
+
+test('Meta browser Parameter Builder escapes dotted fbclid as __DOT__ and round-trips raw click_id', async t => {
+  const api = await fixture(t, 'https://utekos.no/produkter/test-product?fbclid=IwY2xjaw.DotTest~1');
+  await api.waitFor('page_view');
+  const event = api.events('page_view')[0];
+  const segments = event.browser_id.fbc.split('.');
+  assert.equal(segments.length, 5);
+  assert.equal(segments[3], 'IwY2xjaw__DOT__DotTest~1');
+  assert.equal(event.click_id.fbclid, 'IwY2xjaw.DotTest~1');
+});
+
+test('Meta browser Parameter Builder survives malformed percent-escape in document.referrer without URIError', async t => {
+  const api = await fixture(t, 'https://utekos.no/produkter/test-product', {
+    documentReferrer: 'https://l.facebook.com/?fbclid=%E0%A4%A',
+  });
+  await api.waitFor('page_view');
+  const event = api.events('page_view')[0];
+  assert.match(event.browser_id?.fbp ?? '', /^fb\.1\.\d+\.\d+\./);
+  assert.equal(event.browser_id?.fbc, undefined);
+  assert.deepEqual(
+    api.requests.filter(request => request.path === '/api/log' && request.body.event === 'client_error'),
+    [],
+    'malformed document.referrer must not trigger a client error beacon'
+  );
+  assert.equal(
+    api.requests.some(request => request.path === '/api/meta/parameter-context'),
+    false,
+    'client Parameter Builder should succeed without falling back to /api/meta/parameter-context'
+  );
+});
+
+test('Meta browser Parameter Builder preserves valid .utekos.no _fbp when a corrupt host-only _fbp precedes it', async t => {
+  const validFbp = `fb.1.${Date.now() - 60_000}.158371138.ZZZZZZZZ`;
+  const api = await fixture(t, 'https://utekos.no/produkter/test-product', {
+    metaHostFbpCookie: 'corrupt',
+    metaFbpCookie: validFbp,
+  });
+  await api.waitFor('page_view');
+  const event = api.events('page_view')[0];
+  assert.equal(event.browser_id?.fbp, validFbp);
+  const rawCookie = await api.page.evaluate(() => document.cookie);
+  assert.ok(
+    rawCookie.includes(`_fbp=${validFbp}`),
+    `expected valid .utekos.no _fbp to survive without being overwritten by a newly minted cookie, got: ${rawCookie}`
+  );
+  assert.equal(
+    api.requests.some(request => request.path === '/api/meta/parameter-context'),
+    false,
+    'client Parameter Builder should preserve the valid _fbp without server fallback'
+  );
 });
 
 for (const safariMode of [false, true]) {

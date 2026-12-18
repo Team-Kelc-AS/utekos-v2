@@ -20,4 +20,5 @@ minimumReleaseAgeExclude:
   - '@next/eslint-plugin-next@16.5.1'
   - eslint-config-next@16.5.1
 patchedDependencies:
+  capi-param-builder-nodejs@1.3.2: patches/capi-param-builder-nodejs@1.3.2.patch
   meta-capi-param-builder-clientjs@1.3.2: patches/meta-capi-param-builder-clientjs@1.3.2.patch
