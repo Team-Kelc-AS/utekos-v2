@@ -21,7 +21,7 @@ const defaultQuestions: FAQItem[] = [
   {
     question: "Hva mener dere egentlig med 3-i-1 funksjonalitet?",
     answer:
-      "Det betyr at plagget tilpasser seg forholdene. Du får et slitesterkt og vindavvisende ytterlag, og et varmeisolerende innerlag. Bruk dem sammen når kulda biter, eller hver for seg når været skifter. Ett plagg løser tre ulike behov i fjellet.",
+      "Det betyr at du kan tilpasse lengde, passform og bevegelsesfrihet i ett og samme plagg. Veksle sømløst mellom parkasmodus, oppfestet modus når du skal bevege deg fritt, eller fulldekket modus når du vil pakke deg helt inn i varmen.",
     category: "Funksjon",
   },
   {
@@ -45,9 +45,9 @@ const defaultQuestions: FAQItem[] = [
   },
   {
     question:
-      "Hvordan vedlikeholder jeg skalljakken for å bevare vanntettheten?",
+      "Hvordan vedlikeholder jeg Utekos TechDown™ for å bevare de vannavvisende egenskapene?",
     answer:
-      "Vask jakken jevnlig på 30 grader med flytende vaskemiddel uten enzymer, og unngå skyllemiddel. For å reaktivere den vannavvisende impregneringen (DWR), tørketromler du plagget på lav varme i 20 minutter etter vask.",
+      "Vask plagget ved behov på 30 grader skånsom vask med flytende vaskemiddel uten enzymer, og unngå skyllemiddel. For å reaktivere den vannavvisende overflatebehandlingen (DWR) i Luméa™-ytterstoffet, kan du tørketromle plagget på lav varme i 20 minutter etter vask.",
     category: "Vedlikehold",
   },
 ];

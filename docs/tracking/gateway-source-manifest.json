@@ -20,8 +20,8 @@
       "target": "src/lib/analytics/serverGtmGateway/buildServerGtmUpstreamUrl.ts",
       "sourceSha256": "8d8e88c5593b9259ae9aabc56a78f2ef52cfe9894bfc4cae64d2c88a14a3b667",
       "adapted": false,
-      "reviewedTargetSha256": "f0b2dd8beb9938272c338ffec55f0894d4dec1f1a061660150fbf4a5f75d871d",
-      "reason": "Restore the directory slash on FPS tag bootstrap requests after Next.js path normalization. Stape returns HTTP 400 for this path without the slash."
+      "reviewedTargetSha256": "97b352f528541de83f6c29a295a01c6a982dd3467d8164cc54bca39a724317a7",
+      "reason": "Reviewed 2026-12-18: restore the directory slash on FPS tag bootstrap requests after Next.js path normalization and rewrite Web GTM v178 child destination G-FCES3L0M9M (/fps/<container>/<xor> and ?id=G-FCES3L0M9M) to parent Google Tag GT-MKRLF5WK so Stape/Google serve the 200 OK bundle instead of 404."
     },
     {
       "source": "src/lib/analytics/serverGtmGateway/proxyServerGtmRequest.ts",

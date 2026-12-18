@@ -6,6 +6,11 @@ import {
 } from './buildServerGtmRequestHeaders'
 import { buildServerGtmResponseHeaders } from './buildServerGtmResponseHeaders'
 import { buildServerGtmUpstreamUrl } from './buildServerGtmUpstreamUrl'
+import {
+  buildSgtmEdgeObservation,
+  scheduleSgtmEdgeObservation,
+  type ScheduleSgtmEdgeObservation
+} from './recordSgtmEdgeObservation'
 
 type ServerGtmRouteContext = {
   params: Promise<{ path?: string[] }>
@@ -47,14 +52,54 @@ function recordServerGtmRequest(
   }
 }
 
+// Emit low-cardinality metric + sanitized geo/error observation without ever failing the proxy.
+function recordGatewayObservability(
+  recordMetric: RecordMetric,
+  scheduleObservation: ScheduleSgtmEdgeObservation,
+  params: {
+    request: Request
+    clientIp: ServerGtmClientIpFamily
+    route: string
+    status: number
+    startedAt: number
+    upstreamPathname?: string
+    upstreamHeaders?: Headers
+    transportFailed?: boolean
+  }
+) {
+  recordServerGtmRequest(recordMetric, {
+    client_ip: params.clientIp,
+    route: params.route,
+    status: params.status
+  })
+  try {
+    scheduleObservation(
+      buildSgtmEdgeObservation({
+        request: params.request,
+        upstreamPathname: params.upstreamPathname,
+        statusCode: params.status,
+        clientIpFamily: params.clientIp,
+        upstreamHeaders: params.upstreamHeaders,
+        transportFailed: params.transportFailed,
+        durationMs: performance.now() - params.startedAt
+      })
+    )
+  } catch {
+    // Observation sinks must never break the visitor's tracking request.
+  }
+}
+
 export async function proxyServerGtmRequest(
   request: Request,
   context: ServerGtmRouteContext,
   fetchImpl: typeof fetch = fetch,
-  recordMetric: RecordMetric = metric
+  recordMetric: RecordMetric = metric,
+  scheduleObservation: ScheduleSgtmEdgeObservation = scheduleSgtmEdgeObservation
 ) {
+  const startedAt = performance.now()
   const clientIp = resolveServerGtmClientIp(request)
   let route = 'invalid'
+  let upstreamPathname: string | undefined
   try {
     const { path } = await context.params
     const upstreamUrl = buildServerGtmUpstreamUrl(
@@ -63,17 +108,20 @@ export async function proxyServerGtmRequest(
     )
 
     if (!upstreamUrl) {
-      recordServerGtmRequest(recordMetric, {
-        client_ip: clientIp.family,
+      recordGatewayObservability(recordMetric, scheduleObservation, {
+        request,
+        clientIp: clientIp.family,
         route,
-        status: 400
+        status: 400,
+        startedAt
       })
       return new Response(null, {
         status: 400,
         headers: gatewayFailureHeaders
       })
     }
-    route = serverGtmRoute(upstreamUrl.pathname)
+    upstreamPathname = upstreamUrl.pathname
+    route = serverGtmRoute(upstreamPathname)
 
     const requestInit: RequestInit = {
       method: request.method,
@@ -93,6 +141,10 @@ export async function proxyServerGtmRequest(
       requestInit
     )
 
+    const cachePathname =
+      Array.isArray(path) && path.length === 3 && path[0] === 'fps'
+        ? `/${path.map(segment => encodeURIComponent(segment)).join('/')}`
+        : upstreamPathname
     const response = new Response(
       request.method === 'HEAD' ? null : upstreamResponse.body,
       {
@@ -102,23 +154,31 @@ export async function proxyServerGtmRequest(
           upstreamResponse.headers,
           {
             method: request.method,
-            pathname: upstreamUrl.pathname,
+            pathname: cachePathname,
             status: upstreamResponse.status
           }
         )
       }
     )
-    recordServerGtmRequest(recordMetric, {
-      client_ip: clientIp.family,
+    recordGatewayObservability(recordMetric, scheduleObservation, {
+      request,
+      clientIp: clientIp.family,
       route,
-      status: upstreamResponse.status
+      status: upstreamResponse.status,
+      startedAt,
+      upstreamPathname,
+      upstreamHeaders: upstreamResponse.headers
     })
     return response
   } catch {
-    recordServerGtmRequest(recordMetric, {
-      client_ip: clientIp.family,
+    recordGatewayObservability(recordMetric, scheduleObservation, {
+      request,
+      clientIp: clientIp.family,
       route,
-      status: 502
+      status: 502,
+      startedAt,
+      upstreamPathname,
+      transportFailed: true
     })
     return new Response(null, {
       status: 502,

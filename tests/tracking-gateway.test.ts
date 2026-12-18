@@ -9,6 +9,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
 import { buildServerGtmUpstreamUrl } from '../src/lib/analytics/serverGtmGateway/buildServerGtmUpstreamUrl'
 import { proxyServerGtmRequest } from '../src/lib/analytics/serverGtmGateway/proxyServerGtmRequest'
+import {
+  sendSgtmEdgeObservation,
+  type SgtmEdgeObservation
+} from '../src/lib/analytics/serverGtmGateway/recordSgtmEdgeObservation'
 import { applyCookieKeeperUserIdCookie } from '../src/lib/analytics/server/stapeCookieKeeperUserId'
 import { withoutTrackingQuery } from '../src/lib/analytics/withoutTrackingQuery'
 import { isDocumentNavigation } from '../src/lib/tracking/documentRequest'
@@ -664,4 +668,178 @@ test('proxy keeps the matching genuine click when duplicate _fbc cookies disagre
       else process.env[key] = value
     }
   }
+})
+
+test('Stape gateway captures native Vercel geo, Stape trace-id and errors without PII or query strings', async () => {
+  const observations: SgtmEdgeObservation[] = []
+  const traceId = '746d0e1c-4043-4dbf-a6ae-73ad2995be48'
+  const fpsResponse = await proxyServerGtmRequest(
+    new Request('https://utekos.no/__sgtm/fps/aWQ9R1RNLVRFU1Q?id=G-FCES3L0M9M&fbclid=secret_click_id', {
+      headers: {
+        'X-Real-IP': '192.0.2.55',
+        'X-Vercel-IP-City': 'Bergen',
+        'X-Vercel-IP-Country-Region': '46',
+        'X-Vercel-IP-Country': 'no',
+        'X-Vercel-IP-Postal-Code': '5003',
+        'Cookie': '_fbp=fb.1.123456.789',
+        'User-Agent': 'SecretTestUA/1.0'
+      }
+    }),
+    { params: Promise.resolve({ path: ['fps', 'aWQ9R1RNLVRFU1Q'] }) },
+    async () => new Response(null, {
+      status: 404,
+      headers: {
+        'trace-id': traceId,
+        'cache-status': 'stape; fwd=bypass; detail=UNCACHEABLE-URL'
+      }
+    }),
+    () => {},
+    obs => { observations.push(obs) }
+  )
+  assert.equal(fpsResponse.status, 404)
+  assert.equal(observations.length, 1)
+  const obs = observations[0]
+  assert.equal(obs.route_category, 'fps')
+  assert.equal(obs.request_pathname, '/fps/aWQ9R1RNLVRFU1Q/')
+  assert.equal(obs.status_code, 404)
+  assert.equal(obs.error_category, 'upstream_4xx')
+  assert.equal(obs.client_ip_family, 'ipv4')
+  assert.equal(obs.geo_city, 'Bergen')
+  assert.equal(obs.geo_region, '46')
+  assert.equal(obs.geo_country, 'NO')
+  assert.equal(obs.geo_postal_code, '5003')
+  assert.equal(obs.stape_trace_id, traceId)
+  assert.equal(obs.stape_cache_status, 'stape; fwd=bypass; detail=UNCACHEABLE-URL')
+  const serialized = JSON.stringify(obs)
+  assert.ok(!serialized.includes('192.0.2.55'))
+  assert.ok(!serialized.includes('secret_click_id'))
+  assert.ok(!serialized.includes('fb.1.123456.789'))
+  assert.ok(!serialized.includes('SecretTestUA'))
+  assert.ok(!obs.request_pathname.includes('?'))
+
+  // Invalid path and transport failure must also record without breaking responses.
+  observations.length = 0
+  const invalidRes = await proxyServerGtmRequest(
+    new Request('https://utekos.no/__sgtm/..'),
+    { params: Promise.resolve({ path: ['..'] }) },
+    async () => new Response(null, { status: 200 }),
+    () => {},
+    obs => { observations.push(obs) }
+  )
+  assert.equal(invalidRes.status, 400)
+  assert.equal(observations[0].error_category, 'invalid_path')
+
+  const failRes = await proxyServerGtmRequest(
+    new Request('https://utekos.no/__sgtm/data', { method: 'POST', body: '{}' }),
+    { params: Promise.resolve({ path: ['data'] }) },
+    async () => { throw new Error('upstream down') },
+    () => {},
+    obs => { observations.push(obs) }
+  )
+  assert.equal(failRes.status, 502)
+  assert.equal(observations[1].route_category, 'data')
+  assert.equal(observations[1].error_category, 'upstream_transport_error')
+
+  // Throwing observation sink must never break the proxied response.
+  const resilient = await proxyServerGtmRequest(
+    new Request('https://utekos.no/__sgtm/data'),
+    { params: Promise.resolve({ path: ['data'] }) },
+    async () => new Response(null, { status: 204 }),
+    () => {},
+    () => { throw new Error('sink failure') }
+  )
+  assert.equal(resilient.status, 204)
+})
+
+test('sendSgtmEdgeObservation posts to Supabase RPC when configured and fails closed otherwise', async () => {
+  const savedUrl = process.env.SGTM_EDGE_OBSERVATION_SUPABASE_URL
+  const savedKey = process.env.SGTM_EDGE_OBSERVATION_SUPABASE_SERVICE_ROLE_KEY
+  const savedPublicUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const savedServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  try {
+    delete process.env.SGTM_EDGE_OBSERVATION_SUPABASE_URL
+    delete process.env.SGTM_EDGE_OBSERVATION_SUPABASE_SERVICE_ROLE_KEY
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY
+
+    const sample: SgtmEdgeObservation = {
+      observed_at: '2026-12-18T12:00:00.000Z',
+      host: 'utekos.no',
+      method: 'GET',
+      route_category: 'fps',
+      request_pathname: '/fps/encoded/',
+      status_code: 404,
+      error_category: 'upstream_4xx',
+      client_ip_family: 'ipv4',
+      geo_city: 'Oslo',
+      geo_country: 'NO',
+      duration_ms: 14
+    }
+    assert.equal(await sendSgtmEdgeObservation(sample, async () => {
+      throw new Error('should not fetch without config')
+    }), false)
+
+    process.env.SGTM_EDGE_OBSERVATION_SUPABASE_URL = 'https://example.supabase.co'
+    process.env.SGTM_EDGE_OBSERVATION_SUPABASE_SERVICE_ROLE_KEY = 'fixture-service-key'
+    let capturedUrl: string | undefined
+    let capturedBody: string | undefined
+    const ok = await sendSgtmEdgeObservation(sample, async (url, init) => {
+      capturedUrl = String(url)
+      capturedBody = String(init?.body ?? '')
+      const headers = new Headers(init?.headers)
+      assert.equal(headers.get('apikey'), 'fixture-service-key')
+      assert.equal(headers.get('authorization'), 'Bearer fixture-service-key')
+      return new Response('1', { status: 200 })
+    })
+    assert.equal(ok, true)
+    assert.equal(capturedUrl, 'https://example.supabase.co/rest/v1/rpc/ingest_sgtm_edge_observations')
+    assert.deepEqual(JSON.parse(capturedBody ?? '{}'), { p_observations: [sample] })
+  } finally {
+    if (savedUrl === undefined) delete process.env.SGTM_EDGE_OBSERVATION_SUPABASE_URL
+    else process.env.SGTM_EDGE_OBSERVATION_SUPABASE_URL = savedUrl
+    if (savedKey === undefined) delete process.env.SGTM_EDGE_OBSERVATION_SUPABASE_SERVICE_ROLE_KEY
+    else process.env.SGTM_EDGE_OBSERVATION_SUPABASE_SERVICE_ROLE_KEY = savedKey
+    if (savedPublicUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = savedPublicUrl
+    if (savedServiceKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = savedServiceKey
+  }
+})
+
+test('Stape FPS child destination G-FCES3L0M9M rewrites to parent GT-MKRLF5WK and retains private cache', async () => {
+  const container = 'aWQ9R1RNLTVUV01KUUZQJmRuPXV0ZWtvcy5ubyZzb3A9L19fc2d0bQ'
+  const brokenOpaque = '071DHkcmD70AhHE_glOk8KiwRssPqkZl5KZRsX0o0OlSBuaK'
+  const workingGtOpaque = '071DHkcmD8Rrin8-_Vmh6trbA9BK9AMk978BuCx7h70H5oo'
+
+  assert.equal(
+    String(buildServerGtmUpstreamUrl(['fps', container, brokenOpaque], '')),
+    `https://edge.utekos.no/fps/${container}/?id=GT-MKRLF5WK&cx=c&gtm=4e6cg1`
+  )
+  assert.equal(
+    String(buildServerGtmUpstreamUrl(['fps', container], '?id=G-FCES3L0M9M&cx=c&gtm=4e6cg1&f=1')),
+    `https://edge.utekos.no/fps/${container}/?id=GT-MKRLF5WK&cx=c&gtm=4e6cg1&f=1`
+  )
+  assert.equal(
+    String(buildServerGtmUpstreamUrl(['fps', container, workingGtOpaque], '')),
+    `https://edge.utekos.no/fps/${container}/${workingGtOpaque}`
+  )
+
+  const response = await proxyServerGtmRequest(
+    new Request(`https://utekos.no/__sgtm/fps/${container}/${brokenOpaque}`),
+    { params: Promise.resolve({ path: ['fps', container, brokenOpaque] }) },
+    async url => {
+      assert.equal(String(url), `https://edge.utekos.no/fps/${container}/?id=GT-MKRLF5WK&cx=c&gtm=4e6cg1`)
+      return new Response('window.fixtureGt = true', {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/javascript; charset=UTF-8',
+          'Cache-Control': 'private, max-age=900'
+        }
+      })
+    },
+    () => {},
+    () => {}
+  )
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('cache-control'), 'private, max-age=900')
 })
