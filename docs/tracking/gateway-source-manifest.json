@@ -62,6 +62,8 @@
       "source": "src/lib/analytics/server/processMetaParameterContext.ts",
       "target": "src/lib/analytics/server/processMetaParameterContext.ts",
       "sourceSha256": "e6164825a89e023c3009c7c2631fa82da89ae7dcedf259faaa72792ce84fd7f5",
+      "reviewedTargetSha256": "7a55bcaab82a083810c30d0ef7d98be2adb1129919e3fab6dade1c2949042b62",
+      "reason": "Reviewed 2026-12-18: sanitize oversized or malformed fbclid in page_url, fallback payload, and referrer_url (with try/catch on malformed referrer URLs) before invoking Parameter Builder, matching utekos-tracking-backend without dropping an existing valid _fbc.",
       "adapted": false
     },
     {
@@ -82,6 +84,8 @@
       "source": "src/lib/analytics/canonicalSignalContract.ts",
       "target": "src/lib/analytics/canonicalSignalContract.ts",
       "sourceSha256": "41d9a157c44343c3865e897cea92fa2487087a4436cae350a87507027b1c5e18",
+      "reviewedTargetSha256": "19009ddfb31ff50d00ec23773e83719f0f164b4779720db2a132d1c693aa7311",
+      "reason": "Reviewed 2026-12-18: commit c17bcb9 adds optional ctwa_clid click identifier to canonicalClickIdsSchema while retaining all existing click ID fields and strict validation.",
       "adapted": false
     },
     {
@@ -121,6 +125,8 @@
       "source": "src/lib/analytics/extractFbclidFromFbc.ts",
       "target": "src/lib/analytics/extractFbclidFromFbc.ts",
       "sourceSha256": "892e8dff7d6a195e33d96a288d9837243d279972eedd7c71197def9b9a467496",
+      "reviewedTargetSha256": "ebb8519f013efb085d976041d322a1da96e15c0c58fadec1350ee2afea5fb178",
+      "reason": "Reviewed 2026-12-18: unescape Meta Pixel __DOT__ tokens in extractFbclidFromFbc and escape literal dots with a 500-char cap and [A-Za-z0-9_.~-] pattern in ensureFbcFromFbclid, matching utekos-tracking-backend and Parameter Builder patches.",
       "adapted": false
     },
     {
@@ -133,8 +139,8 @@
       "source": "src/lib/analytics/server/captureProxyMetaCookies.ts",
       "target": "src/lib/analytics/server/captureProxyMetaCookies.ts",
       "sourceSha256": "6c2936329d6226614a3e59dfcffa4f3155043e23e46926d8bf4f3f51b3524279",
-      "reviewedTargetSha256": "fd5b6af2ccb585265ba7c15fa796d1f0bdc9fb374befc6d9e00575e16b1728d6",
-      "reason": "Reviewed 2026-10-30: isolate malformed or oversized Meta cookies and invalid URL fbclid before Parameter Builder. Read the raw Cookie header because NextRequest collapses duplicate names; retain the earliest timestamp for one genuine click or the value matching an observed URL click, without guessing between different clicks. Restore unrelated raw cookies after RequestCookies rewrites its name-keyed map. Original source hash retained. Reviewed 2026-11-23: restore exact _fbp/_fbc from the server-set HttpOnly utekos_meta_ids backup when Safari has expired the script-written cookies; never over a different URL click.",
+      "reviewedTargetSha256": "cc389fe2792e03b54e0bdd275de21b4803b8bae76398f4c781b7e7426e0b5581",
+      "reason": "Reviewed 2026-10-30: isolate malformed or oversized Meta cookies and invalid URL fbclid before Parameter Builder. Read the raw Cookie header because NextRequest collapses duplicate names. Reviewed 2026-11-23: restore exact _fbp/_fbc from the server-set HttpOnly utekos_meta_ids backup when Safari has expired the script-written cookies; never over a different URL click. Reviewed 2026-12-18: deterministically heal duplicate _fbc cookies by selecting the strictly newest embedded click timestamp (emitting Set-Cookie to overwrite stale host-only shadows) and preserve original IAB click timestamp from utk_handoff=1&utk_fbc_ts=... on Safari handoff landings.",
       "adapted": false
     },
     {

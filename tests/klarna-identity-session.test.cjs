@@ -176,3 +176,27 @@ test('Klarna state is purpose isolated and only keeps local return paths', () =>
   }
   assert.equal(api.safeReturnTo('/produkter/comfyrobe'), '/produkter/comfyrobe');
 });
+
+test('Klarna state preserves valid Meta attribution cookies across OAuth redirect and strips invalid values', () => {
+  const api = identity();
+  const fbc = 'fb.1.1797600000000.IwY2xjawKlarnaBridgeCase123';
+  const fbp = 'fb.1.1797600000000.9876543210';
+  const externalId = 'anon_11111111-2222-4333-8444-555555555555';
+  const state = api.createKlarnaState('/produkter/comfyrobe', key, { fbc, fbp, externalId });
+  const parsed = api.readKlarnaState(state, key);
+  assert.equal(parsed.fbc, fbc);
+  assert.equal(parsed.fbp, fbp);
+  assert.equal(parsed.externalId, externalId);
+
+  const sanitized = api.readKlarnaState(
+    api.createKlarnaState('/produkter/comfyrobe', key, {
+      fbc: 'invalid;value',
+      fbp: 'not-fbp',
+      externalId: 'bad id with spaces',
+    }),
+    key,
+  );
+  assert.equal(sanitized.fbc, undefined);
+  assert.equal(sanitized.fbp, undefined);
+  assert.equal(sanitized.externalId, undefined);
+});

@@ -4,7 +4,7 @@ import type { PreferenceWrite } from './preferences';
 import { NextRequest } from 'next/server';
 import type { Cart } from '@/lib/cart/types';
 import { forwardTrackingRequest, identityCookieHeader } from '@/lib/tracking/backend';
-import { klarnaIdentityConfig, type KlarnaIdentitySession } from './identity';
+import { klarnaIdentityConfig, type KlarnaIdentitySession, type KlarnaMetaStateContext } from './identity';
 import { ipAddress } from '@vercel/functions/headers';
 import type { ConsentSnapshot } from '@/lib/analytics/canonicalEventEnvelope';
 
@@ -25,6 +25,25 @@ export function prospectCartSnapshot(cart: Cart): CartSnapshot {
   };
 }
 
+function mergedIdentityCookieHeader(
+  request: NextRequest,
+  metaFallback?: KlarnaMetaStateContext,
+): string {
+  const base = identityCookieHeader(request);
+  if (!metaFallback) return base;
+  const extras: string[] = [];
+  if (metaFallback.fbc && !request.cookies.get('_fbc')?.value) {
+    extras.push(`_fbc=${encodeURIComponent(metaFallback.fbc)}`);
+  }
+  if (metaFallback.fbp && !request.cookies.get('_fbp')?.value) {
+    extras.push(`_fbp=${encodeURIComponent(metaFallback.fbp)}`);
+  }
+  if (metaFallback.externalId && !request.cookies.get('utekos_external_id')?.value) {
+    extras.push(`utekos_external_id=${encodeURIComponent(metaFallback.externalId)}`);
+  }
+  return [base, ...extras].filter(Boolean).join('; ');
+}
+
 export async function forwardKlarnaProspect(
   request: NextRequest,
   session: Omit<KlarnaIdentitySession, 'expiresAt'>,
@@ -32,6 +51,7 @@ export async function forwardKlarnaProspect(
     action: 'save';
     cart: CartSnapshot;
   } & PreferenceWrite,
+  metaFallback?: KlarnaMetaStateContext,
 ) {
   const config = klarnaIdentityConfig();
   if (!config) throw new Error('Klarna identity unavailable');
@@ -44,7 +64,7 @@ export async function forwardKlarnaProspect(
     headers: {
       origin: request.nextUrl.origin,
       'content-type': 'application/json',
-      cookie: identityCookieHeader(request),
+      cookie: mergedIdentityCookieHeader(request, metaFallback),
       ...(clientIp ? { 'x-forwarded-for': clientIp } : {}),
       ...(userAgent ? { 'user-agent': userAgent } : {}),
       ...(referrer ? { referer: referrer } : {}),

@@ -291,6 +291,35 @@
     })
   }
 
+  function seedPagehideClickCookie(eventTime) {
+    if (readCookie('_fbc')) return null
+    var match = /[?&]fbclid=([^&#]+)/.exec(w.location.search || '')
+    if (!match || !match[1]) return null
+    var fbclid
+    try {
+      fbclid = decodeURIComponent(match[1].replace(/\+/g, ' ')).trim()
+    } catch {
+      return null
+    }
+    if (!fbclid || fbclid.length > 500 || !/^[A-Za-z0-9_.~-]+$/.test(fbclid)) {
+      return null
+    }
+    var parsedEventMs = eventTime ? Date.parse(eventTime) : NaN
+    var createdAtMs = isFinite(parsedEventMs) && parsedEventMs > 0 ? parsedEventMs : Date.now()
+    var fbc = 'fb.1.' + createdAtMs + '.' + fbclid.replace(/\./g, '__DOT__')
+    var domain = w.location.hostname === 'utekos.no' ||
+      /\.utekos\.no$/.test(w.location.hostname) ? '; Domain=.utekos.no' : ''
+    var secure = w.location.protocol === 'https:' ? '; Secure' : ''
+    try {
+      if (domain) d.cookie = '_fbc=; Path=/; Max-Age=0; SameSite=Lax' + secure
+      d.cookie = '_fbc=' + encodeURIComponent(fbc) +
+        '; Path=/; Max-Age=7776000; SameSite=Lax' + secure + domain
+      return readCookie('_fbc') === fbc ? fbc : null
+    } catch {
+      return null
+    }
+  }
+
   function hasDifferentLiveMetaIdentity(ids, eventTime) {
     var browserCookieMatches = cookieMatchesIdentity('_fbp', ids.fbp)
     if (!browserCookieMatches && ids.fbp === null && eventTime) {
@@ -353,6 +382,7 @@
     var cookie = '_fbc=' + encodeURIComponent(ids.fbc) +
       '; Path=/; Max-Age=' + maxAge + '; SameSite=Lax' + secure
     try {
+      if (domain) d.cookie = '_fbc=; Path=/; Max-Age=0; SameSite=Lax' + secure
       d.cookie = cookie + domain
       if (domain && !cookieMatchesIdentity('_fbc', ids.fbc)) d.cookie = cookie
     } catch {
@@ -367,7 +397,7 @@
     if (parts.length < 4 || parts[0] !== 'fb') return null
     var last = parts[parts.length - 1]
     var hasAppendix = parts.length >= 5 && /^[A-Za-z0-9_-]{8}$/.test(last)
-    var click = parts.slice(3, hasAppendix ? -1 : undefined).join('.').trim()
+    var click = parts.slice(3, hasAppendix ? -1 : undefined).join('.').replace(/__DOT__/g, '.').trim()
     return click || null
   }
 
@@ -827,6 +857,11 @@
         shouldWaitForMissingIdentity(eventKey, observedEventIdentity[eventKey])) {
       queuePendingFbcEvent(eventKey, entry)
       return
+    }
+
+    if (finishWaiting && observedEventIdentity[eventKey].fbc === null) {
+      var seededFbc = seedPagehideClickCookie(canonicalEvent.event_time)
+      if (seededFbc) observedEventIdentity[eventKey].fbc = seededFbc
     }
 
     if (hasDifferentLiveMetaIdentity(observedEventIdentity[eventKey], canonicalEvent.event_time) &&

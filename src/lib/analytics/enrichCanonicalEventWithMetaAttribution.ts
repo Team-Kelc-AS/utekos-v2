@@ -110,10 +110,13 @@ function writeMetaCookie(name: '_fbc' | '_fbp', value: string): boolean {
   try {
     const cookie = `${name}=${encodeURIComponent(value)}; Path=/; ` +
       `Max-Age=${remainingSeconds}; SameSite=Lax${secure}`
+    // Expire any stale host-only shadow cookie before writing the canonical
+    // domain cookie so host-only and `.utekos.no` scopes never coexist.
+    if (domain) {
+      document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax${secure}`
+    }
     document.cookie = `${cookie}${domain}`
     if (allCookieValuesMatch(name, value)) return true
-    // A host-only cookie can coexist with the domain cookie. Align that
-    // scope only for this already validated event identity.
     if (domain) document.cookie = cookie
     return allCookieValuesMatch(name, value)
   } catch {
@@ -503,21 +506,24 @@ export async function enrichCanonicalEventWithMetaAttribution<
   const liveFbcValues = [...new Set(readCookieValues('_fbc').filter(value =>
     observedIdentifier(value, Date.now()) !== undefined
   ))]
-  if (currentHref() === pageUrl && !observedUrlFbclid &&
-    !event.browser_id?.fbc && liveFbcValues.length > 1 &&
-    !selectMetaFbcCookie(liveFbcValues)) {
-    if (!ambiguousCookieReported) {
-      ambiguousCookieReported = true
-      reportClientCaughtError(new Error('meta_fbc_cookie_ambiguous'), 'meta.identifier_continuity')
-    }
-    const browserIds = { ...event.browser_id }
-    const clickIds = { ...event.click_id }
-    delete browserIds.fbc
-    delete clickIds.fbclid
-    return {
-      ...event,
-      browser_id: Object.keys(browserIds).length ? browserIds : undefined,
-      click_id: Object.keys(clickIds).length ? clickIds : undefined
+  if (currentHref() === pageUrl && !observedUrlFbclid && liveFbcValues.length > 1) {
+    const resolvedLiveFbc = selectMetaFbcCookie(liveFbcValues)
+    if (resolvedLiveFbc) {
+      writeMetaCookie('_fbc', resolvedLiveFbc)
+    } else if (!event.browser_id?.fbc) {
+      if (!ambiguousCookieReported) {
+        ambiguousCookieReported = true
+        reportClientCaughtError(new Error('meta_fbc_cookie_ambiguous'), 'meta.identifier_continuity')
+      }
+      const browserIds = { ...event.browser_id }
+      const clickIds = { ...event.click_id }
+      delete browserIds.fbc
+      delete clickIds.fbclid
+      return {
+        ...event,
+        browser_id: Object.keys(browserIds).length ? browserIds : undefined,
+        click_id: Object.keys(clickIds).length ? clickIds : undefined
+      }
     }
   }
   let urlFbclid = observedUrlFbclid

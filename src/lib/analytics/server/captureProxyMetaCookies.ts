@@ -4,6 +4,10 @@ import * as z from '@/lib/validation/zodMini'
 import { resolveTrackingAuthorization } from '@/lib/consent/resolveTrackingAuthorization'
 import { ensureCanonicalMetaBrowserIds } from './ensureCanonicalMetaBrowserIds'
 import { readObservedMetaFbclid } from '../metaFbclid'
+import {
+  META_CLICK_HANDOFF_MARKER,
+  META_CLICK_HANDOFF_TS_PARAM
+} from '../metaClickHandoff'
 import { extractFbclidFromFbc } from '../extractFbclidFromFbc'
 import { selectMetaFbcCookie } from '../selectMetaFbcCookie'
 import {
@@ -45,6 +49,13 @@ export function captureProxyMetaCookies(
 ): CookieSettings[] {
   const pageUrl = new URL(request.url)
   const observedFbclid = readObservedMetaFbclid(pageUrl.href).value
+  const isHandoffLanding =
+    pageUrl.searchParams.get(META_CLICK_HANDOFF_MARKER) === '1'
+  const rawHandoffTs = pageUrl.searchParams.get(META_CLICK_HANDOFF_TS_PARAM)
+  const handoffTsMs =
+    rawHandoffTs && /^\d{13}$/.test(rawHandoffTs) ? Number(rawHandoffTs) : undefined
+  pageUrl.searchParams.delete(META_CLICK_HANDOFF_MARKER)
+  pageUrl.searchParams.delete(META_CLICK_HANDOFF_TS_PARAM)
   if (pageUrl.searchParams.has('fbclid')) {
     // URLSearchParams also accepts encoded keys and later duplicates. Give the
     // server builder only the same first literal click seen by the client SDK.
@@ -61,6 +72,7 @@ export function captureProxyMetaCookies(
   )
   const cookieHeader = request.headers.get('cookie')
   let requestCookieChanged = false
+  let duplicateFbcHealed = false
   const selectCookie = (name: '_fbp' | '_fbc') => {
     const observed = readCookieValues(cookieHeader, name)
     const valid = [...new Set(observed.values.filter(validCookie))]
@@ -74,8 +86,14 @@ export function captureProxyMetaCookies(
     // the raw header, then pass only the unambiguous value to rendering.
     if (observed.count > 1 || (observed.count > 0 && !selected)) {
       requestCookieChanged = true
-      if (selected) request.cookies.set(name, selected)
-      else request.cookies.delete(name)
+      if (selected) {
+        request.cookies.set(name, selected)
+        if (name === '_fbc' && observed.count > 1 && valid.length > 1 && !observedFbclid) {
+          duplicateFbcHealed = true
+        }
+      } else {
+        request.cookies.delete(name)
+      }
     }
     if (observed.count && !selected &&
       (valid.length === 0 || eligible.length > 1 || !observedFbclid)) {
@@ -89,6 +107,28 @@ export function captureProxyMetaCookies(
   const restored: Array<{ name: '_fbp' | '_fbc'; value: string }> = []
   let fbp = selectCookie('_fbp')
   let fbc = selectCookie('_fbc')
+  const nowMs = Date.now()
+  if (duplicateFbcHealed && fbc && remainingFbcSeconds(fbc, nowMs) > 0) {
+    restored.push({ name: '_fbc', value: fbc })
+  }
+  // Preserve the exact original IAB click timestamp when Safari lands from
+  // our in-app browser handoff redirect (`utk_handoff=1&utk_fbc_ts=...`).
+  if (
+    !fbc &&
+    isHandoffLanding &&
+    observedFbclid &&
+    observedFbclidSchema.safeParse(observedFbclid).success &&
+    handoffTsMs !== undefined &&
+    Number.isSafeInteger(handoffTsMs) &&
+    handoffTsMs <= nowMs + 60_000 &&
+    nowMs - handoffTsMs <= 24 * 60 * 60 * 1000
+  ) {
+    const candidate = `fb.1.${handoffTsMs}.${observedFbclid.replace(/\./gu, '__DOT__')}`
+    if (validCookie(candidate) && remainingFbcSeconds(candidate, nowMs) > 0) {
+      fbc = candidate
+      restored.push({ name: '_fbc', value: fbc })
+    }
+  }
   // Safari may have expired the script-written cookies. Restore the exact
   // earlier values; a new URL click still mints a new fbc below.
   if (!fbp && backup.fbp) {

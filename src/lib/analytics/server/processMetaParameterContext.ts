@@ -10,6 +10,10 @@ import {
   type MetaParameterContextRequest,
   type MetaParameterContextResponse
 } from '../metaParameterContextContract'
+import {
+  isValidMetaFbclid,
+  readObservedMetaFbclid
+} from '../metaFbclid'
 
 const META_COOKIE_DOMAINS = ['utekos.no', 'localhost'] as const
 
@@ -25,15 +29,19 @@ export type ProcessedMetaParameterContext = {
   identifiers: MetaParameterContextResponse
 }
 
+function readRawUrlFbclidCandidate(pageUrl: URL): string | undefined {
+  const match = /[?&]fbclid(?:=([^&#]*)|(?=[&#]|$))/.exec(pageUrl.search)
+  if (!match) return undefined
+  return new URLSearchParams(`fbclid=${match[1] ?? ''}`).get('fbclid') ?? undefined
+}
+
 function mapQueryParameters(
   pageUrl: URL,
-  fallbackFbclid: string | undefined
+  fbclid: string | undefined
 ): QueryParams {
   const queryParameters = Object.fromEntries(
     pageUrl.searchParams.entries()
   )
-  const fbclid =
-    pageUrl.searchParams.get('fbclid') || fallbackFbclid
   if (fbclid) queryParameters.fbclid = fbclid
   else delete queryParameters.fbclid
 
@@ -44,12 +52,36 @@ export function processMetaParameterContext(
   input: ProcessMetaParameterContextInput
 ): ProcessedMetaParameterContext {
   const pageUrl = new URL(input.payload.page_url)
+  const observedUrlClick = readObservedMetaFbclid(pageUrl.href)
+  const urlFbclid = observedUrlClick.value
+  const invalidUrlClickMatchesFallback =
+    observedUrlClick.invalid &&
+    readRawUrlFbclidCandidate(pageUrl) === input.payload.fbclid
+  if (!urlFbclid) pageUrl.searchParams.delete('fbclid')
+  const fallbackFbclid =
+    isValidMetaFbclid(input.payload.fbclid) &&
+    !invalidUrlClickMatchesFallback ?
+      input.payload.fbclid
+    : undefined
+  const fbclid = urlFbclid ?? fallbackFbclid
+  let referrerForBuilder = input.payload.referrer_url ?? null
+  if (referrerForBuilder) {
+    try {
+      const referrerUrl = new URL(referrerForBuilder)
+      if (readObservedMetaFbclid(referrerUrl.href).invalid) {
+        referrerUrl.searchParams.delete('fbclid')
+        referrerForBuilder = referrerUrl.toString()
+      }
+    } catch {
+      referrerForBuilder = null
+    }
+  }
   const builder = new ParamBuilder([...META_COOKIE_DOMAINS])
   const context = new PlainDataObject(
     pageUrl.host,
-    mapQueryParameters(pageUrl, input.payload.fbclid),
+    mapQueryParameters(pageUrl, fbclid),
     input.cookies,
-    input.payload.referrer_url ?? null,
+    referrerForBuilder,
     null,
     input.clientIpAddress ?? null,
     pageUrl.protocol.slice(0, -1),

@@ -639,11 +639,22 @@ test('proxy keeps the matching genuine click when duplicate _fbc cookies disagre
     })
     await proxy(malformed)
     assert.equal(malformed.cookies.get('_fbc')?.value, matching)
-    const ambiguous = new NextRequest('https://utekos.no/produkter', {
-      headers: { accept: 'text/html', cookie: `_fbc=${matching}; _fbc=${other}` },
+    for (const values of [[matching, other], [other, matching]]) {
+      const duplicate = new NextRequest('https://utekos.no/produkter', {
+        headers: { accept: 'text/html', cookie: values.map(value => `_fbc=${value}`).join('; ') },
+      })
+      const healed = await proxy(duplicate)
+      const expectedOther = new RegExp(`^fb\\.1\\.${observedAt + 1}\\.OtherClick(?:\\.|$)`)
+      assert.match(duplicate.cookies.get('_fbc')?.value ?? '', expectedOther, 'newest valid click wins deterministically independent of cookie order')
+      assert.match(healed.cookies.get('_fbc')?.value ?? '', expectedOther, 'proxy writes canonical domain cookie to heal duplicate scopes')
+    }
+    const tiedA = `fb.1.${observedAt}.TiedClickA`
+    const tiedB = `fb.1.${observedAt}.TiedClickB`
+    const tied = new NextRequest('https://utekos.no/produkter', {
+      headers: { accept: 'text/html', cookie: `_fbc=${tiedA}; _fbc=${tiedB}` },
     })
-    await proxy(ambiguous)
-    assert.equal(ambiguous.cookies.get('_fbc'), undefined, 'no click may be guessed from cookie order')
+    await proxy(tied)
+    assert.equal(tied.cookies.get('_fbc'), undefined, 'same-millisecond distinct clicks cannot be guessed from cookie order')
     const sameClickLater = `fb.1.${observedAt + 1000}.MatchingClick`
     for (const values of [[matching, sameClickLater], [sameClickLater, matching]]) {
       const request = new NextRequest('https://utekos.no/produkter?fbclid=MatchingClick', {

@@ -594,16 +594,26 @@ test('the first clicked PageView delivers the same identity to Pixel without pre
   assert.ok(delivered.cookies.includes(`_fbp=${event.browser_id.fbp}`));
 });
 
-test('a PageView without a click does not guess between distinct live _fbc cookies', async t => {
+test('a PageView without a click selects the newest live _fbc cookie and refuses same-millisecond ties', async t => {
   const observedAt = Date.now() - 24 * 60 * 60 * 1000;
+  const newestFbc = `fb.1.${observedAt + 1}.SecondClick`;
   const api = await fixture(t, 'https://utekos.no/produkter/test-product', {
     metaHostFbcCookie: `fb.1.${observedAt}.FirstClick`,
-    metaCookie: `fb.1.${observedAt + 1}.SecondClick`,
+    metaCookie: newestFbc,
   });
   await api.waitFor('page_view');
   const event = api.events('page_view')[0];
-  assert.equal(event.browser_id?.fbc, undefined);
-  assert.equal(event.click_id?.fbclid, undefined);
+  assert.equal(event.browser_id?.fbc, newestFbc);
+  assert.equal(event.click_id?.fbclid, 'SecondClick');
+
+  const tiedApi = await fixture(t, 'https://utekos.no/produkter/test-product', {
+    metaHostFbcCookie: `fb.1.${observedAt}.TiedFirstClick`,
+    metaCookie: `fb.1.${observedAt}.TiedSecondClick`,
+  });
+  await tiedApi.waitFor('page_view');
+  const tiedEvent = tiedApi.events('page_view')[0];
+  assert.equal(tiedEvent.browser_id?.fbc, undefined);
+  assert.equal(tiedEvent.click_id?.fbclid, undefined);
 });
 
 test('a new URL click reaches Pixel despite an older host-scoped _fbc cookie', async t => {

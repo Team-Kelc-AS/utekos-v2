@@ -6,7 +6,7 @@ const { loadTypeScript } = require('./load-typescript.cjs');
 const token = 'fixture-validated-token-'.repeat(8);
 const userPage = '/produkter/comfyrobe?variant=1';
 const verified = { subject: 'fixture', email: 'fixture@example.test', name: 'Fixture', givenName: 'Fixture' };
-function fixture({ valid = true, state = true, receipt = true, failure = false } = {}) {
+function fixture({ valid = true, state = true, receipt = true, failure = false, stateData } = {}) {
   const calls = [], sessions = [];
   const { POST } = loadTypeScript('app/api/identity/klarna/complete/route.ts', {
     globals: { Buffer },
@@ -16,20 +16,20 @@ function fixture({ valid = true, state = true, receipt = true, failure = false }
       '@/lib/klarna/identity': {
         KLARNA_IDENTITY_SESSION_COOKIE: 'session-fixture', KLARNA_IDENTITY_STATE_COOKIE: 'state-fixture',
         klarnaIdentityConfig: () => ({ key: Buffer.alloc(32), clientId: 'fixture', issuer: 'https://login.klarna.com' }),
-        readKlarnaState: () => state ? { returnTo: userPage } : null,
+        readKlarnaState: () => state ? { returnTo: userPage, ...(stateData ?? {}) } : null,
         verifyKlarnaIdToken: async () => { if (!valid) throw new Error('unverified'); return verified; },
         klarnaIdentityVerificationFailure: () => ({ code: 'FIXTURE_REJECTED' }),
         createKlarnaSession: identity => { sessions.push(identity); return 'encrypted-session'; }, klarnaSessionMaxAge: 3600,
       },
-      '@/lib/klarna/prospect': { forwardKlarnaProspect: async (request, identity, input) => {
-        calls.push({ request, identity, input });
+      '@/lib/klarna/prospect': { forwardKlarnaProspect: async (request, identity, input, metaFallback) => {
+        calls.push({ request, identity, input, metaFallback });
         if (failure) throw new Error('durable queue unavailable');
         return Response.json({ stored: true, ...(receipt ? { login_event_id: input.login.eventId } : {}) });
       } },
     },
   });
-  return { calls, sessions, post: () => POST(new NextRequest('https://utekos.no/api/identity/klarna/complete', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: token }),
+  return { calls, sessions, post: (headers = {}) => POST(new NextRequest('https://utekos.no/api/identity/klarna/complete', {
+    method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ idToken: token }),
   })) };
 }
 
@@ -107,4 +107,41 @@ test('trusted prospect forwarding preserves browser IP, user agent, referrer and
   assert.deepEqual(body.login, login);
   assert.equal(body.identity.email, verified.email);
   assert.equal(body.identity.issuer, 'https://login.klarna.com');
+});
+
+test('Klarna completion restores dropped Meta attribution cookies from OAuth state and forwards them to backend', async () => {
+  const freshTs = Date.now() - 60_000;
+  const fbc = `fb.1.${freshTs}.IwY2xjawKlarnaRestoredClick`;
+  const fbp = `fb.1.${freshTs}.1122334455`;
+  const externalId = 'anon_aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+  const f = fixture({ stateData: { fbc, fbp, externalId } });
+  const response = await f.post();
+  assert.equal(response.status, 200);
+  assert.deepEqual({ ...f.calls[0].metaFallback }, { fbc, fbp, externalId });
+  const setCookies = response.headers.getSetCookie().join('\n');
+  assert.match(setCookies, new RegExp(`_fbc=${encodeURIComponent(fbc)}`));
+  assert.match(setCookies, new RegExp(`_fbp=${encodeURIComponent(fbp)}`));
+  assert.match(setCookies, new RegExp(`utekos_external_id=${encodeURIComponent(externalId)}`));
+
+  let forwarded;
+  const api = loadTypeScript('lib/klarna/prospect.ts', {
+    mocks: {
+      'next/server': { NextRequest },
+      '@vercel/functions/headers': { ipAddress: () => '192.0.2.17' },
+      './identity': { klarnaIdentityConfig: () => ({ issuer: 'https://login.klarna.com' }) },
+      '@/lib/tracking/backend': {
+        identityCookieHeader: () => '',
+        forwardTrackingRequest: async request => { forwarded = request; return Response.json({ stored: true }); },
+      },
+    },
+  });
+  await api.forwardKlarnaProspect(
+    new NextRequest('https://utekos.no/api/identity/klarna/complete', { headers: { 'user-agent': 'Safari' } }),
+    verified,
+    { action: 'login' },
+    { fbc, fbp, externalId },
+  );
+  assert.match(forwarded.headers.get('cookie'), new RegExp(`_fbc=${encodeURIComponent(fbc)}`));
+  assert.match(forwarded.headers.get('cookie'), new RegExp(`_fbp=${encodeURIComponent(fbp)}`));
+  assert.match(forwarded.headers.get('cookie'), new RegExp(`utekos_external_id=${encodeURIComponent(externalId)}`));
 });

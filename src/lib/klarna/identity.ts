@@ -32,9 +32,21 @@ const tokenBirthDateSchema = z.union([
   z.iso.datetime({ offset: true }),
 ]).transform(value => value.slice(0, 10));
 
+const metaCookiePattern = /^fb\.\d+\.\d{13}\.[^;\s]+$/;
+const externalIdPattern = /^[A-Za-z0-9._:-]{8,128}$/;
+
+export type KlarnaMetaStateContext = {
+  fbc?: string | undefined;
+  fbp?: string | undefined;
+  externalId?: string | undefined;
+};
+
 const stateSchema = z.strictObject({
   expiresAt: z.number().int(),
   returnTo: z.string().max(2048),
+  fbc: z.string().max(600).regex(metaCookiePattern).optional(),
+  fbp: z.string().max(128).regex(metaCookiePattern).optional(),
+  externalId: z.string().regex(externalIdPattern).optional(),
 });
 const sessionSchema = z.strictObject({
   expiresAt: z.number().int(),
@@ -102,8 +114,34 @@ function unseal(value: string | undefined, purpose: string, key: Buffer): unknow
   }
 }
 
-export function createKlarnaState(returnTo: string, key: Buffer) {
-  return seal({ expiresAt: Date.now() + STATE_SECONDS * 1000, returnTo }, 'klarna-state', key);
+function sanitizeMetaStateContext(
+  metaContext?: KlarnaMetaStateContext,
+): KlarnaMetaStateContext {
+  if (!metaContext) return {};
+  const fbc = typeof metaContext.fbc === 'string' && metaContext.fbc.length <= 600 &&
+    metaCookiePattern.test(metaContext.fbc) ? metaContext.fbc : undefined;
+  const fbp = typeof metaContext.fbp === 'string' && metaContext.fbp.length <= 128 &&
+    metaCookiePattern.test(metaContext.fbp) ? metaContext.fbp : undefined;
+  const externalId = typeof metaContext.externalId === 'string' &&
+    externalIdPattern.test(metaContext.externalId) ? metaContext.externalId : undefined;
+  return {
+    ...(fbc ? { fbc } : {}),
+    ...(fbp ? { fbp } : {}),
+    ...(externalId ? { externalId } : {}),
+  };
+}
+
+export function createKlarnaState(
+  returnTo: string,
+  key: Buffer,
+  metaContext?: KlarnaMetaStateContext,
+) {
+  const expiresAt = Date.now() + STATE_SECONDS * 1000;
+  const sanitized = sanitizeMetaStateContext(metaContext);
+  const sealed = seal({ expiresAt, returnTo, ...sanitized }, 'klarna-state', key);
+  // Never exceed standard 4 KB browser cookie limits if returnTo + fbc is large.
+  if (sealed.length <= 3800) return sealed;
+  return seal({ expiresAt, returnTo }, 'klarna-state', key);
 }
 
 export function readKlarnaState(value: string | undefined, key: Buffer) {

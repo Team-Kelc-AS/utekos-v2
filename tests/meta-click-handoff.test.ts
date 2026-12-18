@@ -89,3 +89,69 @@ test('the proxy restores the click on a document request from Safari', async () 
   assert.equal(response.headers.get('location'), `https://utekos.no/?fbclid=${fbclid}&utk_handoff=1`)
   assert.match(response.headers.get('cache-control') ?? '', /no-store/)
 })
+
+test('handoff preserves original click timestamp across IAB to Safari transition', async () => {
+  const clickAtMs = Date.now() - 10 * 60 * 1000
+  const inAppUrl = metaClickHandoffHref({
+    fbclid,
+    fbcCreatedAtMs: clickAtMs,
+    href: 'https://utekos.no/produkter/techdown?farge=svart#info',
+    userAgent: instagram
+  })
+  assert.equal(
+    inAppUrl,
+    `https://utekos.no/produkter/techdown?farge=svart&utk_fbclid=${fbclid}&utk_fbc_ts=${clickAtMs}#info`
+  )
+  assert.equal(
+    withoutMetaClickHandoff(inAppUrl!),
+    'https://utekos.no/produkter/techdown?farge=svart#info'
+  )
+  assert.equal(
+    searchWithoutMetaClickHandoff(`farge=svart&utk_fbclid=${fbclid}&utk_fbc_ts=${clickAtMs}`),
+    'farge=svart'
+  )
+  const redirectTarget = metaClickHandoffRedirect(new URL(inAppUrl!), safari)
+  assert.equal(
+    redirectTarget?.href,
+    `https://utekos.no/produkter/techdown?farge=svart&fbclid=${fbclid}&utk_handoff=1&utk_fbc_ts=${clickAtMs}#info`
+  )
+
+  const saved = {
+    enabled: process.env.NEXT_PUBLIC_TRACKING_ENABLED,
+    publicEnv: process.env.NEXT_PUBLIC_VERCEL_ENV,
+    serverEnv: process.env.VERCEL_ENV
+  }
+  try {
+    process.env.NEXT_PUBLIC_TRACKING_ENABLED = 'true'
+    process.env.NEXT_PUBLIC_VERCEL_ENV = 'production'
+    process.env.VERCEL_ENV = 'production'
+    const { proxy } = await import('../src/proxy')
+    const safariLanding = metaClickHandoffRedirect(
+      new URL(`https://utekos.no/produkter?utk_fbclid=${fbclid}&utk_fbc_ts=${clickAtMs}`),
+      safari
+    )
+    assert.equal(
+      safariLanding?.href,
+      `https://utekos.no/produkter?fbclid=${fbclid}&utk_handoff=1&utk_fbc_ts=${clickAtMs}`
+    )
+    const landed = await proxy(new NextRequest(safariLanding!.href, {
+      headers: {
+        accept: 'text/html',
+        'sec-fetch-dest': 'document',
+        'sec-fetch-mode': 'navigate',
+        'user-agent': safari
+      }
+    }))
+    const restoredFbc = landed.cookies.get('_fbc')?.value ?? ''
+    assert.match(restoredFbc, new RegExp(`^fb\\.1\\.${clickAtMs}\\.${fbclid}(?:\\.|$)`))
+  } finally {
+    for (const [key, value] of Object.entries({
+      NEXT_PUBLIC_TRACKING_ENABLED: saved.enabled,
+      NEXT_PUBLIC_VERCEL_ENV: saved.publicEnv,
+      VERCEL_ENV: saved.serverEnv
+    })) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  }
+})

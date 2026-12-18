@@ -1,5 +1,7 @@
 const META_COOKIE_PREFIX = 'fb'
 const META_APPENDIX_PATTERN = /^[A-Za-z0-9_-]{8}$/
+const META_DOT_ESCAPE = '__DOT__'
+const MAX_SYNTHESIZED_FBCLID_LENGTH = 500
 
 /**
  * Extracts the Meta click ID from an `_fbc` / `fbc` value.
@@ -27,7 +29,10 @@ export function extractFbclidFromFbc(
     META_APPENDIX_PATTERN.test(lastSegment)
   const clickIdSegments =
     hasAppendix ? segments.slice(3, -1) : segments.slice(3)
-  const fbclid = clickIdSegments.join('.').trim()
+  const fbclid = clickIdSegments
+    .join('.')
+    .replaceAll(META_DOT_ESCAPE, '.')
+    .trim()
 
   return fbclid.length > 0 ? fbclid : undefined
 }
@@ -49,7 +54,7 @@ export function ensureFbclidFromFbc(input: {
   return { ...existing, fbclid: derived }
 }
 
-const SYNTHESIZED_FBC_CLICK_ID_PATTERN = /^[A-Za-z0-9_-]+$/
+const SYNTHESIZED_FBC_CLICK_ID_PATTERN = /^[A-Za-z0-9_.~-]+$/
 
 /**
  * Synthesizes a Meta `_fbc` value from a genuine fbclid when the browser
@@ -69,6 +74,7 @@ export function ensureFbcFromFbclid(input: {
   const fbclid = input.fbclid?.trim()
   if (
     !fbclid ||
+    fbclid.length > MAX_SYNTHESIZED_FBCLID_LENGTH ||
     !SYNTHESIZED_FBC_CLICK_ID_PATTERN.test(fbclid)
   ) {
     return undefined
@@ -82,5 +88,5 @@ export function ensureFbcFromFbclid(input: {
     firstObservedMs <= 0
   )
     return undefined
-  return `fb.1.${firstObservedMs}.${fbclid}`
+  return `fb.1.${firstObservedMs}.${fbclid.replace(/\./gu, META_DOT_ESCAPE)}`
 }

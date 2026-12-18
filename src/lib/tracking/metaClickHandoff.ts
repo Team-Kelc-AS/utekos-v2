@@ -39,6 +39,7 @@ export function applyMetaClickHandoff(now = Date.now()) {
     }
     const next = metaClickHandoffHref({
       fbclid: extractFbclidFromFbc(fbc),
+      fbcCreatedAtMs: createdAt,
       href: window.location.href,
       userAgent: navigator.userAgent
     })
