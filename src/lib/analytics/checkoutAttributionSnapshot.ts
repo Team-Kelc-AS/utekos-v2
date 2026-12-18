@@ -48,11 +48,13 @@ const browserAttributeKeys = {
   ga_cookie: 'ga_cookie',
   ga_session_id: 'ga_session_id',
   sc_cookie1: '_scid',
+  ttp: '_ttp',
   uet_session: '_uetsid',
   uet_visitor: '_uetvid'
 } as const
 
 const clickAttributeKeys = {
+  ctwa_clid: 'ctwa_clid',
   dclid: 'dclid',
   epik: 'epik',
   fbclid: 'fbclid',
@@ -192,6 +194,7 @@ export function createCheckoutAttributionSnapshot(
         fbc: browserAttributeKeys.fbc,
         fbp: browserAttributeKeys.fbp,
         sc_cookie1: browserAttributeKeys.sc_cookie1,
+        ttp: browserAttributeKeys.ttp,
         uet_session: browserAttributeKeys.uet_session,
         uet_visitor: browserAttributeKeys.uet_visitor
       })
@@ -413,6 +416,7 @@ export function parseOrderAttributionFromNoteAttributes(
       'fbc',
       'fbp',
       'sc_cookie1',
+      'ttp',
       'uet_session',
       'uet_visitor'
     ] as const) {

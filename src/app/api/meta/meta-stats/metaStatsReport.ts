@@ -65,7 +65,7 @@ type MetaApiResponse = {
   error?: { code?: unknown; error_subcode?: unknown };
 };
 
-const GRAPH_API_VERSION = "v26.0";
+const GRAPH_API_VERSION = "v27.0";
 const MAX_STATS_PAGES = 20;
 
 function formatGraphError(body: MetaApiResponse, status: number) {

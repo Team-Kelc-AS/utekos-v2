@@ -5,12 +5,17 @@ const CLICK_ID_LOCAL_KEY = 'utekos_click_ids_v1'
 const CLICK_ID_LOCAL_TTL_MS = 90 * 24 * 60 * 60 * 1000
 
 export const CLICK_ID_PARAMETERS = [
+  'ctwa_clid',
+  'dclid',
   'epik',
   'fbclid',
+  'gbraid',
+  'gclid',
   'msclkid',
   'sc_click_id',
   'ttclid',
   'twclid',
+  'wbraid',
 ] as const
 
 export const SNAPCHAT_CLICK_ID_QUERY_PARAMETER = 'ScCid'

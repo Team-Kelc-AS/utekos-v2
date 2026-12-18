@@ -42,12 +42,14 @@ const CAMPAIGN_SOURCE_LABELS: Record<string, string> = {
   pinterest: "Pinterest",
   snapchat: "Snapchat",
   tiktok: "TikTok",
+  whatsapp: "WhatsApp",
   x: "X",
 };
 
 // Checked in order: the click ID of the ad click that brought the buyer.
 const CLICK_ID_LABELS: ReadonlyArray<[string, string]> = [
   ["fbclid", "Meta"],
+  ["ctwa_clid", "WhatsApp"],
   ["gclid", "Google"],
   ["gbraid", "Google"],
   ["wbraid", "Google"],

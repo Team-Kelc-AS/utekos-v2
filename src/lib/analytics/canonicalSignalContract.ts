@@ -1,6 +1,7 @@
 import * as z from '@/lib/validation/zodMini'
 
 export const canonicalClickIdsSchema = z.strictObject({
+  ctwa_clid: z.optional(z.string().check(z.minLength(1))),
   dclid: z.optional(z.string().check(z.minLength(1))),
   epik: z.optional(z.string().check(z.minLength(1))),
   fbclid: z.optional(z.string().check(z.minLength(1))),

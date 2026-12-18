@@ -9,7 +9,7 @@ export function facebookConfig() {
   const appSecret = process.env.FACEBOOK_LOGIN_APP_SECRET;
   const key = Buffer.from(process.env.FACEBOOK_LOGIN_IDENTITY_KEY ?? '', 'base64');
   if (!appId || !/^\d+$/.test(appId) || !appSecret || key.length !== 32) throw new Error('Facebook unavailable');
-  return { appId, appSecret, key, apiVersion: 'v26.0' };
+  return { appId, appSecret, key, apiVersion: 'v27.0' };
 }
 export function sealSession(value: { expiresAt: number; userId?: string }, purpose: string) {
   const iv = randomBytes(12);
