@@ -1,4 +1,4 @@
-import { measurements, characters } from "engine/body.mjs";
+import { measurements, characters, minimums } from "engine/body.mjs";
 import { sizeTable, suggestedSize } from "engine/fit.mjs";
 import { drape } from "engine/drape.mjs";
 import { createViewer } from "./viewer.mjs";
@@ -12,6 +12,25 @@ for (const size of sizes) {
   size.jacket = (size.parka * 80) / 103;
 }
 const press = (node, on) => node.setAttribute("aria-pressed", String(on));
+// Realistic adult ranges per figure, in cm. They keep the rig inside the
+// shapes it can show well and still cover the people the sizes are made for.
+// The rig's own height-based minimums still apply on top of these.
+const ranges = {
+  woman: { height: [150, 190], chest: [76, 130], waist: [60, 118], hips: [84, 135] },
+  man: { height: [160, 205], chest: [84, 135], waist: [68, 125], hips: [86, 130] },
+};
+const range = (key, s = state) => {
+  const [min, max] = ranges[s.gender][key];
+  return key === "height"
+    ? [min, max]
+    : [Math.min(max, Math.max(min, minimums(s.height)[key])), max];
+};
+const clampBody = (s) => {
+  for (const key of ["height", "chest", "waist", "hips"]) {
+    const [min, max] = range(key, s);
+    s[key] = Math.min(max, Math.max(min, s[key]));
+  }
+};
 const initial = (gender) => {
   const { height, chest, waist, hips, projection } = characters[gender];
   return {
@@ -254,7 +273,7 @@ const fields = [
     if (key === "neckFloor") {
       input.min = state.height - 32;
       input.max = state.height - 21;
-    }
+    } else if (key in ranges.woman) [input.min, input.max] = range(key);
     input.value = state[key] ?? seam();
     out.textContent =
       key === "projection" ? input.value + "/10" : cm(Number(input.value));
@@ -395,6 +414,7 @@ function analysis() {
   widthNote();
 }
 function sync() {
+  clampBody(state);
   if (state.auto)
     state.index = suggestedSize(sizes, state)?.index ?? state.index;
   if (state.other === state.index) state.other = compareWith();

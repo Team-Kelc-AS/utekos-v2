@@ -3,7 +3,8 @@ import styles from "./room.module.css";
 
 export const metadata: Metadata = {
   title: { absolute: "Utekos Fittingroom · Utekos TechDown™" },
-  robots: { index: false, follow: false, noarchive: true },
+  description:
+    "Prøv Utekos TechDown™ i 3D. Tilpass figuren til målene dine, sammenlign størrelser og se plagget i lang, oppjustert, parkas og jakke.",
   referrer: "no-referrer",
 };
 
