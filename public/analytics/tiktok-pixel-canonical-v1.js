@@ -182,7 +182,9 @@
       }
       var name = text(item.item_name)
       if (name) entry.content_name = name
-      var price = finiteNumber(item.price)
+      var price = finiteNumber(item.final_unit_price)
+      if (price === undefined) price = finiteNumber(item.unit_price)
+      if (price === undefined) price = finiteNumber(item.price)
       if (price !== undefined && price >= 0) entry.price = price
       contents.push(entry)
     }

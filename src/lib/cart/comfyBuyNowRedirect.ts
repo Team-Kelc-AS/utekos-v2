@@ -22,6 +22,7 @@ import { resolveCampaignAttribution } from "@/lib/analytics/campaignAttributionS
 import { resolveTrackingAuthorization } from "@/lib/consent/resolveTrackingAuthorization";
 
 const clickParameters = [
+  "ctwa_clid",
   "dclid",
   "epik",
   "gbraid",
@@ -39,6 +40,7 @@ const browserCookies = {
   uet_session: "_uetsid",
   uet_visitor: "_uetvid",
   sc_cookie1: "_scid",
+  ttp: "_ttp",
 } as const;
 const reservedParameters = new Set([
   "channel",

@@ -14,6 +14,12 @@ export function Tracking() {
     <Script src="/analytics/pinterest-tag-canonical-v1.js" strategy="afterInteractive" />
     {/* Snap Pixel loads scevent.min.js only after a marketing-consented Canonical event. */}
     <Script src="/analytics/snapchat-pixel-canonical-v1.js" strategy="afterInteractive" />
+    {/* TikTok Pixel stays a safe no-op until NEXT_PUBLIC_TIKTOK_PIXEL_ID is configured. */}
+    <Script
+      src="/analytics/tiktok-pixel-canonical-v1.js"
+      data-tiktok-pixel-id={process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID}
+      strategy="afterInteractive"
+    />
     <Runtime />
   </>;
 }

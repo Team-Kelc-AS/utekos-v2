@@ -13,7 +13,8 @@ const SCRIPT_SOURCES: Record<string, string> = {
   's.pinimg.com': 'pinterest',
   'ct.pinterest.com': 'pinterest',
   'sc-static.net': 'snapchat',
-  'tr.snapchat.com': 'snapchat'
+  'tr.snapchat.com': 'snapchat',
+  'analytics.tiktok.com': 'tiktok'
 }
 const SOURCE_LABELS = new Set([
   ...Object.values(SCRIPT_SOURCES), 'browser-extension', 'site-proxy',
@@ -54,6 +55,7 @@ export function sanitizeClientErrorFilename(value: string): string {
     if (path === '/analytics/meta-pixel-canonical-v1.js') return path
     if (path === '/analytics/pinterest-tag-canonical-v1.js') return path
     if (path === '/analytics/snapchat-pixel-canonical-v1.js') return path
+    if (path === '/analytics/tiktok-pixel-canonical-v1.js') return path
     if (/^\/_next\/static\/[A-Za-z0-9_./-]+\.m?js$/.test(path) && path.length <= 512) {
       return path
     }

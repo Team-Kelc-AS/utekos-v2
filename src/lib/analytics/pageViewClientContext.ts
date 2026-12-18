@@ -102,12 +102,14 @@ export function extractBrowserIds(
     const uetVisitor = extractMicrosoftUetCookieToken(rawUetVisitor) ?? rawUetVisitor
     const uetMsclkid = parseMicrosoftUetMsclkidCookie(rawUetMsclkid)
     const snapchatCookie = cookies.get('_scid')
+    const tikTokCookie = cookies.get('_ttp')
     if (fbp) identifiers.fbp = fbp
     if (fbc) identifiers.fbc = fbc
     if (uetSession) identifiers.uet_session = uetSession
     if (uetVisitor) identifiers.uet_visitor = uetVisitor
     if (uetMsclkid) identifiers.uet_msclkid = rawUetMsclkid!
     if (snapchatCookie) identifiers.sc_cookie1 = snapchatCookie
+    if (tikTokCookie) identifiers.ttp = tikTokCookie
   }
 
   if (consent.analytics === 'granted') {
