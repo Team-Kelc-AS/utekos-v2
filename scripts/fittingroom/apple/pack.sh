@@ -19,4 +19,5 @@ usdzip --arkitAsset source/model.usda Studio.rkassets/TechDown.usdz
 usdchecker Studio.rkassets/TechDown.usdz
 cp "$base/Scene.usda" Studio.rkassets/
 usdchecker Studio.rkassets/Scene.usda
-xcrun realitytool compile --output-reality Studio.reality --platform iphonesimulator --deployment-target 26.0 Studio.rkassets
+# The realitytool agent rejects a relative asset folder with exit status 64.
+xcrun realitytool compile --output-reality Studio.reality --platform iphonesimulator --deployment-target 26.0 "$PWD/Studio.rkassets"
