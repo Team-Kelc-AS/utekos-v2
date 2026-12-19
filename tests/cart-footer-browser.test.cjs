@@ -87,8 +87,8 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         });
         assert.ok(Math.abs(geometry.bottom - height) <= 2);
         assert.equal(geometry.gap, '12px');
-        assert.equal(geometry.padding, '16px');
-        assert.equal(geometry.buttonHeight, 48);
+        assert.equal(geometry.padding, '16px 24px 24px');
+        assert.equal(geometry.buttonHeight, 52);
         assert.equal(geometry.amount, '69900');
         assert.equal(geometry.theme, 'dark');
         assert.equal(geometry.overflow, false);
@@ -109,6 +109,16 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         await page.waitForFunction(() => document.querySelector('klarna-placement[data-purchase-amount="139800"]'));
         assert.ok(await page.evaluate(() => window.cartPlacementRefreshes >= 2));
 
+        // Shopify's own line discount is shown as a price before, a percent and a saving row.
+        cart = { ...cart, subtotal: money(1258.2), total: money(1258.2), lines: [{ ...cart.lines[0], total: money(1258.2), listTotal: money(1398), discounts: [{ label: 'Fixture-rabatt', amount: money(139.8) }] }] };
+        await refresh();
+        await footer.getByText('Du sparer').waitFor();
+        assert.match(await footer.innerText(), /−139,80\s*kr/);
+        const lineText = await page.getByRole('list', { name: 'Varer i handlekurven' }).innerText();
+        assert.match(lineText, /−10\s*%/);
+        assert.match(lineText, /1\s398\skr/);
+        assert.match(lineText, /Fixture-rabatt/);
+
         cart = { ...cart, lines: cart.lines.map(line => ({ ...line, available: false })) };
         await refresh();
         await footer.getByRole('alert').waitFor();
@@ -118,6 +128,21 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         await refresh();
         await page.waitForFunction(() => document.querySelector('klarna-placement[data-purchase-amount="125820"]'));
         assert.equal(await footer.getByRole('button', { name: 'Betal med Klarna', exact: true }).count(), 0);
+
+        // Phones in landscape: the whole drawer scrolls, the close button stays pinned and checkout stays reachable.
+        if (width === 390) {
+          await page.setViewportSize({ width: 844, height: 390 });
+          const short = await page.getByRole('dialog').evaluate(async dialog => {
+            dialog.scrollTop = dialog.scrollHeight;
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const checkout = dialog.querySelector('[data-slot="drawer-footer"] button[aria-label^="Gå til kassen"]').getBoundingClientRect();
+            const close = dialog.querySelector('button[aria-label="Lukk"]').getBoundingClientRect();
+            return { scrolls: dialog.scrollHeight > dialog.clientHeight, checkoutBottom: checkout.bottom, closeTop: close.top, viewport: innerHeight };
+          });
+          assert.equal(short.scrolls, true);
+          assert.ok(short.checkoutBottom <= short.viewport);
+          assert.ok(short.closeTop >= 0);
+        }
         await footer.getByRole('button', { name: /Gå til kassen med subtotal/ }).click();
         await page.waitForURL('**/__cart-footer-fixture-checkout');
         assert.equal(checkoutRequests, 1);

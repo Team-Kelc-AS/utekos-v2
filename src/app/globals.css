@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "tw-animate-css";
 @import "./product-variant-theme.css";
+@import "./gradients.css";
 @source not "../lib/google-customer-reviews/shell.generated.json";
 
 .typeset-docs {

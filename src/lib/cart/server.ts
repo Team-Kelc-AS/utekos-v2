@@ -97,6 +97,14 @@ export async function cartView(
         available: isPublicProduct(product.handle) && l.merchandise.availableForSale,
         image: l.merchandise.image,
         total: l.cost.totalAmount,
+        listTotal: l.cost.subtotalAmount ?? l.cost.totalAmount,
+        compareAtUnit: l.merchandise.compareAtPrice ?? null,
+        discounts: (l.discountAllocations ?? [])
+          .filter((allocation) => Number(allocation.discountedAmount.amount) > 0)
+          .map((allocation) => ({
+            label: allocation.title || allocation.code || null,
+            amount: allocation.discountedAmount,
+          })),
         commerce: cartLineCommerce(
           { ...product, collections },
           l.merchandise,

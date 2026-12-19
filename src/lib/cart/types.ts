@@ -13,6 +13,14 @@ export type CartLine = {
   available: boolean;
   image: ProductImage | null;
   total: Money;
+  /**
+   * Display only, never used for event values. The line before Shopify's line
+   * discounts, the variant's compare-at price, and the line discounts with the
+   * title or code that Shopify shows the buyer.
+   */
+  listTotal?: Money;
+  compareAtUnit?: Money | null;
+  discounts?: { label: string | null; amount: Money }[];
   commerce: CanonicalCommerceValue;
 };
 export type Cart = {
