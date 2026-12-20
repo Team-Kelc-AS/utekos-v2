@@ -84,10 +84,21 @@ test('a no-query permalink replaces an older Shopify click attribute with the va
   assert.equal(diagnostic.checkout_click_pair_matches, true);
 });
 
-test('ambiguous Meta cookies do not choose a click for a no-query permalink', () => {
+test('the newest distinct click wins on a no-query permalink independent of cookie order', () => {
+  const timestamp = Date.now() - 60_000;
+  for (const values of [['FirstClick', 'SecondClick'], ['SecondClick', 'FirstClick']]) {
+    const cookie = values.map(click => `_fbc=fb.1.${timestamp + Number(click === 'SecondClick')}.${click}`).join('; ');
+    const response = GET(new NextRequest('https://utekos.no/comfyrobe-xs', { headers: { cookie } }));
+    const url = new URL(response.headers.get('location'));
+    assert.equal(url.searchParams.get('attributes[fbclid]'), 'SecondClick');
+    assert.ok(url.searchParams.get('attributes[_fbc]').startsWith(`fb.1.${timestamp + 1}.SecondClick`));
+  }
+});
+
+test('distinct Meta clicks at the same millisecond are ambiguous for a no-query permalink', () => {
   const timestamp = Date.now() - 60_000;
   const response = GET(new NextRequest('https://utekos.no/comfyrobe-xs', {
-    headers: { cookie: `_fbc=fb.1.${timestamp}.FirstClick; _fbc=fb.1.${timestamp + 1}.SecondClick` },
+    headers: { cookie: `_fbc=fb.1.${timestamp}.FirstClick; _fbc=fb.1.${timestamp}.SecondClick` },
   }));
   const url = new URL(response.headers.get('location'));
   assert.equal(url.searchParams.get('attributes[_fbc]'), null);

@@ -1,5 +1,6 @@
 import { isPublicProduct } from '@/lib/products/publicProduct';
 import 'server-only';
+import { productFacts } from '@/lib/product-card/catalogFacts';
 import { completeConnection } from './completeConnection';
 import { cacheLife } from 'next/dist/server/use-cache/cache-life';
 import { cacheTag } from 'next/dist/server/use-cache/cache-tag';
@@ -18,7 +19,8 @@ type ProductResponse = Omit<ShopifyProduct, 'options'> & {
 
 export async function getProduct(handle: string): Promise<ShopifyProduct | null> {
   'use cache';
-  if (!isPublicProduct(handle)) return null;
+  const card = productFacts(handle);
+  if (!isPublicProduct(handle) || (card && !card.channels.storefront)) return null;
   cacheTag('shopify:products', `shopify:product:${handle}`);
   const { product } = await shopifyFetch<{ product: ProductResponse | null }, { handle: string }>({
     query: PRODUCT_QUERY, variables: { handle },
@@ -49,7 +51,9 @@ export async function getProduct(handle: string): Promise<ShopifyProduct | null>
   ]);
   cacheLife('minutes');
   return {
-    ...product, images, variants, collections,
+    ...product, images, collections,
+    variants: card?.productId === product.id ? { ...variants, nodes: variants.nodes.filter(node =>
+      card.variants.some(v => v.id === node.id.split('/').at(-1))) } : variants,
     // Preserve the UI contract while using Storefront 2026-10's optionValues.
     options: product.options.map(option => ({ name: option.name, values: option.optionValues.map(value => value.name) })),
   };

@@ -1,4 +1,5 @@
 import 'server-only';
+import { productFacts } from '@/lib/product-card/catalogFacts';
 import { techDownModelPath } from "@/lib/products/techDownModel";
 import type { BreadcrumbList, Graph, Offer, Product, ProductGroup, Review, WithContext } from 'schema-dts';
 import type { ShopifyProduct, ProductVariant } from '@/lib/shopify/product-types';
@@ -17,6 +18,7 @@ import { utekosTechDown } from './techdown/UtekosTechDown';
 import { utekosMikrofiber } from './mikrofiber/UtekosMikrofiber';
 import { utekosDun } from './dun/UtekosDun';
 import { stapper } from './stapper/Stapper';
+import { comfyrobe } from './comfyrobe/Comfyrobe';
 
 type ProductNode = Extract<Product, { '@type': 'Product' }>;
 type OfferNode = Extract<Offer, { '@type': 'Offer' }>;
@@ -26,6 +28,7 @@ const definitions = new Map<string, Definition>([
   ['utekos-mikrofiber', { product: utekosMikrofiber, variants: utekosMikrofiber.hasVariant }],
   ['utekos-dun', { product: utekosDun, variants: utekosDun.hasVariant }],
   ['utekos-stapper', { product: stapper, variants: [stapper] }],
+  ['comfyrobe', { product: comfyrobe, variants: comfyrobe.hasVariant }],
 ]);
 
 function option(variant: ProductVariant, names: string[]) {
@@ -85,13 +88,20 @@ function offerFor(handle: string, variant: ProductVariant, url: string): OfferNo
   };
 }
 
+const EXCLUDED_VARIANT_IDS = new Set([
+  'gid://shopify/ProductVariant/43959919083768',
+]);
+
 /**
  * One canonical ProductGroup with directly selectable variant URLs. Layouts
  * persist during query-string navigation, so include all current variants.
  * https://developers.google.com/search/docs/appearance/structured-data/product-variants
  */
 export function buildProductJsonLd(product: ShopifyProduct, reviews: JudgeMeReviews | null): WithContext<Product | ProductGroup> | null {
-  if (product.variants.nodes.length === 0) return null;
+  const card = productFacts(product.handle);
+  if (card && !card.channels.jsonLd) return null;
+  const activeNodes = product.variants.nodes.filter(variant => !EXCLUDED_VARIANT_IDS.has(variant.id));
+  if (activeNodes.length === 0) return null;
   const canonical = absoluteUrl(productPath(product.handle));
   const groupId = productGroupId(canonical);
   const definition = definitions.get(product.handle);
@@ -109,7 +119,8 @@ export function buildProductJsonLd(product: ShopifyProduct, reviews: JudgeMeRevi
       },
     }),
   };
-  const variants: ProductNode[] = product.variants.nodes.map(variant => {
+  const variants: ProductNode[] = activeNodes.map(variant => {
+    const grams = card?.variants.find(v => v.id === variant.id.split('/').at(-1))?.weightG;
     const template = definition?.variants.find(item => item.productID === variant.id);
     const color = option(variant, ['farge', 'color']);
     const size = option(variant, ['størrelse', 'size', 'str']);
@@ -117,7 +128,7 @@ export function buildProductJsonLd(product: ShopifyProduct, reviews: JudgeMeRevi
     const pattern = option(variant, ['pattern', 'mønster']);
     const gender = option(variant, ['gender', 'kjønn']);
     // Gift card denominations are not color/size options; name each value distinctly.
-    const giftCardValue = isGiftCardProduct(product) && product.variants.nodes.length > 1 ? giftCardValueLabel(variant) : undefined;
+    const giftCardValue = isGiftCardProduct(product) && activeNodes.length > 1 ? giftCardValueLabel(variant) : undefined;
     const url = `${canonical}?variant=${variant.id.split('/').pop()}`;
     const gallery = productGallery(product, variant);
     const image = [...new Set([...gallery.desktop, ...gallery.mobile].map(item => absoluteUrl(item.url)))];
@@ -133,7 +144,8 @@ export function buildProductJsonLd(product: ShopifyProduct, reviews: JudgeMeRevi
       ...(color && { color }), ...(swatch && { colorSwatch: swatch }), ...(size && { size }),
       ...(material && { material }), ...(pattern && { pattern }),
       ...(gender && { audience: { '@type': 'PeopleAudience', suggestedGender: gender.toLowerCase() } }),
-      ...(template?.weight && { weight: template.weight }),
+      ...(grams ? { weight: { '@type': 'QuantitativeValue' as const, value: grams / 1000, unitCode: 'KGM' } }
+        : template?.weight && { weight: template.weight }),
       ...(template?.hasMeasurement && { hasMeasurement: template.hasMeasurement }),
       ...(offers && { offers }),
     };
@@ -150,7 +162,7 @@ export function buildProductJsonLd(product: ShopifyProduct, reviews: JudgeMeRevi
     '@context': 'https://schema.org', '@type': 'ProductGroup', '@id': groupId,
     ...shared, productGroupID: product.id.split('/').pop(), url: canonical,
     image: [...new Set(variants.flatMap(variant => Array.isArray(variant.image) ? variant.image : []))],
-    variesBy: variesBy.filter(([, names]) => new Set(product.variants.nodes.map(variant => option(variant, [...names])).filter(Boolean)).size > 1).map(([property]) => `https://schema.org/${property}`),
+    variesBy: variesBy.filter(([, names]) => new Set(activeNodes.map(variant => option(variant, [...names])).filter(Boolean)).size > 1).map(([property]) => `https://schema.org/${property}`),
     ...reviewProperties(reviews, canonical),
     hasVariant: variants.map(variant => ({ ...variant, isVariantOf: { '@id': groupId } })),
   };

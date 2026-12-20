@@ -71,7 +71,7 @@ export type UtekosMikrofiber = Omit<WithContext<ProductGroup>, 'hasVariant'> & {
  * https://utekos.no/frakt-og-retur (frakt/retur kontrollert samme dag).
  *
  * Til gjennomgang:
- * - Vekt følger hver Shopify-variant (700/800 g), ikke generell ca.-vekt.
+ * - Vekt følger veide nettotalvekter: Medium 1 000 g og Large 1 100 g.
  * - Mål følger utekosData i sizeGuideData.ts. Eldre resolved_data har andre mål;
  * - den nåværende størrelsestabellen er brukt. Large Fjellblå-bildet viser to farger;
  * - koblingen til den blå varianten kommer fra Shopify, ikke bilderekkefølge.
@@ -149,7 +149,7 @@ export const mikrofiberVariants: MikrofiberVariant[] = [
     },
     "weight": {
       "@type": "QuantitativeValue",
-      "value": 700,
+      "value": 1000,
       "unitCode": "GRM"
     },
     "hasMeasurement": [
@@ -244,7 +244,7 @@ export const mikrofiberVariants: MikrofiberVariant[] = [
     },
     "weight": {
       "@type": "QuantitativeValue",
-      "value": 800,
+      "value": 1100,
       "unitCode": "GRM"
     },
     "hasMeasurement": [
@@ -339,7 +339,7 @@ export const mikrofiberVariants: MikrofiberVariant[] = [
     },
     "weight": {
       "@type": "QuantitativeValue",
-      "value": 700,
+      "value": 1000,
       "unitCode": "GRM"
     },
     "hasMeasurement": [
@@ -434,7 +434,7 @@ export const mikrofiberVariants: MikrofiberVariant[] = [
     },
     "weight": {
       "@type": "QuantitativeValue",
-      "value": 800,
+      "value": 1100,
       "unitCode": "GRM"
     },
     "hasMeasurement": [
@@ -632,12 +632,12 @@ export const utekosMikrofiber: UtekosMikrofiber = {
     {
       "@type": "PropertyValue",
       "name": "Skallstoff",
-      "value": "20D 380T nylon med DWR"
+      "value": "DuraLite™ 20D 380T ripstop nylon med DWR og flammehemming"
     },
     {
       "@type": "PropertyValue",
-      "name": "Fôrstoff",
-      "value": "Taffeta"
+      "name": "Innerfôr",
+      "value": "20D 380T nylon taffeta"
     },
     {
       "@type": "PropertyValue",

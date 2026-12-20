@@ -87,17 +87,25 @@ export const PRODUCT_PAGE_CONTENT = {
             rows: [
               {
                 label: "Ytterstoff",
-                value: "100 % nylon, 38 g/m²",
+                value: "Luméa™ 100 % nylon, 38 g/m²",
               },
               {
                 label: "Innerfôr",
-                value: "Polyester",
+                value: "100 % nylon, 38 g/m²",
               },
               {
                 label: "Isolasjonsfyll",
-                value: "Hydrofobisk syntetisk dun",
+                value: "100 % polyester (CloudWeave™ hydrofobisk syntetisk dun)",
               },
-              { label: "Glidelåser", value: "YKK®" },
+              {
+                label: "Fyllvekt",
+                value: "520 g (Liten), 620 g (Middels), 720 g (Stor), 820 g (Større)",
+              },
+              {
+                label: "Totalvekt",
+                value: "1 300 g (Liten), 1 400 g (Middels), 1 500 g (Stor), 1 600 g (Større) (±5 %)",
+              },
+              { label: "Glidelåser", value: "YKK® Dual V-Zip™" },
             ],
           },
         ],
@@ -186,21 +194,26 @@ export const PRODUCT_PAGE_CONTENT = {
         title: "Bruksområder",
         groups: [
           {
-            title: "Bygget for virkelighetens bruk",
-            paragraphs: [
-              "Utekos TechDown™ er konstruert for et levd liv. Med det slitesterke Luméa™-ytterstoffet trenger du ikke være forsiktig, enten du er på hytten, i båten eller ved bålpannen.",
+            title: "Hytte, terrasse og kalde inneforhold",
+            items: [
+              "Iskald hytte ved ankomst før vedovnen eller oppvarmingen gir effekt",
+              "Kjølige kvelder på terrassen, verandaen og rundt bålpannen fra vår til sen høst",
+              "Varmt og bevegelig alternativ til ullpledd hjemme og ved kalde dager eller strømbrudd",
             ],
           },
           {
-            title: "Enkelt vedlikehold",
-            paragraphs: [
-              "Komfort skal være ukomplisert. Utekos TechDown™ tåler maskinvask og tørker raskt, slik at den alltid er klar for neste eventyr.",
+            title: "Bobil, camping og båtliv",
+            items: [
+              "Helårs bobil-, caravan- og forteltliv uten å være avhengig av kontinuerlig strømvarme",
+              "I båt, på bryggen og ved fuktig kystklima der hydrofobisk CloudWeave™ beholder isolasjonsevnen",
             ],
           },
           {
-            title: "Helhetlig komfortdesign",
-            paragraphs: [
-              "Hver detalj, fra den lune muffen til mansjettene og hetten, tjener ett formål: å skape en total opplevelse av varme.",
+            title: "Hverdag, sidelinje og restitusjon",
+            items: [
+              "Kalde tribuner, cuper og fotballsidelinjen",
+              "Morgentur og lufting av hund i kuldegrader",
+              "Rask oppvarming etter utendørsbad, badstue eller vinteraktivitet",
             ],
           },
         ],
@@ -287,16 +300,24 @@ export const PRODUCT_PAGE_CONTENT = {
         groups: [
           {
             rows: [
-              { label: "Fôrstoff", value: "Taffeta" },
-              { label: "Skallstoff", value: "DuraLite™ Nylon" },
               {
-                label: "Belegg",
-                value: "Durable Water Repellent, inkl. flammehemming",
+                label: "Ytterstoff",
+                value: "DuraLite™ 20D 380T ripstop nylon",
               },
-              { label: "Trådtetthet", value: "380T" },
-              { label: "Trådtykkelse", value: "20D" },
-              { label: "Vekt", value: "Ca. 800 g" },
-              { label: "Glidelåser", value: "YKK®" },
+              { label: "Innerfôr", value: "20D 380T nylon taffeta" },
+              {
+                label: "Isolasjonsfyll",
+                value: "Syntetisk hulfiber, 140 g/m²",
+              },
+              {
+                label: "Overflatebehandling",
+                value: "Durable Water Repellent (DWR), inkl. flammehemming",
+              },
+              { label: "Vekt", value: "1 000 g (Medium), 1 100 g (Large)" },
+              {
+                label: "Glidelåser",
+                value: "YKK® Dual V-Zip™ (70 cm i Medium, 80 cm i Large)",
+              },
             ],
           },
         ],
@@ -479,24 +500,25 @@ export const PRODUCT_PAGE_CONTENT = {
           {
             rows: [
               {
-                label: "Fôrstoff",
-                value: "Premium 90 % Taffeta Dun",
+                label: "Ytterstoff",
+                value: "20D 380T downproof ripstop nylon",
               },
+              { label: "Innerfôr", value: "20D 380T nylon" },
               {
-                label: "Skallstoff",
-                value: "Downproof nylon taft med DWR",
+                label: "Isolasjonsfyll",
+                value: "90 % andedun og 10 % andefjær (650 fill power)",
               },
+              { label: "Fyllvekt", value: "380 g (Medium), 400 g (Large)" },
               {
-                label: "Belegg",
-                value: "Durable Water Repellent, inkl. flammehemming",
+                label: "Overflatebehandling",
+                value: "Durable Water Repellent (DWR), inkl. flammehemming",
               },
-              { label: "Trådtetthet", value: "380T" },
-              { label: "Trådtykkelse", value: "20D" },
-              { label: "Fyll", value: "400 g" },
-              { label: "Vekt", value: "Ca. 1000 g" },
+              { label: "Mansjetter", value: "Elastiske Spandex-mansjetter med tommelhull" },
+              { label: "Tilbehør", value: "Kompresjonspose i nylon inkludert" },
+              { label: "Vekt", value: "1 300 g (Medium), 1 400 g (Large)" },
               {
                 label: "Glidelåser",
-                value: "YKK toveis glidelås",
+                value: "Toveis YKK® Dual V-Zip™ (70 cm i Medium, 80 cm i Large)",
               },
             ],
           },
@@ -705,7 +727,7 @@ export const PRODUCT_PAGE_CONTENT = {
             "Mobillomme på innsiden for trygg oppbevaring av verdisaker.",
             "Ermene avsluttes med integrerte borrelåsstropper,",
             "som gjør det raskt å justere åpningen mot vær og vind",
-            "Maskinvask på 30 °C med lignende farger. ",
+            "Maskinvask på 40 °C med lignende farger.",
           ],
         },
         {
@@ -724,7 +746,7 @@ export const PRODUCT_PAGE_CONTENT = {
             paragraphs: [
               "Skallet består av et høytpresterende HydroGuard™ Shell (130 GSM i 100 % polyester) laminert med en pustende PU-membran. Med en vannsøyle på 8 000 mm gir dette fullstendig beskyttelse mot kraftig regn og vind. Samtidig sørger membranen (3 000 g/m²/24t) for å effektivt slippe ut overskuddsvarme.",
               "Innsiden er fôret med 250 GSM SherpaCore™, en myk og lun syntetisk lammeullsfleece av høy kvalitet. Fleecen er antipeeling-behandlet for å sikre varig mykhet og slitestyrke. Konstruksjonen gir umiddelbar varme rundt kroppens vitale soner og absorberer restfuktighet direkte fra huden.",
-              "Utstyrt med robuste YKK®-glidelåser av høy kvalitet som sikrer smidig bruk og lang levetid, uansett værforhold.",
+              "Utstyrt med robuste YKK®-glidelåser av høy kvalitet som sikrer smidig bruk og lang levetid, uansett værforhold. Totalvekt: 1 500 g (XS/S) og 1 700 g (XL/XXL) (±5 %).",
             ],
           },
         ],

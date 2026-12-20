@@ -9,57 +9,21 @@ import {
 
 import { HelpCircle } from "lucide-react";
 import { slugifyVariantOption } from "@/lib/products/slugifyVariantOption";
+import {
+  TECH_DOWN_FAQ_ITEMS,
+  type FAQItem,
+} from "@/lib/products/techDownFaqItems";
 
-export interface FAQItem {
-  question: string;
-  answer: string;
-  category?: string;
-  highlight?: boolean;
-}
-
-const defaultQuestions: FAQItem[] = [
-  {
-    question: "Hva mener dere egentlig med 3-i-1 funksjonalitet?",
-    answer:
-      "Det betyr at du kan tilpasse lengde, passform og bevegelsesfrihet i ett og samme plagg. Veksle sømløst mellom parkasmodus, oppfestet modus når du skal bevege deg fritt, eller fulldekket modus når du vil pakke deg helt inn i varmen.",
-    category: "Funksjon",
-  },
-  {
-    question: "På hvilken måte er CloudWeave™ bedre enn tradisjonell dun?",
-    answer:
-      "Tradisjonell dun kollapser og mister isolasjonsevnen når den blir våt. CloudWeave™ er en syntetisk struktur som beholder loftet og varmen selv i øsende regn, samtidig som fukten fra kroppen transporteres raskere ut. Du holder deg varm, uansett vær.",
-    category: "Materiale",
-    highlight: true,
-  },
-  {
-    question: "Hva gjør jeg hvis jeg har valgt feil størrelse?",
-    answer:
-      "Pakk varen tilbake i originalemballasjen og registrer returen i vår portal. Vi dekker returfrakten ved bytte, slik at du raskt og kostnadsfritt får riktig passform til din neste tur.",
-    category: "Kjøp & Retur",
-  },
-  {
-    question: "Ved hvilken årstid kan jeg bruke Utekos TechDown™?",
-    answer:
-      "TechDown™ er konstruert for det skandinaviske halvåret med kuldegrader. Den presterer optimalt fra sen høst til tidlig vår, og fungerer utmerket som ditt ess i ermet når den kalde, sta norske trekken smyger seg frem når du koser deg som mest midt i fellesferien.",
-    category: "Bruk",
-  },
-  {
-    question:
-      "Hvordan vedlikeholder jeg Utekos TechDown™ for å bevare de vannavvisende egenskapene?",
-    answer:
-      "Vask plagget ved behov på 30 grader skånsom vask med flytende vaskemiddel uten enzymer, og unngå skyllemiddel. For å reaktivere den vannavvisende overflatebehandlingen (DWR) i Luméa™-ytterstoffet, kan du tørketromle plagget på lav varme i 20 minutter etter vask.",
-    category: "Vedlikehold",
-  },
-];
+export type { FAQItem };
 
 interface UtekosFAQProps {
-  items?: FAQItem[];
+  items?: readonly FAQItem[];
   title?: string;
   subtitle?: string;
 }
 
 export function UtekosFAQ({
-  items = defaultQuestions,
+  items = TECH_DOWN_FAQ_ITEMS,
   title = "Ofte stilte spørsmål",
 }: UtekosFAQProps) {
   return (

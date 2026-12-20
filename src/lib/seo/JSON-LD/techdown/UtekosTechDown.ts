@@ -82,7 +82,11 @@ export type UtekosTechDown = Omit<WithContext<ProductGroup>, 'hasVariant'> & {
  *   category nedenfor bruker derfor Shopifys hovedkategori, ikke et gjettet ID-valg.
  * - Bildene følger Shopifys eksplisitte variantkobling. De er åpnet og viser
  *   TechDown Havdyp; størrelsen kan ikke bekreftes visuelt fra modellbildene alene.
- * - Liten mangler mål i størrelsestabellen. Ingen mål er gjettet for den.
+ * - Plaggmål for alle fire størrelser (Liten, Middels, Stor, Større) kommer fra
+ *   src/lib/products/techDownSizes.ts (2. desember 2026). Material- og vektdata
+ *   følger verifisert fabrikkspec (ytterstoff og innerfôr i 100 % nylon 38 g/m²,
+ *   polstring i 100 % polyester 520/620/720 g for Liten/Middels/Stor, totalvekt
+ *   1,3/1,4/1,5/1,6 kg ±5 %).
  * - hasGS1DigitalLink, mpn og pattern er utelatt fordi bekreftede verdier mangler.
  * - Produktlayouten bruker kontrollerte fakta herfra. Pris, lagerstatus og omtaler
  *   hentes live; disse øyeblikksbildene brukes ikke som reserveverdier.
@@ -168,7 +172,7 @@ export const techDownVariants: TechDownVariant[] = [
     },
     "weight": {
       "@type": "QuantitativeValue",
-      "value": 1.1,
+      "value": 1.3,
       "unitCode": "KGM"
     },
     "offers": {
@@ -209,7 +213,7 @@ export const techDownVariants: TechDownVariant[] = [
     },
     "weight": {
       "@type": "QuantitativeValue",
-      "value": 1.3,
+      "value": 1.4,
       "unitCode": "KGM"
     },
     "offers": {
@@ -291,7 +295,7 @@ export const techDownVariants: TechDownVariant[] = [
     },
     "weight": {
       "@type": "QuantitativeValue",
-      "value": 1.5,
+      "value": 1.6,
       "unitCode": "KGM"
     },
     "offers": {
@@ -604,17 +608,22 @@ export const utekosTechDown: UtekosTechDown = {
     {
       "@type": "PropertyValue",
       "name": "Ytterstoff",
-      "value": "100 % nylon, 38 g/m²"
+      "value": "100 % nylon, 38 g/m² (Luméa™)"
     },
     {
       "@type": "PropertyValue",
       "name": "Innerfôr",
-      "value": "Polyester"
+      "value": "100 % nylon, 38 g/m²"
     },
     {
       "@type": "PropertyValue",
       "name": "Isolasjonsfyll",
-      "value": "Hydrofobisk syntetisk dun"
+      "value": "100 % polyester (CloudWeave™ hydrofobisk syntetisk dun)"
+    },
+    {
+      "@type": "PropertyValue",
+      "name": "Fyllvekt",
+      "value": "520 g (Liten), 620 g (Middels), 720 g (Stor), 820 g (Større)"
     },
     {
       "@type": "PropertyValue",

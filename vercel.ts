@@ -1,6 +1,7 @@
 import type { VercelConfig } from '@vercel/config/v1'
 
 export const config: VercelConfig = {
+  crons: [{ path: '/api/cron/catalog', schedule: '7 * * * *' }],
   functions: {
     'src/app/api/ai-summary/route.ts': {
       supportsCancellation: true

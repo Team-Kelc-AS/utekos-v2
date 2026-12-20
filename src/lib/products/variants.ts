@@ -9,7 +9,8 @@ export function optionLabel(name: string) { return optionParam(name) === 'storre
 export const variantParamKeys = ['variant', 'farge', 'storrelse', 'kjonn'] as const;
 type VariantSelection = Pick<ProductVariant, 'id' | 'selectedOptions' | 'availableForSale'>;
 export function publicVariants<T extends VariantSelection>(product: { handle: string; variants: { nodes: T[] } }) {
-  return isPublicProduct(product.handle) ? product.variants.nodes : [];
+  if (!isPublicProduct(product.handle)) return [];
+  return product.variants.nodes.filter(v => v.id.split('/').at(-1) !== '43959919083768');
 }
 function preferred<T extends VariantSelection>(variants: T[]) {
   return variants.find(v => v.availableForSale && v.selectedOptions.some(o => optionParam(o.name) === 'storrelse' && o.value === 'Stor')) ?? variants.find(v => v.availableForSale) ?? variants[0];

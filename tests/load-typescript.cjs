@@ -11,7 +11,7 @@ const sourceRoot = path.resolve(__dirname, '../src');
 function loadTypeScript(entry, { mocks = {}, env = {}, fetch, globals = {} } = {}) {
   const cache = new Map();
   const context = vm.createContext({
-    FormData, URL, URLSearchParams, AbortSignal, console,
+    FormData, URL, URLSearchParams, AbortSignal, console, performance,
     process: { env: { ...env } },
     fetch: fetch ?? (() => { throw new Error('Network is disabled in contract tests'); }),
     ...globals,
@@ -24,7 +24,7 @@ function loadTypeScript(entry, { mocks = {}, env = {}, fetch, globals = {} } = {
     const localRequire = (specifier) => {
       if (Object.hasOwn(mocks, specifier)) return mocks[specifier];
       if (specifier === 'server-only') return {};
-      if (['zod', 'zod/mini', 'zod/v4/locales/en.js', 'node:crypto', 'node:buffer', 'jose'].includes(specifier)) return require(specifier);
+      if (['zod', 'zod/mini', 'zod/v4/locales/en.js', 'node:crypto', 'node:buffer', 'jose', '@vercel/functions', '@opentelemetry/api'].includes(specifier)) return require(specifier);
       const resolved = specifier.startsWith('@/')
         ? path.resolve(sourceRoot, specifier.slice(2))
         : specifier.startsWith('.') ? path.resolve(path.dirname(filename), specifier) : null;

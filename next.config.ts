@@ -1,6 +1,6 @@
-import path from "node:path";
 import type { NextConfig } from "next";
 import createMDX from "@next/mdx";
+import path from "node:path";
 
 const nextConfig: NextConfig = {
   typedRoutes: true,
@@ -73,7 +73,14 @@ const nextConfig: NextConfig = {
           destination: "https://backend.utekos.no/klarna-feed.xml",
         },
       ],
-      afterFiles: ["/klarna-feed.xml", "/api/feeds/microsoft-merchant", "/openai-ads-products.csv"].map(
+      afterFiles: [
+        "/klarna-feed.xml",
+        "/api/feeds/microsoft-merchant",
+        "/openai-ads-products.csv",
+        "/pinterest-catalog.tsv",
+        "/snapchat-catalog.tsv",
+        "/meta-catalog.tsv",
+      ].map(
         (source) => ({
           source,
           destination: `https://backend.utekos.no${source}`,

@@ -13,6 +13,22 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: ["facebookexternalhit", "meta-externalads", "meta-webindexer", "meta-externalagent", "meta-externalfetcher"],
         allow: "/",
       },
+      {
+        userAgent: [
+          "OAI-SearchBot",
+          "ChatGPT-User",
+          "GPTBot",
+          "PerplexityBot",
+          "Perplexity-User",
+          "Claude-SearchBot",
+          "ClaudeBot",
+          "Claude-User",
+          "Applebot-Extended",
+          "Bingbot",
+          "DuckAssistBot",
+        ],
+        allow: "/",
+      },
     ],
     sitemap: absoluteUrl("/sitemap.xml"),
   };

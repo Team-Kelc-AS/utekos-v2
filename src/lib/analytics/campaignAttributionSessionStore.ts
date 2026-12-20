@@ -15,6 +15,7 @@ export const CAMPAIGN_ATTRIBUTION_LOCAL_KEY =
   'utekos_campaign_attribution_v1'
 
 const CAMPAIGN_ATTRIBUTION_TTL_MS = 90 * 24 * 60 * 60 * 1000
+const MAX_ATTRIBUTION_TIMELINE_ENTRIES = 20
 const ATTRIBUTION_BOUNDARY_PARAMETERS = [
   ...CLICK_ID_PARAMETERS,
   SNAPCHAT_CLICK_ID_QUERY_PARAMETER,
@@ -49,9 +50,134 @@ type StorageLike = {
   removeItem(key: string): void
 }
 
-type DurableCampaignAttribution = {
+export type StoredCampaignAttributionTouch = {
   attribution: CampaignAttribution
+  observedAt: string
+}
+
+type AttributionBySource = Partial<
+  Record<
+    NonNullable<CampaignAttribution['source']>,
+    StoredCampaignAttributionTouch
+  >
+>
+
+type DurableCampaignAttribution = {
+  attribution?: CampaignAttribution
   updatedAt: string
+  touchTimeline?: StoredCampaignAttributionTouch[]
+  latestBySource?: AttributionBySource
+}
+
+function isWithinAttributionWindow(
+  timestamp: string | undefined,
+  nowMs: number
+) {
+  const parsedMs = Date.parse(String(timestamp ?? ''))
+  return (
+    Number.isFinite(parsedMs) &&
+    nowMs - parsedMs <= CAMPAIGN_ATTRIBUTION_TTL_MS
+  )
+}
+
+function normalizeTouchTimeline(
+  rawTimeline: unknown,
+  fallbackActive: CampaignAttribution | undefined,
+  fallbackTimestamp: string | undefined,
+  nowMs: number
+): StoredCampaignAttributionTouch[] {
+  const validEntries: StoredCampaignAttributionTouch[] = []
+
+  if (Array.isArray(rawTimeline)) {
+    for (const item of rawTimeline) {
+      if (!item || typeof item !== 'object') continue
+      const candidate = item as Partial<StoredCampaignAttributionTouch>
+      if (!isWithinAttributionWindow(candidate.observedAt, nowMs)) {
+        continue
+      }
+      const parsed = parseCampaignAttribution(candidate.attribution)
+      if (parsed && candidate.observedAt) {
+        validEntries.push({
+          attribution: parsed,
+          observedAt: candidate.observedAt
+        })
+      }
+    }
+  }
+
+  if (
+    validEntries.length === 0 &&
+    fallbackActive &&
+    fallbackTimestamp &&
+    isWithinAttributionWindow(fallbackTimestamp, nowMs)
+  ) {
+    validEntries.push({
+      attribution: fallbackActive,
+      observedAt: fallbackTimestamp
+    })
+  }
+
+  return validEntries.slice(-MAX_ATTRIBUTION_TIMELINE_ENTRIES)
+}
+
+function buildLatestBySource(
+  timeline: readonly StoredCampaignAttributionTouch[]
+): AttributionBySource {
+  const latestBySource: AttributionBySource = {}
+  for (const touch of timeline) {
+    if (touch.attribution.source) {
+      latestBySource[touch.attribution.source] = touch
+    }
+  }
+  return latestBySource
+}
+
+function readDurableRecord(
+  storage: StorageLike | undefined,
+  nowMs: number
+): DurableCampaignAttribution | undefined {
+  if (!storage) return undefined
+
+  try {
+    const raw = storage.getItem(CAMPAIGN_ATTRIBUTION_LOCAL_KEY)
+    if (!raw) return undefined
+
+    const parsed = JSON.parse(
+      raw
+    ) as Partial<DurableCampaignAttribution>
+    const activeValid = isWithinAttributionWindow(
+      parsed.updatedAt,
+      nowMs
+    )
+    const activeAttribution =
+      activeValid ?
+        parseCampaignAttribution(parsed.attribution)
+      : undefined
+    const touchTimeline = normalizeTouchTimeline(
+      parsed.touchTimeline,
+      activeAttribution,
+      parsed.updatedAt,
+      nowMs
+    )
+
+    if (!activeAttribution && touchTimeline.length === 0) {
+      storage.removeItem(CAMPAIGN_ATTRIBUTION_LOCAL_KEY)
+      return undefined
+    }
+
+    return {
+      ...(activeAttribution ? { attribution: activeAttribution } : {}),
+      updatedAt:
+        typeof parsed.updatedAt === 'string' && activeValid ?
+          parsed.updatedAt
+        : touchTimeline.at(-1)?.observedAt ??
+          new Date(nowMs).toISOString(),
+      touchTimeline,
+      latestBySource: buildLatestBySource(touchTimeline)
+    }
+  } catch {
+    return undefined
+  }
 }
 
 function getDefaultStorage(
@@ -86,30 +212,16 @@ function readDurableAttribution(
   storage: StorageLike | undefined,
   nowMs: number
 ) {
-  if (!storage) return undefined
+  return readDurableRecord(storage, nowMs)?.attribution
+}
 
-  try {
-    const raw = storage.getItem(CAMPAIGN_ATTRIBUTION_LOCAL_KEY)
-    if (!raw) return undefined
-
-    const parsed = JSON.parse(
-      raw
-    ) as Partial<DurableCampaignAttribution>
-    const updatedAtMs = Date.parse(
-      String(parsed.updatedAt ?? '')
-    )
-    if (
-      !Number.isFinite(updatedAtMs) ||
-      nowMs - updatedAtMs > CAMPAIGN_ATTRIBUTION_TTL_MS
-    ) {
-      storage.removeItem(CAMPAIGN_ATTRIBUTION_LOCAL_KEY)
-      return undefined
-    }
-
-    return parseCampaignAttribution(parsed.attribution)
-  } catch {
-    return undefined
-  }
+export function readCampaignAttributionTimeline(
+  localStorageLike: StorageLike | undefined = getDefaultStorage(
+    'localStorage'
+  ),
+  nowMs: number = Date.now()
+): StoredCampaignAttributionTouch[] {
+  return readDurableRecord(localStorageLike, nowMs)?.touchTimeline ?? []
 }
 
 function readUrlAttribution(searchParams: URLSearchParams) {
@@ -215,11 +327,27 @@ function persistAttribution(
   }
 
   try {
+    const nowIso = new Date(nowMs).toISOString()
+    const existing = readDurableRecord(localStorageLike, nowMs)
+    const timeline = [...(existing?.touchTimeline ?? [])]
+    const lastEntry = timeline.at(-1)
+    if (
+      !lastEntry ||
+      JSON.stringify(lastEntry.attribution) !==
+        JSON.stringify(attribution)
+    ) {
+      timeline.push({ attribution, observedAt: nowIso })
+    }
+    const boundedTimeline = timeline.slice(
+      -MAX_ATTRIBUTION_TIMELINE_ENTRIES
+    )
     localStorageLike?.setItem(
       CAMPAIGN_ATTRIBUTION_LOCAL_KEY,
       JSON.stringify({
         attribution,
-        updatedAt: new Date(nowMs).toISOString()
+        updatedAt: nowIso,
+        touchTimeline: boundedTimeline,
+        latestBySource: buildLatestBySource(boundedTimeline)
       } satisfies DurableCampaignAttribution)
     )
   } catch {
@@ -227,9 +355,10 @@ function persistAttribution(
   }
 }
 
-function clearAttribution(
+function clearActiveAttributionPreservingTimeline(
   sessionStorageLike: StorageLike | undefined,
-  localStorageLike: StorageLike | undefined
+  localStorageLike: StorageLike | undefined,
+  nowMs: number
 ) {
   try {
     sessionStorageLike?.removeItem(
@@ -240,7 +369,20 @@ function clearAttribution(
   }
 
   try {
-    localStorageLike?.removeItem(CAMPAIGN_ATTRIBUTION_LOCAL_KEY)
+    const existing = readDurableRecord(localStorageLike, nowMs)
+    const timeline = existing?.touchTimeline ?? []
+    if (timeline.length === 0) {
+      localStorageLike?.removeItem(CAMPAIGN_ATTRIBUTION_LOCAL_KEY)
+      return
+    }
+    localStorageLike?.setItem(
+      CAMPAIGN_ATTRIBUTION_LOCAL_KEY,
+      JSON.stringify({
+        updatedAt: new Date(nowMs).toISOString(),
+        touchTimeline: timeline,
+        latestBySource: buildLatestBySource(timeline)
+      } satisfies DurableCampaignAttribution)
+    )
   } catch {
     // Storage can be unavailable in privacy mode.
   }
@@ -277,7 +419,11 @@ export function resolveCampaignAttribution(
   }
 
   if (hasFreshAttributionBoundary(searchParams)) {
-    clearAttribution(sessionStorageLike, localStorageLike)
+    clearActiveAttributionPreservingTimeline(
+      sessionStorageLike,
+      localStorageLike,
+      nowMs
+    )
     return undefined
   }
 

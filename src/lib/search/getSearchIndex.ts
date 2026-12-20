@@ -7,6 +7,7 @@ import { categories, categorySlugs, listingPath } from "@/lib/catalog/categories
 import { productTitle } from "@/lib/catalog/productTitle";
 import { knowledgeArticleList, knowledgeOverview } from "@/lib/knowledge/knowledgeArticles";
 import { NBCC_PATH, nbccPage } from "@/lib/nbcc/content";
+import { extractProductSearchKeywords } from "@/lib/products/extractProductSearchKeywords";
 import { productPath } from "@/lib/seo/site";
 import { getSearchProducts } from "@/lib/shopify/getSearchProducts";
 import type { SearchIndex, SearchItem } from "./types";
@@ -47,7 +48,18 @@ export async function getSearchIndex(): Promise<SearchIndex> {
     ...knowledgeArticleList.map((article) => ({ title: article.title, href: article.path, keywords: [article.description, ...article.topics] })),
   ];
   const index: SearchIndex = { groups: [
-    { label: "Produkter", items: products.map((product) => ({ title: productTitle(product), href: productPath(product.handle), keywords: [product.title, product.description] })) },
+    {
+      label: "Produkter",
+      items: products.map((product) => ({
+        title: productTitle(product),
+        href: productPath(product.handle),
+        keywords: [
+          product.title,
+          product.description,
+          ...extractProductSearchKeywords(product.handle),
+        ].filter(Boolean),
+      })),
+    },
     { label: "Sider", items: [...new Map(pages.map((item) => [item.href, item])).values()] },
   ] };
   searchIndexSchema.parse(index);

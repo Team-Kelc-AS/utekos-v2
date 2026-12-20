@@ -65,7 +65,6 @@ test('the original row order, exact variant assignments, labels and image files 
     ]],
     ['comfyrobe', 'Comfyrobe™ og Utekos Stapper™', [
       [51, 'Comfyrobe™ S/XS', '/images/products/comfyrobe/comfyrobe-normal-fit-woman-card-1000x1500.webp'],
-      [52, 'Comfyrobe™ M/L', '/images/products/comfyrobe/cards/comfy-m-2x3.webp'],
       [53, 'Comfyrobe™ L/XXL', '/images/products/comfyrobe/cards/comfy-img-2.webp'],
       [61, 'Utekos Stapper™', '/images/products/Stapper-1000x1500.jpg'],
     ]],
@@ -77,13 +76,17 @@ test('the original row order, exact variant assignments, labels and image files 
   }
 });
 
-test('all 16 active variants retain their exact product, price and availability, including sold-out Liten', () => {
+test('all 15 public variants retain their exact product, price and availability, including sold-out Liten', () => {
   const products = catalogue();
   const cards = flatten(productOverviewRows(products));
-  assert.equal(cards.length, 16);
-  assert.equal(new Set(cards.map(card => card.variant.id)).size, 16);
+  assert.equal(cards.length, 15);
+  assert.equal(new Set(cards.map(card => card.variant.id)).size, 15);
   for (const product of products.filter(product => product.handle !== 'utekos-svale')) for (const variant of product.variants.nodes) {
     const card = cards.find(card => card.variant.id === variant.id);
+    if (variant.id === id(52)) {
+      assert.equal(card, undefined, 'discontinued Comfyrobe M must not be listed');
+      continue;
+    }
     assert.equal(card.product, product);
     assert.equal(card.variant, variant);
   }
@@ -119,11 +122,11 @@ test('missing or ambiguous size/color combinations are omitted without selecting
   assert.equal(flatten(rows).some(card => [11, 21, 31, 98, 99].map(id).includes(card.variant.id)), false);
 });
 
-test('Comfyrobe labels map to Shopify XS, M and XL without inferring other sizes', () => {
+test('Comfyrobe labels map to Shopify XS and XL without inferring other sizes', () => {
   const products = catalogue();
   products.find(product => product.handle === 'comfyrobe').variants.nodes.push(variant(54, 'S', 'Fjellnatt'), variant(55, 'L', 'Fjellnatt'), variant(56, 'XXL', 'Fjellnatt'));
   assert.deepEqual(Array.from(row(productOverviewRows(products), 'comfyrobe').cards.filter(card => card.product.handle === 'comfyrobe'), card => [card.title, card.variant.selectedOptions[0].value, card.variant.id]), [
-    ['Comfyrobe™ S/XS', 'XS', id(51)], ['Comfyrobe™ M/L', 'M', id(52)], ['Comfyrobe™ L/XXL', 'XL', id(53)],
+    ['Comfyrobe™ S/XS', 'XS', id(51)], ['Comfyrobe™ L/XXL', 'XL', id(53)],
   ]);
 });
 
@@ -140,8 +143,7 @@ test('curated images keep original dimensions and accessories use their own medi
   assert.equal(stapper.image.width, 1000);
   assert.equal(stapper.image.height, 1500);
   const medium = cards.find(card => card.variant.id === id(52));
-  assert.equal(medium.image.width, 2000);
-  assert.equal(medium.image.height, 3000);
+  assert.equal(medium, undefined);
 });
 
 test('missing products and an empty catalogue do not create placeholder cards', () => {

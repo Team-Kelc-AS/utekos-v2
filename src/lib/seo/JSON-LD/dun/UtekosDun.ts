@@ -75,7 +75,7 @@ export type UtekosDun = Omit<WithContext<ProductGroup>, 'hasVariant'> & {
  * - Fjellblå-variantene er knyttet til Mikrofiber-Fjell-Full-Front-1200x1200.webp
  * - i Shopify. Bildet viser et blått Utekos-plagg, men fylltype kan ikke bekreftes
  * - visuelt. Kontroller denne bildekoblingen før bruk.
- * - Vekt følger Shopify (1,1 kg), mens lokal produkttekst sier ca. 1000 g.
+ * - Vekt følger veide nettotalvekter: Medium 1 300 g (1,3 kg) og Large 1 400 g (1,4 kg).
  * - Mål følger gjeldende utekosData i sizeGuideData.ts.
  * - Bilder følger eksplisitte variantkoblinger i Shopify og er åpnet visuelt.
  *   Størrelsen og fyllmaterialet kan ikke bekreftes fra bilder alene.
@@ -85,7 +85,7 @@ export type UtekosDun = Omit<WithContext<ProductGroup>, 'hasVariant'> & {
  * - Produktlayouten bruker kontrollerte fakta herfra; pris, lager og omtaler hentes live.
  */
 
-const dunDescription = "Utekos Dun™ er det varmeste alternativet i Utekos sitt banebrytende konsept for utendørs velvære. Skapt for hytte, båt, bobil og terrasseliv. Lar deg skreddersy passform, regulere ventilasjonen og veksle mellom ulike funksjonelle moduser. Varianten har kolleksjonens beste varme-til-vekt-forhold og består av en fordeling mellom 90% andedun og 10% fjær.";
+const dunDescription = "Utekos Dun™ er det varmeste alternativet i Utekos sitt banebrytende konsept for utendørs velvære. Skapt for hytte, båt, bobil og terrasseliv. Lar deg skreddersy passform, regulere ventilasjonen og veksle mellom ulike funksjonelle moduser. Varianten har kolleksjonens beste varme-til-vekt-forhold og består av en fordeling mellom 90% andedun og 10% andefjær.";
 
 // Frakt gjelder én enhet til oppgitt pris. 2–5 virkedager etter henting; ingen gjettet håndteringstid.
 export const dunShippingDetails: OfferShippingDetails = {
@@ -151,7 +151,7 @@ export const dunVariants: DunVariant[] = [
     },
     "weight": {
       "@type": "QuantitativeValue",
-      "value": 1.1,
+      "value": 1.3,
       "unitCode": "KGM"
     },
     "hasMeasurement": [
@@ -246,7 +246,7 @@ export const dunVariants: DunVariant[] = [
     },
     "weight": {
       "@type": "QuantitativeValue",
-      "value": 1.1,
+      "value": 1.4,
       "unitCode": "KGM"
     },
     "hasMeasurement": [
@@ -341,7 +341,7 @@ export const dunVariants: DunVariant[] = [
     },
     "weight": {
       "@type": "QuantitativeValue",
-      "value": 1.1,
+      "value": 1.3,
       "unitCode": "KGM"
     },
     "hasMeasurement": [
@@ -436,7 +436,7 @@ export const dunVariants: DunVariant[] = [
     },
     "weight": {
       "@type": "QuantitativeValue",
-      "value": 1.1,
+      "value": 1.4,
       "unitCode": "KGM"
     },
     "hasMeasurement": [
@@ -553,7 +553,7 @@ export const utekosDun: UtekosDun = {
   "material": [
     "Nylon",
     "Andedun",
-    "Fjær"
+    "Andefjær"
   ],
   "audience": {
     "@type": "PeopleAudience",
@@ -568,27 +568,32 @@ export const utekosDun: UtekosDun = {
     {
       "@type": "PropertyValue",
       "name": "Skallstoff",
-      "value": "20D 380T nylon med DWR"
+      "value": "20D 380T downproof ripstop nylon med DWR og flammehemming"
+    },
+    {
+      "@type": "PropertyValue",
+      "name": "Innerfôr",
+      "value": "20D 380T nylon"
     },
     {
       "@type": "PropertyValue",
       "name": "Fyllfordeling",
-      "value": "90 % andedun og 10 % fjær"
+      "value": "90 % andedun og 10 % andefjær"
     },
     {
       "@type": "PropertyValue",
       "name": "Fyllvekt",
-      "value": "400 g"
+      "value": "380 g (Medium), 400 g (Large)"
     },
     {
       "@type": "PropertyValue",
       "name": "Fill power",
-      "value": "650+ fp"
+      "value": "650 fp"
     },
     {
       "@type": "PropertyValue",
       "name": "Glidelåser",
-      "value": "YKK®"
+      "value": "Toveis YKK® Dual V-Zip™"
     }
   ],
   "aggregateRating": {

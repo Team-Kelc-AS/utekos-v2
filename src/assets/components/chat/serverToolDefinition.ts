@@ -2,8 +2,11 @@ import "server-only";
 
 import { toolDefinition } from "@tanstack/ai";
 import { z } from "zod";
+import { emitCatalogSearchMetrics } from "@/lib/observability/aiCatalogMetrics";
+import { measureSpan } from "@/lib/observability/measureSpan";
 import { getSearchIndex } from "@/lib/search/getSearchIndex";
-import { filterSearchGroups } from "@/lib/search/filter";
+import { rankSearchItemsForAgent } from "@/lib/search/agentSearch";
+import { hybridProductSearch } from "@/lib/ai-catalog/hybridProductSearch";
 import { searchProductsDef } from "./searchProductsDef";
 
 export const getUserDataDef = toolDefinition({
@@ -38,13 +41,41 @@ export function createGetUserDataTool(
 }
 
 export const searchProducts = searchProductsDef.server(async ({ query, limit }) => {
-  const index = await getSearchIndex();
-  const groups = filterSearchGroups(
-    index.groups.filter((group) => group.label === "Produkter"),
-    query,
-  );
-  return {
-    results: groups.flatMap((group) => group.items).slice(0, limit)
-      .map(({ title, href }) => ({ title, href })),
-  };
+  const startedAt = performance.now();
+  let outcome: "success" | "error" = "success";
+  let hitCount = 0;
+
+  try {
+    return await measureSpan(
+      "ai_catalog.search",
+      {
+        "ai_catalog.surface": "agent_tool",
+        "ai_catalog.limit": limit,
+      },
+      async (span) => {
+        const index = await getSearchIndex();
+        const productGroups = index.groups.filter((group) => group.label === "Produkter");
+        const local = rankSearchItemsForAgent(productGroups, query, limit);
+        const ranked = await hybridProductSearch(query, productGroups.flatMap(group => group.items), local, limit ?? 10);
+        hitCount = ranked.length;
+        span.setAttributes({
+          "ai_catalog.outcome": "success",
+          "ai_catalog.hit_count": hitCount,
+        });
+        return {
+          results: ranked.map(({ title, href }) => ({ title, href })),
+        };
+      },
+    );
+  } catch (error) {
+    outcome = "error";
+    throw error;
+  } finally {
+    emitCatalogSearchMetrics({
+      surface: "agent_tool",
+      outcome,
+      hitCount,
+      durationMs: performance.now() - startedAt,
+    });
+  }
 });
