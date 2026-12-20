@@ -1,4 +1,5 @@
 const RESPONSE_HEADERS_TO_REMOVE = [
+  'x-utekos-receipt',
   'connection',
   'content-encoding',
   'content-length',

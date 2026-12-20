@@ -1,4 +1,5 @@
 import { waitUntil } from '@vercel/functions'
+import { recordTraceLink, type TraceLink } from './deliveryReceipt'
 import { geolocation } from '@vercel/functions/headers'
 import type { ServerGtmClientIpFamily } from './buildServerGtmRequestHeaders'
 
@@ -41,7 +42,8 @@ export type SgtmEdgeObservation = {
 }
 
 export type ScheduleSgtmEdgeObservation = (
-  observation: SgtmEdgeObservation
+  observation: SgtmEdgeObservation,
+  link?: TraceLink
 ) => void
 
 const ALLOWED_METHODS = new Set(['GET', 'HEAD', 'POST', 'OPTIONS'])
@@ -245,10 +247,12 @@ export async function sendSgtmEdgeObservation(
 }
 
 export function scheduleSgtmEdgeObservation(
-  observation: SgtmEdgeObservation
+  observation: SgtmEdgeObservation,
+  link?: TraceLink
 ): void {
   try {
     waitUntil(sendSgtmEdgeObservation(observation))
+    if (link) waitUntil(recordTraceLink(link, observation.stape_trace_id, observation.status_code))
   } catch {
     // Ignore when executed outside a Vercel request context (e.g. unit tests).
   }

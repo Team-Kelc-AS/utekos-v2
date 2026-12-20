@@ -1,4 +1,5 @@
 import { metric } from '@vercel/functions'
+import { inboundEvent, issueReceipt, receiptHeader, type TraceLink } from './deliveryReceipt'
 import {
   buildServerGtmRequestHeaders,
   resolveServerGtmClientIp,
@@ -64,6 +65,7 @@ function recordGatewayObservability(
     startedAt: number
     upstreamPathname?: string
     upstreamHeaders?: Headers
+    traceLink?: TraceLink
     transportFailed?: boolean
   }
 ) {
@@ -82,7 +84,8 @@ function recordGatewayObservability(
         upstreamHeaders: params.upstreamHeaders,
         transportFailed: params.transportFailed,
         durationMs: performance.now() - params.startedAt
-      })
+      }),
+      params.traceLink
     )
   } catch {
     // Observation sinks must never break the visitor's tracking request.
@@ -123,17 +126,30 @@ export async function proxyServerGtmRequest(
     upstreamPathname = upstreamUrl.pathname
     route = serverGtmRoute(upstreamPathname)
 
+    const headers = buildServerGtmRequestHeaders(request, clientIp.address)
     const requestInit: RequestInit = {
       method: request.method,
-      headers: buildServerGtmRequestHeaders(request, clientIp.address),
+      headers,
       cache: 'no-store',
       redirect: 'manual',
       // Migration adaptation: bound the gateway and abort on a closed visitor request.
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(10_000)])
     }
 
-    if (request.method !== 'GET' && request.method !== 'HEAD') {
-      requestInit.body = await request.arrayBuffer()
+    const body = request.method === 'POST' ? await request.arrayBuffer() : undefined
+    if (body) requestInit.body = body
+    let traceLink: TraceLink | undefined
+    if (request.method === 'POST' || request.method === 'GET') {
+      try {
+        const receipt = issueReceipt()
+        if (receipt) {
+          traceLink = { bridgeId: receipt.bridgeId, event: inboundEvent(upstreamUrl, body) }
+          headers.set(receiptHeader, receipt.token)
+        }
+      } catch {
+        // Tracking remains available if receipt instrumentation fails.
+        console.error('sgtm.receipt.prepare_failed')
+      }
     }
 
     const upstreamResponse = await fetchImpl(
@@ -167,7 +183,8 @@ export async function proxyServerGtmRequest(
       status: upstreamResponse.status,
       startedAt,
       upstreamPathname,
-      upstreamHeaders: upstreamResponse.headers
+      upstreamHeaders: upstreamResponse.headers,
+      traceLink
     })
     return response
   } catch {

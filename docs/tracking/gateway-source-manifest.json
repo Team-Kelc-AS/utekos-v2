@@ -12,8 +12,8 @@
       "target": "src/lib/analytics/serverGtmGateway/buildServerGtmResponseHeaders.ts",
       "sourceSha256": "bf1b46dcab0b05553084c59ada852d598d2c6b5d4be56d4f39b55c67087806f5",
       "adapted": false,
-      "reviewedTargetSha256": "3021531345ef38c6c11ec4d18de5d561955c5c1db28c3ae50ad8b3d3a73cd832",
-      "reason": "Reviewed 2026-10-12: preserve bounded private browser caching for successful Google-tag scripts on both opaque Chromium /fps paths and Safari /gtag/js. CDN, event transport, Cookie Keeper, errors and unknown responses remain no-store. Original source hash retained; see docs/performance/google-tag-cache.md and stape-readiness.md."
+      "reviewedTargetSha256": "95597557490115896790a8bed40a6fe56cae85e5fb140daf77c3ef7d33760d52",
+      "reason": "Reviewed 2026-12-20. Remove x-utekos-receipt before returning upstream responses to the browser. Preserve bounded private caching for Google tag scripts on /fps and /gtag/js. CDN, event transport, Cookie Keeper, errors and unknown responses remain no-store. See docs/performance/google-tag-cache.md and stape-readiness.md."
     },
     {
       "source": "src/lib/analytics/serverGtmGateway/buildServerGtmUpstreamUrl.ts",
