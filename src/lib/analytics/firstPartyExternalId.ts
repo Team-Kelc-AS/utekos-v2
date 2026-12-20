@@ -54,7 +54,29 @@ function serializeCookie(
 export function createFirstPartyExternalIdStore(
   dependencies: FirstPartyExternalIdDependencies
 ) {
+  // Scope an anonymous snapshot to a single live page. A simultaneous tab or
+  // delayed cookie write must not switch a PageView's identity mid-dispatch.
+  // Never restore this value to storage or use it for a customer identifier.
+  let active: { pageViewId: string; value: string } | undefined
+  function resetPage() {
+    active = undefined
+  }
+
+  function forPage(pageViewId: string, value: string | undefined, consent: ConsentSnapshot) {
+    if (consent.marketing !== 'granted' || !pageViewId || !value) {
+      resetPage()
+      return undefined
+    }
+    if (!ANONYMOUS_EXTERNAL_ID_PATTERN.test(value)) {
+      resetPage()
+      return value
+    }
+    if (active?.pageViewId !== pageViewId) active = { pageViewId, value }
+    return active.value
+  }
+
   function clear() {
+    resetPage()
     dependencies.setCookie(
       serializeCookie('', 0, dependencies.isSecureContext())
     )
@@ -63,7 +85,10 @@ export function createFirstPartyExternalIdStore(
   function getOrCreate(
     consent: ConsentSnapshot
   ): string | undefined {
-    if (consent.marketing !== 'granted') return undefined
+    if (consent.marketing !== 'granted') {
+      resetPage()
+      return undefined
+    }
 
     const existing = readCookie(
       dependencies.getCookieHeader(),
@@ -94,7 +119,7 @@ export function createFirstPartyExternalIdStore(
     return externalId
   }
 
-  return { clear, getOrCreate }
+  return { clear, getOrCreate, forPage, resetPage }
 }
 
 export const browserFirstPartyExternalIdStore =

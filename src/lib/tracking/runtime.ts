@@ -2,6 +2,7 @@
 import type { CanonicalEvent } from "@/lib/analytics/canonicalEvent";
 import { browserEventSchema } from "./browser-schema";
 import { readBrowserReporterContext } from "@/lib/analytics/browserReporterContext";
+import { browserFirstPartyExternalIdStore } from "@/lib/analytics/firstPartyExternalId";
 import { browserPageViewSession } from "@/lib/analytics/pageViewSession";
 import { mapEventDeviceInfo } from "@/lib/analytics/mapEventDeviceInfo";
 import { enrichCanonicalBrowserJourneyContext } from "@/lib/analytics/internalJourneyContext";
@@ -73,6 +74,9 @@ export function createBrowserEvent(
       pageUrl: context.pageUrl,
       documentReferrer: context.documentReferrer,
     });
+  const externalId = browserFirstPartyExternalIdStore.forPage(
+    page.pageViewId, context.externalId, context.consent,
+  );
   const parsed = browserEventSchema.parse({
     schema_version: 1,
     event_name: eventName,
@@ -90,7 +94,7 @@ export function createBrowserEvent(
     ...(page.referrerUrl ? { referrer_url: page.referrerUrl } : {}),
     ...(context.browserId ? { browser_id: context.browserId } : {}),
     ...(context.clickId ? { click_id: context.clickId } : {}),
-    ...(context.externalId ? { external_id: context.externalId } : {}),
+    ...(externalId ? { external_id: externalId } : {}),
     ...(context.metaAudience ? { meta_audience: context.metaAudience } : {}),
     event_device_info: mapEventDeviceInfo(context.eventDeviceInfo),
     custom_data: customData,

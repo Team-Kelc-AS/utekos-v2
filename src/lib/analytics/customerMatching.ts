@@ -132,6 +132,7 @@ export function enrichWithCachedCustomerMatching<T extends CanonicalEventEnvelop
 export function invalidateCustomerMatching(notifyOtherTabs = true, reason: 'identity' | 'preferences' = 'identity') {
   if (typeof window === 'undefined') return;
   const matchingStarted = !!window.__utekosCustomerMatchingRequest || window.__utekosCustomerMatchingInitialized !== undefined;
+  browserFirstPartyExternalIdStore.resetPage();
   matchingRevision++;
   window.__utekosCustomerMatchingRequest = undefined;
   cachedMatching = undefined;
