@@ -1,4 +1,5 @@
 import 'server-only';
+import { cartIdentity, CART_COOKIE } from '@/lib/cart/identity';
 import { createHash } from 'node:crypto';
 import { isWebCrawler } from './webCrawler';
 import { isIP } from 'node:net';
@@ -131,9 +132,13 @@ export async function forwardTrackingRequest(request: NextRequest) {
           .update(`${config.issuer}\0${session.subject}`).digest('hex');
       } catch { console.error('klarna_event_identity_unavailable'); }
     }
+    // Only the owned registry receives the capability, outside analytics headers and payload.
+    const checkoutCartId = operation === '/api/events/begin-checkout'
+      ? cartIdentity(request.cookies.get(CART_COOKIE)?.value)?.fullId : undefined;
     const deploySha = process.env.VERCEL_GIT_COMMIT_SHA;
     const context = {
       publicOrigin: origin, environment: 'production', requestId,
+      ...(checkoutCartId ? { checkoutCartId } : {}),
       ...(deploySha && /^[a-f0-9]{40}$/.test(deploySha) ? { deploySha } : {}),
       ...(ip && isIP(ip) ? { clientIpAddress: ip } : {}),
       ...(request.headers.get('user-agent') ? { userAgent: request.headers.get('user-agent')!.slice(0, 2048) } : {}),

@@ -493,3 +493,14 @@ test('Dun rejects pending, mismatched and valued readbacks and remains silent in
     assert.equal(api.sends.length, 2, failure);
   }
 });
+
+test('cart capability stays in the begin checkout registry context only', async () => {
+  const api = harness();
+  const cart = 'gid://shopify/Cart/example?key=private-fixture';
+  for (const path of ['/api/events/begin-checkout', '/api/events/page-view']) {
+    await api.forwardTrackingRequest(request(path, { headers: { cookie: 'utekos_cart=' + encodeURIComponent(cart) } }));
+    const { envelope, body } = api.sends.at(-1);
+    assert.equal(envelope.context.checkoutCartId, path.endsWith('begin-checkout') ? cart : undefined);
+    assert.doesNotMatch(JSON.stringify([envelope.headers, body]), /private-fixture/);
+  }
+});
