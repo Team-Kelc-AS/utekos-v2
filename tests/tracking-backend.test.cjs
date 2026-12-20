@@ -497,10 +497,18 @@ test('Dun rejects pending, mismatched and valued readbacks and remains silent in
 test('cart capability stays in the begin checkout registry context only', async () => {
   const api = harness();
   const cart = 'gid://shopify/Cart/example?key=private-fixture';
-  for (const path of ['/api/events/begin-checkout', '/api/events/page-view']) {
-    await api.forwardTrackingRequest(request(path, { headers: { cookie: 'utekos_cart=' + encodeURIComponent(cart) } }));
+  const direct = 'gid://shopify/Cart/direct?key=private-direct';
+  const cookie = 'utekos_cart=' + encodeURIComponent(cart) + '; utekos_comfy_buy_now_cart=' + encodeURIComponent(direct);
+  for (const [path, token, expected] of [
+    ['/api/events/begin-checkout', 'example', cart],
+    ['/api/events/begin-checkout', 'direct', direct],
+    ['/api/events/begin-checkout', 'unknown', undefined],
+    ['/api/events/page-view', 'example', undefined],
+  ]) {
+    const event = { event_name: 'begin_checkout', custom_data: { cart_id: 'gid://shopify/Cart/' + token } };
+    await api.forwardTrackingRequest(request(path, { body: JSON.stringify(event), headers: { cookie } }));
     const { envelope, body } = api.sends.at(-1);
-    assert.equal(envelope.context.checkoutCartId, path.endsWith('begin-checkout') ? cart : undefined);
-    assert.doesNotMatch(JSON.stringify([envelope.headers, body]), /private-fixture/);
+    assert.equal(envelope.context.checkoutCartId, expected);
+    assert.doesNotMatch(JSON.stringify([envelope.headers, body]), /private-/);
   }
 });

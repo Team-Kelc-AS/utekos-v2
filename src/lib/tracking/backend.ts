@@ -1,4 +1,5 @@
 import 'server-only';
+import { COMFY_BUY_NOW_CART_COOKIE } from '@/lib/cart/comfyBuyNow';
 import { cartIdentity, CART_COOKIE } from '@/lib/cart/identity';
 import { createHash } from 'node:crypto';
 import { isWebCrawler } from './webCrawler';
@@ -133,8 +134,18 @@ export async function forwardTrackingRequest(request: NextRequest) {
       } catch { console.error('klarna_event_identity_unavailable'); }
     }
     // Only the owned registry receives the capability, outside analytics headers and payload.
-    const checkoutCartId = operation === '/api/events/begin-checkout'
-      ? cartIdentity(request.cookies.get(CART_COOKIE)?.value)?.fullId : undefined;
+    let checkoutCartId: string | undefined;
+    if (operation === '/api/events/begin-checkout') {
+      try {
+        const event = JSON.parse(Buffer.from(raw).toString('utf8'));
+        const publicId = event?.custom_data?.cart_id;
+        if (event?.event_name === 'begin_checkout' && typeof publicId === 'string') {
+          checkoutCartId = [CART_COOKIE, COMFY_BUY_NOW_CART_COOKIE]
+            .map(name => cartIdentity(request.cookies.get(name)?.value))
+            .find(cart => cart?.publicId === publicId)?.fullId;
+        }
+      } catch { /* The canonical collector rejects malformed request bodies. */ }
+    }
     const deploySha = process.env.VERCEL_GIT_COMMIT_SHA;
     const context = {
       publicOrigin: origin, environment: 'production', requestId,
