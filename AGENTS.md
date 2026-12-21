@@ -1,3 +1,8 @@
+## OBLIGATORISK VED META-SPORING OG RAPPORTERING
+
+**Bevar hele `fbc` fra første observasjon av samme `fbclid` uendret, inkludert tidsstempelet, og verifiser med gyldig samtykke hvert påfølgende event i Pixel og CAPI gjennom interne sidebytter, størrelsesguide, AddToCart, `kasse.utekos.no` og kjøp.**
+**Be om det konkrete tidsrommet i API-et, kontroller hvilke hendelsestider svaret faktisk dekker og oppgi alltid fra, til, tidssone, datakilde og beregningsgrunnlag sammen med tallene, med ukjent periode tydelig merket når bare avlesningstidspunktet er kjent.**
+
 ## Alle oppgaver kjøres på main
 
 Utfør alle oppgaver i dette repoet direkte på `main`, uten unntak. Bruk oppdatert `origin/main` som utgangspunkt. Opprett aldri en egen gren for en oppgave, og fortsett aldri oppgavearbeid på en annen gren. Bevar eksisterende lokale endringer. Ved migrering av påbegynt arbeid flytter du bare de relevante endringene til `main`.
