@@ -38,7 +38,7 @@ export async function syncCatalog(precomputed?: {
       const { syncCohereProducts } = await import("./cohere5");
       await syncCohereProducts(corpus);
     } catch (failure) {
-      console.error("Cohere product indexing failed", failure instanceof Error ? failure.name : "unknown");
+      console.error("Cohere product indexing failed", failure instanceof Error ? (/^(Invalid Cohere vector dimension \d+|Cohere publication failed [A-Z0-9]+|Incomplete Cohere batch|Cannot read Cohere revision)$/.test(failure.message) ? failure.message : failure.name) : "unknown");
     }
   }
   const credentials = embeddingCredentials();

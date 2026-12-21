@@ -18,7 +18,7 @@ async function vectors(values: string[], query: boolean, abortSignal: AbortSigna
   if (embeddings.length !== values.length) throw new Error("Incomplete Cohere batch");
   return embeddings.map(v => {
     const length = Math.hypot(...v);
-    if (v.length !== dimension || !Number.isFinite(length) || !length) throw new Error("Invalid Cohere vector");
+    if (v.length !== dimension || !Number.isFinite(length) || !length) throw new Error(`Invalid Cohere vector dimension ${v.length}`);
     return v.map(x => x / length);
   });
 }
@@ -40,7 +40,7 @@ export async function syncCohereProducts(corpus: AiCatalogDocument[]) {
     rows.push(...slice.map(({slug, section, content_hash}, j) => ({slug, section, content_hash, embedding: batch[j]})));
   }
   const result = await db.rpc("publish_utekos_cohere5", {p_previous: previous, p_revision: revision, p_rows: rows});
-  if (result.error) throw new Error("Cohere publication failed");
+  if (result.error) throw new Error(`Cohere publication failed ${result.error.code}`);
 }
 
 export async function matchCohereProducts(query: string, signal: AbortSignal) {
