@@ -1,3 +1,4 @@
+import { getVercelOidcToken } from "@vercel/oidc";
 import { createHash } from "node:crypto";
 import { createGateway, embedMany } from "ai";
 import { catalogClient } from "./catalogClient";
@@ -7,7 +8,7 @@ const pro = "cohere/embed-v5.0-pro";
 const fast = "cohere/embed-v5.0-fast";
 const dimension = 1536;
 async function vectors(values: string[], query: boolean, abortSignal: AbortSignal) {
-  const apiKey = process.env.AI_GATEWAY_API_KEY;
+  const apiKey = process.env.VERCEL === "1" ? await getVercelOidcToken() : process.env.AI_GATEWAY_API_KEY;
   if (!apiKey) throw new Error("Missing AI Gateway key");
   const { embeddings } = await embedMany({
     model: createGateway({ apiKey }).embeddingModel(query ? fast : pro),
