@@ -2322,7 +2322,7 @@ test('Vercel journey preserves the earlier source across documents without sendi
   await api.waitFor('page_view');
   const [step] = await read();
   assert.equal(step.first,'facebook');
-  assert.equal(step.media,'paid_tag>paid_tag>none');
+  assert.equal(step.media,'paid_social>paid_social>none');
   assert.equal(Object.keys(step).length,8);
   assert.equal(step.previous,'facebook');
   assert.equal(step.sources,'google');
@@ -2335,4 +2335,21 @@ test('Vercel journey is withheld when the collector rejects a visit', async t =>
   await api.page.waitForTimeout(1000);
   assert.equal(api.events('page_view').length,1);
   assert.deepEqual(await api.page.evaluate(() => window.__va),[]);
+});
+
+test('Vercel separates a paid visit with no campaign from a later app-only landing', async t => {
+  const api = await fixture(t, 'https://utekos.no/?utm_source=facebook&utm_medium=paid', {userAgent: 'Mozilla/5.0 (iPhone) Instagram 345.0'});
+  const read = () => api.page.evaluate(() => window.__va.filter(v=>v.name==='journey_touch').map(v=>v.data));
+  await api.waitFor('page_view');
+  const [paid] = await read();
+  assert.equal(paid.sources, 'facebook');
+  assert.equal(paid.unresolved, 'campaign_missing');
+  await api.page.goto('https://utekos.no/produkter/');
+  await api.waitFor('page_view');
+  const [app] = await read();
+  assert.equal(app.sources, 'app_instagram');
+  assert.equal(app.previous_known, 'facebook');
+  assert.equal(app.media, 'paid>paid>none');
+  assert.equal(app.unresolved, 'none');
+  assert.equal(Object.keys(app).length, 8);
 });

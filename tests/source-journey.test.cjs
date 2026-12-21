@@ -30,7 +30,7 @@ test('Facebook survives a later Google visit, repeated visits and unknown source
 test('preserves simultaneous signals and never sends arbitrary query values',()=>{
   const event=sourceSignals(page+'?utm_source=ig&utm_source=fb&utm_medium=paid_social&gclid=secret&ScCid=private&fbclid=test','https://chatgpt.com')
   assert.equal(event.sources,'chatgpt+facebook+google+instagram+meta+snapchat')
-  assert.equal(event.medium,'paid_tag')
+  assert.equal(event.medium,'paid_social')
   assert.doesNotMatch(JSON.stringify(event),/secret|private|test/)
   assert.equal(sourceSignals(page+'?utm_source=user%40domain.com').tagged,'other')
 })
@@ -40,4 +40,37 @@ test('app referrals, untagged search and internal navigation stay distinct',()=>
   assert.equal(sourceSignals(page,'https://www.bing.com/').medium,'none')
   assert.equal(sourceSignals(page,'https://kasse.utekos.no/'),null)
   assert.equal(sourceSignals(page).sources,'unknown')
+})
+
+test('paid medium requires its own campaign and never borrows from an earlier click',()=>{
+  for (const medium of ['paid','paid_social']) {
+    const url=page+'?utm_source=facebook&utm_medium='+medium
+    assert.equal(sourceSignals(url).medium,medium)
+    assert.equal(sourceSignals(url).unresolved,'campaign_missing')
+    assert.equal(sourceSignals(url+'&utm_campaign=123').unresolved,'none')
+    assert.equal(sourceSignals(url+'&utm_campaign={{campaign.id}}').unresolved,'campaign')
+    assert.equal(sourceSignals(url+'&utm_campaign=--sanitized--').unresolved,'campaign')
+  }
+})
+test('app only is distinct from an actual source, direct traffic and older clicks',()=>{
+  const db=storage(), now=Date.now()
+  journeyStep(db,'one',now-5*86400000,'facebook',now,'paid_social')
+  for (const [agent,app] of [['FBAN/FBIOS','facebook'],['Instagram 12','instagram'],['GSA/1','google'],['Snapchat/1','snapchat'],['Pinterest/1','pinterest'],['MicroMessenger/1','wechat']]) {
+    const step=sourceSignals(page,'',{fbclid:'old'},agent)
+    assert.equal(step.sources,'app_'+app)
+    assert.equal(step.carried,'meta')
+    assert.equal(step.medium,'none')
+    assert.equal(sourceSignals(page+'?utm_source=bing','',{},agent).sources,'bing')
+  }
+  journeyStep(db,'two',now-100,'app_google',now)
+  const third=journeyStep(db,'three',now,'unknown',now)
+  assert.equal(third.previous,'app_google')
+  assert.equal(third.previous_known,'facebook')
+  assert.equal(third.first_medium,'paid_social')
+})
+test('handoff and invalid source templates cannot invent a new click',()=>{
+  const result=sourceSignals(page+'?utk_handoff=1&fbclid=old&utm_source={{site_source_name}}')
+  assert.equal(result.sources,'unknown')
+  assert.equal(result.carried,'meta')
+  assert.equal(result.unresolved,'source')
 })

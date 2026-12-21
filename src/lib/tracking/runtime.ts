@@ -17,6 +17,7 @@ import type { CanonicalBeginCheckout } from "@/lib/analytics/beginCheckoutEvent"
 import type { Cart, CartMutation } from "@/lib/cart/types";
 import { registerCheckoutTrackingPreparer } from "@/lib/cart/tracking";
 import { productionTrackingEnabled, isTrackingOrigin } from "./environment";
+import { landingOpenAiAdsReference } from "./openAiAdsReference";
 import { track } from "@vercel/analytics";
 import { journeyStep, sourceSignals } from "./sourceJourney";
 import { recordJourney } from "./journey";
@@ -150,6 +151,7 @@ export async function dispatchEvent(event: StorefrontEvent, prepared = false, la
   const key = `${event.event_name}:${event.event_id}`;
   const existing = deliveries.get(key);
   if (existing) return existing;
+  const openAiClick = landing && Boolean(landingOpenAiAdsReference(window.location));
   const work = (async () => {
     // Start Google readiness alongside Meta enrichment.
     const google = prepared ? Promise.resolve(event) : enrichCanonicalEventWithGoogleAnalyticsIds(event);
@@ -163,21 +165,17 @@ export async function dispatchEvent(event: StorefrontEvent, prepared = false, la
       if (landing && checked.event_name === "page_view" && checked.consent.analytics === "granted" &&
           checked.consent.marketing === "granted" && checked.page_url) {
         try {
-          const signals = sourceSignals(checked.page_url, checked.referrer_url || document.referrer, checked.click_id);
+          const signals = sourceSignals(checked.page_url, checked.referrer_url || document.referrer, checked.click_id, navigator.userAgent, openAiClick);
           if (signals) {
             const step = journeyStep(localStorage, checked.event_id, Date.parse(checked.event_time), signals.sources, Date.now(), signals.medium);
             if (step) {
               // Keep within Vercel's eight-property limit. The five original
               // UTM dimensions remain on the native pageview in Telemetry.
-              const fields = new URL(checked.page_url).searchParams;
-              const unresolved = ["source", "medium", "campaign", "term", "content"].filter(name =>
-                fields.getAll("utm_" + name).some(value => value.includes("{{") || value.includes("}}")),
-              );
               track("journey_touch", {
                 sources: signals.sources, carried: signals.carried, first: step.first,
                 previous: step.previous, previous_known: step.previous_known, step: step.step,
                 media: [step.first_medium, step.previous_medium, signals.medium].join(">"),
-                unresolved: unresolved.join("+") || "none",
+                unresolved: signals.unresolved,
               });
             }
           }
