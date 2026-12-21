@@ -20,19 +20,28 @@ export async function hybridProductSearch(
   const start = performance.now();
   const signal = AbortSignal.timeout(2500);
   try {
-    const { catalogClient } = await import("./catalogClient");
-    const db = catalogClient();
-    const [embedding] = await embedBatchWithGemini([{ text: query }], {
-      ...embeddingCredentials(), taskType: "RETRIEVAL_QUERY", signal,
-    });
-    const { data, error } = await db.rpc("match_utekos_catalog_hybrid", {
-      p_query_text: query, p_query_embedding: formatPgVectorLiteral(embedding!),
-      p_match_count: 8, p_filter_kind: "product",
-    }).abortSignal(signal);
-    if (error || !Array.isArray(data)) throw new Error("Catalog search unavailable");
+    const threshold = Number(process.env.UTEKOS_COHERE_THRESHOLD);
+    const useCohere = process.env.UTEKOS_COHERE_SEARCH === "1" && threshold > 0 && threshold <= 1;
+    const data = await (async () => {
+      if (useCohere) {
+        const { matchCohereProducts } = await import("./cohere5");
+        return matchCohereProducts(query, signal);
+      }
+      const { catalogClient } = await import("./catalogClient");
+      const db = catalogClient();
+      const [embedding] = await embedBatchWithGemini([{ text: query }], {
+        ...embeddingCredentials(), taskType: "RETRIEVAL_QUERY", signal,
+      });
+      const { data, error } = await db.rpc("match_utekos_catalog_hybrid", {
+        p_query_text: query, p_query_embedding: formatPgVectorLiteral(embedding!),
+        p_match_count: 8, p_filter_kind: "product",
+      }).abortSignal(signal);
+      if (error || !Array.isArray(data)) throw new Error("Catalog search unavailable");
+      return data;
+    })();
     const matches: SearchItem[] = [];
     for (const row of data) {
-      if (typeof row.slug !== "string" || !(row.cosine_similarity >= 0.68)) continue;
+      if (typeof row.slug !== "string" || !(row.cosine_similarity >= (useCohere ? threshold : 0.68))) continue;
       const item = items.find(entry => entry.href === productPath(row.slug));
       if (item) matches.push(item);
     }

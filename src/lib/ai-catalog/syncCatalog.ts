@@ -33,6 +33,14 @@ export async function syncCatalog(precomputed?: {
   const state = stateSchema.parse(data);
   const qna = state.qna.map(({ id, title, question, answer }) => ({ id, title, question, answer }));
   const corpus = precomputed?.corpus ?? buildUtekosSemanticCorpus();
+  if (process.env.UTEKOS_COHERE_INDEX === "1") {
+    try {
+      const { syncCohereProducts } = await import("./cohere5");
+      await syncCohereProducts(corpus);
+    } catch (failure) {
+      console.error("Cohere product indexing failed", failure instanceof Error ? failure.name : "unknown");
+    }
+  }
   const credentials = embeddingCredentials();
   const inputs = catalogFacts.flatMap(p => {
     const description = getProductPageDescriptionText(p.handle) || p.subtitle;
