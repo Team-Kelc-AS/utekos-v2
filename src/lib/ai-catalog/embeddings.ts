@@ -112,7 +112,7 @@ export async function embedBatchWithGemini(
             }
           };
           if (options.gateway) {
-            const { createGateway, embedMany, gateway } = await import("ai");
+            const { createGateway, embedMany } = await import("ai");
             const embedSlice = (provider: ReturnType<typeof createGateway>) => embedMany({
               model: provider.embeddingModel(`google/${model}`),
               values: slice.map(item => item.title ? `${item.title}\n${item.text}` : item.text),
@@ -125,10 +125,11 @@ export async function embedBatchWithGemini(
               append(embeddings.map(values => ({ values })));
             } catch (error) {
               // A configured but invalid AI_GATEWAY_API_KEY always wins over
-              // OIDC in the gateway provider, so retry once with the default
-              // provider, which resolves the Vercel OIDC token at runtime.
+              // OIDC in the gateway provider (including via the env var), so
+              // retry once with an explicitly empty key: per getGatewayAuthToken
+              // an empty string option falls through to the Vercel OIDC token.
               if (!options.apiKey) throw error;
-              const { embeddings } = await embedSlice(gateway);
+              const { embeddings } = await embedSlice(createGateway({ apiKey: "" }));
               append(embeddings.map(values => ({ values })));
             }
             continue;
