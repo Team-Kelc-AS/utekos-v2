@@ -1513,6 +1513,260 @@ test('restoring a durable Meta identifier does not extend its original 90-day ex
   assert.ok(nextExpiry <= firstExpiry + 1, 'later events cannot refresh the original click lifetime');
 });
 
+for (const safariMode of [false, true]) {
+  for (const replacement of ['native recovery', 'different cookie', 'ambiguous cookies']) {
+    test(`Meta landing fbc survives internal navigation and checkout after ${replacement} (webkit=${safariMode})`, async t => {
+      const serverTimestamp = Date.now() - 1000;
+      const serverFbc = `fb.1.${serverTimestamp}.OriginalLandingClick.AQQCAQMC`;
+      const api = await fixture(t, 'https://utekos.no/?fbclid=OriginalLandingClick', {
+        safariMode, metaBackupDelay: 20, deferObservers: true,
+        ...(replacement === 'native recovery' ? {
+          metaCookie: serverFbc, metaFbpCookie: `fb.1.${serverTimestamp}.123456789.AQQCAQMC`,
+        } : {}),
+      });
+      await api.waitFor('page_view');
+      const first = api.events('page_view')[0];
+      const fbc = first.browser_id.fbc;
+      assert.match(fbc, /\.OriginalLandingClick(?:\.|$)/);
+      if (replacement === 'native recovery') assert.equal(fbc, serverFbc);
+      await api.page.context().clearCookies({ name: '_fbc' });
+      if (replacement !== 'native recovery') {
+        const now = Date.now();
+        const cookies = [{ name: '_fbc', value: `fb.1.${now}.UnrelatedClick`, domain: '.utekos.no', path: '/' }];
+        if (replacement === 'ambiguous cookies')
+          cookies.push({ name: '_fbc', value: `fb.1.${now}.OtherClick`, domain: 'utekos.no', path: '/' });
+        await api.page.context().addCookies(cookies);
+      }
+      await api.page.evaluate(markup => {
+        history.pushState({}, '', '/produkter/test-product');
+        document.querySelector('main').outerHTML = markup;
+        UtekosTrackingHarness.reportNavigation();
+        window.__stopObservers = UtekosTrackingHarness.observeTrackedPage();
+      }, content('https://utekos.no/produkter/test-product'));
+      await api.waitFor('page_view', 2);
+      await api.waitFor('view_item');
+      await api.page.evaluate(async commerce => {
+        const checkout = await UtekosTrackingHarness.prepareCanonicalCheckout({
+          id: 'gid://shopify/Cart/fixture', commerce,
+          checkout: { checkout_id: 'fixture-checkout', creation_revision: 'fixture-revision' },
+        }, 'shopify');
+        await UtekosTrackingHarness.confirmCheckoutTracking(checkout);
+      }, commerce());
+      await api.waitFor('begin_checkout');
+      const events = [api.events('page_view')[1], api.events('view_item')[0], api.events('begin_checkout')[0]];
+      assert.notEqual(events[0].page_view_id, first.page_view_id);
+      if (replacement === 'native recovery') assert.equal(await api.page.evaluate(() => __metaBackupCalls), 0);
+      const pixels = await api.page.evaluate(() => __pixelIdentity);
+      for (const event of events) {
+        assert.equal(event.browser_id?.fbc, fbc, event.event_name);
+        assert.equal(event.click_id?.fbclid, 'OriginalLandingClick');
+        const sent = pixels.filter(p => p.id === event.event_id);
+        assert.equal(sent.length, 1, event.event_name);
+        assert.ok(sent[0].cookie.split('; ').includes(`_fbc=${fbc}`));
+      }
+    });
+  }
+}
+
+for (const existingCookie of [true, false]) {
+test(`rapid internal navigation keeps fbc while the first SDK request is in flight (existing=${existingCookie})`, async t => {
+  const api = await fixture(t, 'https://utekos.no/?fbclid=RapidOriginal', {
+    metaCookie: existingCookie ? `fb.1.${Date.now() - 5000}.RapidOriginal.AQQCAQMC` : undefined,
+    deferObservers: true, metaFirstIpDelay: 1200,
+  });
+  await api.page.waitForFunction(() => document.cookie.includes('.RapidOriginal'));
+  const original = (await api.page.context().cookies()).find(c => c.name === '_fbc').value;
+  assert.equal(api.events('page_view').length, 0);
+  await api.page.evaluate(() => {
+    document.cookie = `_fbc=fb.1.${Date.now()}.UnexpectedReplacement; Domain=.utekos.no; Path=/`;
+    history.pushState({}, '', '/produkter');
+    UtekosTrackingHarness.reportNavigation();
+  });
+  await api.waitFor('page_view', 2);
+  const next = api.events('page_view').find(e => new URL(e.page_url).pathname === '/produkter');
+  assert.equal(next?.browser_id?.fbc, original);
+  assert.equal(next.click_id?.fbclid, 'RapidOriginal');
+  assert.equal(api.events('page_view').find(e => e !== next).browser_id?.fbc, original);
+});
+}
+
+test('a new document with just a matching durable backup restores fbc before native recovery', async t => {
+  const api = await fixture(t, 'https://utekos.no/?fbclid=OriginalDocument', {
+    deferObservers: true, metaBackupDelay: 20,
+  });
+  await api.waitFor('page_view');
+  const first = api.events('page_view')[0];
+  await api.page.context().clearCookies({ name: '_fbc' });
+  await api.page.evaluate(() => sessionStorage.removeItem('utekos_meta_identifiers_v1'));
+  await api.page.goto('https://utekos.no/produkter/test-product');
+  await api.waitFor('page_view');
+  const current = api.events('page_view').at(-1);
+  assert.notEqual(current.page_view_id, first.page_view_id);
+  assert.equal(current.browser_id.fbp, first.browser_id.fbp);
+  assert.equal(current.browser_id.fbc, first.browser_id.fbc);
+  assert.equal(current.click_id.fbclid, 'OriginalDocument');
+  assert.equal(await api.page.evaluate(() => window.__metaBackupCalls), 0);
+});
+
+test('internal events without a verified click never acquire fbc from fbp or a raw stored ID', async t => {
+  const api = await fixture(t, 'https://utekos.no/', {
+    deferObservers: true, storedClicks: { fbclid: 'NoRecordedTime' },
+  });
+  await api.waitFor('page_view');
+  await api.page.evaluate(() => {
+    history.pushState({}, '', '/produkter');
+    UtekosTrackingHarness.reportNavigation();
+  });
+  await api.waitFor('page_view', 2);
+  await api.page.evaluate(item => {
+    const h = UtekosTrackingHarness;
+    return h.dispatchEvent(h.createBrowserEvent('view_item', item));
+  }, commerce());
+  for (const event of [api.events('page_view')[1], api.events('view_item')[0]]) {
+    assert.ok(event.browser_id?.fbp);
+    assert.equal(event.browser_id?.fbc, undefined);
+    assert.equal(event.click_id?.fbclid, undefined);
+  }
+});
+
+test('LandingScrollDepth after internal navigation and the following page retain the exact fbc', async t => {
+  const api = await fixture(t, 'https://utekos.no/?fbclid=ScrollLanding', { deferObservers: true });
+  await api.waitFor('page_view');
+  const first = api.events('page_view')[0];
+  await api.page.evaluate(markup => {
+    history.pushState({}, '', '/produkter/test-product');
+    document.querySelector('main').outerHTML = markup;
+    UtekosTrackingHarness.reportNavigation();
+    window.__stopObservers = UtekosTrackingHarness.observeTrackedPage();
+  }, content('https://utekos.no/produkter/test-product', { longJourney: true }));
+  await api.waitFor('page_view', 2);
+  await api.page.evaluate(() => {
+    document.cookie = `_fbc=fb.1.${Date.now()}.OtherClick; Domain=.utekos.no; Path=/`;
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  });
+  await api.waitFor('scroll_depth', 4);
+  const scrolls = api.events('scroll_depth');
+  assert.deepEqual(scrolls.map(e => e.custom_data.threshold).sort((a,b) => a-b), [25,50,75,90]);
+  const pixels = await api.page.evaluate(() => __pixelIdentity.filter(p => p.name === 'LandingScrollDepth'));
+  for (const event of scrolls) {
+    assert.equal(event.page_view_id, api.events('page_view')[1].page_view_id);
+    assert.equal(event.browser_id?.fbc, first.browser_id.fbc);
+    assert.ok(pixels.find(p => p.id === event.event_id)?.cookie.includes(`_fbc=${first.browser_id.fbc}`));
+  }
+  await api.page.evaluate(() => {
+    history.pushState({}, '', '/produkter');
+    UtekosTrackingHarness.reportNavigation();
+  });
+  await api.waitFor('page_view', 3);
+  assert.equal(api.events('page_view')[2].browser_id?.fbc, first.browser_id.fbc);
+});
+
+test('all storefront event types observed on internal pages keep their click through two page changes', async t => {
+  const api = await fixture(t, 'https://utekos.no/?fbclid=FirstClick', { deferObservers: true });
+  await api.waitFor('page_view');
+  const original = api.events('page_view')[0].browser_id.fbc;
+  const item = commerce();
+  const rows = [
+    ['scroll_depth', { threshold: 25, percent_scrolled: 26, document_height: 3000 }],
+    ['view_item_list', { ...item, impression_sequence: 1, item_list_id: 'list', item_list_name: 'Products', total_item_count: 1 }],
+    ['video_progress', { video_id: 'video', milestone: 25, video_title: 'Product', video_duration: 20, video_current_time: 5, video_percent: 25 }],
+    ['hero_interact', { cta_id: 'cta', destination_path: '/produkter', click_sequence: 1 }],
+    ['view_category', { category_id: 'outerwear', category_name: 'Outerwear', view_sequence: 1 }],
+    ['select_item', { ...item, interaction_id: 'select', item_list_id: 'list' }],
+    ['view_item', item],
+    ['variant_select', { interaction_id: 'variant', product_id: '1', variant_id: '2', item_id: '2', item_variant: 'Blue', availability: 'available' }],
+    ['size_guide_view', { guide_id: 'size', open_sequence: 1 }],
+    ['interact_with_accordion', { ...item, accordion_id: 'a', accordion_title: 'Size', interaction_sequence: 1, interaction_type: 'open' }],
+    ['add_to_cart', { ...item, cart_id: 'cart', cart_mutation_id: 'mutation' }],
+    ['view_cart', { ...item, cart_id: 'cart', view_sequence: 1 }],
+    ['begin_checkout', { ...item, cart_id: 'cart', checkout_id: 'checkout', creation_revision: 'revision' }],
+  ];
+  for (const [index, path] of ['/produkter', '/produkter/test-product'].entries()) {
+    await api.page.evaluate(path => {
+      history.pushState({}, '', path);
+      UtekosTrackingHarness.reportNavigation();
+    }, path);
+    await api.waitFor('page_view', index + 2);
+    const page = api.events('page_view').at(-1);
+    assert.equal(new URL(page.page_url).pathname, path);
+    assert.equal(page.browser_id?.fbc, original);
+    await api.page.evaluate(async rows => {
+      for (const [name, data] of rows) {
+        document.cookie = `_fbc=fb.1.${Date.now()}.WrongClick; Domain=.utekos.no; Path=/`;
+        const h = UtekosTrackingHarness;
+        await h.dispatchEvent(h.createBrowserEvent(name, data));
+      }
+    }, rows);
+    const calls = await api.page.evaluate(() => __pixelIdentity);
+    for (const [name] of rows) {
+      const event = api.events(name)[index];
+      assert.equal(event?.page_view_id, page.page_view_id, name);
+      assert.equal(event.browser_id?.fbc, original, name);
+      assert.equal(event.click_id.fbclid, 'FirstClick', name);
+      const pixel = calls.filter(p => p.id === event.event_id);
+      assert.equal(pixel.length, 1, name);
+      assert.ok(pixel[0].cookie.split('; ').includes(`_fbc=${original}`), name);
+    }
+  }
+});
+
+test('Pixel recovers an internal page cookie lost after collector acceptance and before SDK dispatch', async t => {
+  const api = await fixture(t, 'https://utekos.no/?fbclid=OnPageOne', { pixelConfigLockMs: 1300, deferObservers: true });
+  await api.waitFor('page_view');
+  const first = api.events('page_view')[0];
+  await api.page.evaluate(() => {
+    history.pushState({}, '', '/produkter');
+    UtekosTrackingHarness.reportNavigation();
+  });
+  await api.waitFor('page_view', 2);
+  const second = api.events('page_view')[1];
+  assert.equal(second.browser_id.fbc, first.browser_id.fbc);
+  await api.page.context().clearCookies({ name: '_fbc' });
+  await api.page.waitForFunction(id => __utekosMetaPixelState.sent['PageView:' + id], second.event_id);
+  const sent = await api.page.evaluate(id => __pixelIdentity.filter(p => p.id === id), second.event_id);
+  assert.equal(sent.length, 1);
+  assert.ok(sent[0].cookie.split('; ').includes(`_fbc=${first.browser_id.fbc}`));
+});
+
+test('navigation in the first tab cannot roll back the second tab click in shared storage', async t => {
+  const api = await fixture(t, 'https://utekos.no/?fbclid=TabOne', { deferObservers: true });
+  await api.waitFor('page_view');
+  const first = api.events('page_view')[0].browser_id.fbc;
+  const other = await api.page.context().newPage();
+  await other.goto('https://utekos.no/?fbclid=TabTwo');
+  await other.waitForFunction(() => window.dataLayer.some(e => e.event === 'page_view'));
+  const second = await other.evaluate(() => JSON.parse(localStorage.getItem('utekos_meta_identifiers_v2')).fbc);
+  await api.page.evaluate(() => {
+    history.pushState({}, '', '/produkter');
+    UtekosTrackingHarness.reportNavigation();
+  });
+  await api.waitFor('page_view', 2);
+  assert.equal(api.events('page_view').at(-1).browser_id.fbc, first);
+  assert.equal(await other.evaluate(() => JSON.parse(localStorage.getItem('utekos_meta_identifiers_v2')).fbc), second);
+  assert.ok((await other.evaluate(() => document.cookie)).includes(`_fbc=${second}`));
+});
+
+test('a delayed action on an internal page retains its own fbc after cookie loss', async t => {
+  const api = await fixture(t, 'https://utekos.no/?fbclid=OriginalLandingClick');
+  await api.waitFor('page_view');
+  const first = api.events('page_view')[0];
+  await api.page.evaluate(() => {
+    history.pushState({}, '', '/produkter');
+    UtekosTrackingHarness.reportNavigation();
+  });
+  await api.waitFor('page_view', 2);
+  await api.page.context().clearCookies({ name: '_fbc' });
+  const delayed = await api.page.evaluate(async () => {
+    const event = UtekosTrackingHarness.createBrowserEvent('scroll_depth', {
+      threshold: 25, percent_scrolled: 27, document_height: 3200,
+    });
+    history.pushState({}, '', '/annen-side');
+    return UtekosTrackingHarness.enrichCanonicalEventWithMetaAttribution(event);
+  });
+  assert.equal(delayed.browser_id?.fbc, first.browser_id.fbc);
+  assert.equal(delayed.click_id?.fbclid, 'OriginalLandingClick');
+});
+
 test('an older event dispatched after a new URL click cannot roll back the current cookie', async t => {
   const timestamp = Date.now();
   const fbc = `fb.1.${timestamp}.OfflineOldClick.AQQCAQMC`;
@@ -1532,10 +1786,11 @@ test('an older event dispatched after a new URL click cannot roll back the curre
   assert.ok((await api.page.evaluate(() => document.cookie)).includes(`_fbc=${newFbc}`));
 });
 
-test('an old tab URL cannot overwrite a newer tab click, while a fresh navigation wins', async t => {
+test('an old tab retains its landing without overwriting a newer tab click, while a fresh navigation wins', async t => {
   const api = await fixture(t, 'https://utekos.no/produkter/test-product?fbclid=OfflineTabAClick');
   await api.waitFor('page_view');
   const tabA = api.page;
+  const tabAFbc = api.events('page_view')[0].browser_id.fbc;
   const tabB = await tabA.context().newPage();
   await tabB.goto('https://utekos.no/produkter/test-product?fbclid=OfflineTabBClick');
   await tabB.waitForFunction(() => window.dataLayer.some(entry => entry?.event === 'page_view'));
@@ -1548,9 +1803,9 @@ test('an old tab URL cannot overwrite a newer tab click, while a fresh navigatio
   await tabA.evaluate(() => UtekosTrackingHarness.dispatchEvent(UtekosTrackingHarness.createBrowserEvent('page_view', {})));
   await api.waitFor('page_view', 2);
   const oldTabEvent = api.events('page_view').at(-1);
-  assert.equal(oldTabEvent.browser_id.fbc, tabBFbc);
-  assert.equal(oldTabEvent.click_id.fbclid, 'OfflineTabBClick');
-  assert.equal(new URL(oldTabEvent.page_url).searchParams.has('fbclid'), false);
+  assert.equal(oldTabEvent.browser_id.fbc, tabAFbc);
+  assert.equal(oldTabEvent.click_id.fbclid, 'OfflineTabAClick');
+  assert.equal(new URL(oldTabEvent.page_url).searchParams.get('fbclid'), 'OfflineTabAClick');
   assert.ok((await tabA.evaluate(() => document.cookie)).includes(`_fbc=${tabBFbc}`));
   assert.equal(JSON.parse(await tabA.evaluate(() => localStorage.getItem('utekos_meta_identifiers_v2'))).fbc, tabBFbc);
 
@@ -1623,6 +1878,7 @@ test('an A landing created before B keeps its genuine URL click without inheriti
     metaFirstIpDelay: 2200,
   });
   await api.page.waitForFunction(() => document.cookie.includes('OfflineTabALanding'));
+  const tabAFbc = (await api.page.context().cookies()).find(c => c.name === '_fbc').value;
   assert.equal(api.events('page_view').length, 0, 'A remains in flight before B arrives');
   const tabB = await api.page.context().newPage();
   await tabB.goto('https://utekos.no/produkter/test-product?fbclid=OfflineTabBClick');
@@ -1632,7 +1888,8 @@ test('an A landing created before B keeps its genuine URL click without inheriti
   const landing = api.events('page_view').find(event => new URL(event.page_url).searchParams.get('fbclid') === 'OfflineTabALanding');
   assert.ok(landing, 'the earlier A landing retains its real URL observation');
   assert.equal(landing.click_id.fbclid, 'OfflineTabALanding');
-  assert.equal(landing.browser_id?.fbc, undefined, 'A cannot inherit later B fbc');
+  assert.equal(landing.browser_id?.fbc, tabAFbc, 'A retains its original cookie, including the creation time');
+  assert.notEqual(landing.browser_id.fbc, tabBFbc, 'A cannot inherit later B fbc');
   assert.ok(Date.parse(landing.event_time) < Number(tabBFbc.split('.')[2]));
   assert.ok((await api.page.evaluate(() => document.cookie)).includes(`_fbc=${tabBFbc}`));
 });

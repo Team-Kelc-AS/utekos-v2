@@ -9,7 +9,13 @@ import { extractFbclidFromFbc } from './extractFbclidFromFbc'
 import { readObservedMetaFbclid } from './metaFbclid'
 import { selectMetaFbcCookie } from './selectMetaFbcCookie'
 import { withoutMetaClickHandoff } from './metaClickHandoff'
+import { withoutOpenAiAdsReference } from './withoutOpenAiAdsReference'
 import { reportClientCaughtError } from '@/lib/observability/client/reportClientCaughtError'
+
+/** Compare the same URL that readBrowserReporterContext records on the event. */
+export function currentMetaPageUrl() {
+  return withoutOpenAiAdsReference(withoutMetaClickHandoff(window.location.href))
+}
 
 function marketingAllowed() {
   return typeof window !== 'undefined'
@@ -32,6 +38,7 @@ let collection: Collection | undefined
 type EnsureMetaClientParameterContextInput = {
   consent: ConsentSnapshot
   pageUrl: string
+  onIdentifiersReady?: (identifiers: MetaClientParameterContext) => void
   onStaleCompletion?: () => void
 }
 
@@ -103,7 +110,7 @@ function startCollection(input: EnsureMetaClientParameterContextInput): Collecti
     void (async () => {
       const shouldCollectClientIp =
         !hasCollectedClientIpForDocument &&
-        withoutMetaClickHandoff(window.location.href) === input.pageUrl &&
+        currentMetaPageUrl() === input.pageUrl &&
         shouldCollectMetaClientIp(input.pageUrl, process.env.NODE_ENV)
       // IP lookup, SDK import and in-app click recovery are independent. Start
       // the one IP request before the import so the edge lookup gets the whole
@@ -115,12 +122,19 @@ function startCollection(input: EnsureMetaClientParameterContextInput): Collecti
       const builder = await loadClientParamBuilder()
       // An older event must not feed its URL to an SDK that writes cookies.
       if (startedAtEpoch !== collectionEpoch) return {}
-      if (withoutMetaClickHandoff(window.location.href) !== input.pageUrl) return readPersistedIdentifiers()
+      if (currentMetaPageUrl() !== input.pageUrl) return readPersistedIdentifiers()
       let parameters: Awaited<ReturnType<ClientParamBuilder['processAndCollectAllParams']>>
       try {
         parameters = await builder.processAndCollectAllParams(
           input.pageUrl,
-          clientIpAddress ? () => clientIpAddress : undefined
+          clientIpAddress ? () => {
+            // The SDK has written the click cookie but will read it again
+            // after the IP promise settles. Capture it before navigation.
+            if (!released && startedAtEpoch === collectionEpoch && currentMetaPageUrl() === input.pageUrl) {
+              input.onIdentifiersReady?.(readPersistedIdentifiers())
+            }
+            return clientIpAddress
+          } : undefined
         )
       } finally {
         // Native click recovery can finish after consent was withdrawn. The
@@ -158,7 +172,7 @@ export async function ensureMetaClientParameterContext(
     return {}
   }
 
-  if (withoutMetaClickHandoff(window.location.href) !== input.pageUrl) return readPersistedIdentifiers()
+  if (currentMetaPageUrl() !== input.pageUrl) return readPersistedIdentifiers()
 
   const observedClick = readObservedMetaFbclid(input.pageUrl)
   if (observedClick.invalid) return readPersistedIdentifiers()

@@ -355,7 +355,16 @@
         !cookieMatchesIdentity('_fbp', ids.fbp)) return false
 
     var liveFbcs = cookieValues('_fbc')
-    if (!liveFbcs.length) return false
+    // After the missing-cookie wait, restore only an exact session + durable
+    // match for the same live browser. A raw click alone cannot date an fbc.
+    if (!liveFbcs.length) {
+      try {
+        var session = JSON.parse(w.sessionStorage.getItem('utekos_meta_identifiers_v1'))
+        if (!session || session.fbc !== ids.fbc || session.fbp !== ids.fbp) return false
+      } catch {
+        return false
+      }
+    }
     var currentClick = clickFromFbc(ids.fbc)
     if (!currentClick) return false
     var priorClicks = Array.isArray(stored.priorClicks) ? stored.priorClicks : []

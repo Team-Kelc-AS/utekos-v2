@@ -11,14 +11,12 @@ import { readObservedMetaFbclid } from './metaFbclid'
 import { selectMetaFbcCookie } from './selectMetaFbcCookie'
 import { browserFirstPartyExternalIdStore } from './firstPartyExternalId'
 import { metaParameterContextResponseSchema } from './metaParameterContextContract'
-import { ensureMetaClientParameterContext, revokeMetaClientParameterContext } from './metaClientParameterBuilder'
+import {
+  currentMetaPageUrl as currentHref,
+  ensureMetaClientParameterContext,
+  revokeMetaClientParameterContext
+} from './metaClientParameterBuilder'
 import { withoutTrackingQuery } from './withoutTrackingQuery'
-import { withoutMetaClickHandoff } from './metaClickHandoff'
-
-/** The page URL as tracking sees it, without the in-app click handoff key. */
-function currentHref() {
-  return withoutMetaClickHandoff(window.location.href)
-}
 
 type MetaAttributionEvent = {
   browser_id?: Record<string, string> | undefined
@@ -28,6 +26,7 @@ type MetaAttributionEvent = {
   external_id?: string | undefined
   browser_external_id?: string | undefined
   meta_audience?: unknown
+  page_view_id?: string | undefined
   page_url?: string | undefined
   referrer_url?: string | undefined
 }
@@ -63,6 +62,9 @@ let observedPageAtMs = 0
 let consentEpoch = 0
 let metaConsentRevoked = false
 const locallyObservedFbc = new Set<string>()
+// Match the page history kept by pageViewSession. Late actions must use the
+// click of the page they came from, even after a different ad landing.
+const pageFbcs = new Map<string, string>()
 
 function readCookieValues(name: string): string[] {
   if (!marketingAllowed()) return []
@@ -232,6 +234,7 @@ function removeMetaIdentifiers() {
   firstFbc = undefined
   firstFbp = undefined
   locallyObservedFbc.clear()
+  pageFbcs.clear()
   observedPageUrl = undefined
   observedPageAtMs = 0
   completedContextKeys.clear()
@@ -319,7 +322,51 @@ function denyInFlightEvent<E extends MetaAttributionEvent>(event: E): E {
   }
 }
 
+function landingFbcForEvent(
+  event: MetaAttributionEvent,
+  currentPage: boolean,
+  urlClick: string | undefined
+) {
+  const now = Date.now()
+  const matching = (candidate: string | undefined) => {
+    const fresh = freshBackup(candidate, now)
+    return fresh && selectMetaFbcCookie([fresh], urlClick, now)
+  }
+  const forPage = event.page_view_id ? matching(pageFbcs.get(event.page_view_id)) : undefined
+  if (forPage || !currentPage) return forPage
+  const inTab = matching(firstFbc) ??
+    matching(readMetaIdentifierStorage('sessionStorage', META_IDENTIFIER_SESSION_KEY, now).fbc)
+  if (inTab) return inTab
+  const live = readCookieValues('_fbc')
+  if (live.length || urlClick) {
+    const captured = matching(event.browser_id?.fbc)
+    return captured && captured === selectMetaFbcCookie(live, urlClick, now) ? captured : undefined
+  }
+
+  // A full navigation can lose tab storage. Only restore before the SDK when
+  // the browser still proves which durable identity it belongs to.
+  const durable = readMetaIdentifierStorage('localStorage', META_IDENTIFIER_LOCAL_KEY, now)
+  return durable.fbp && allCookieValuesMatch('_fbp', durable.fbp) ? matching(durable.fbc) : undefined
+}
+
+function rememberPageFbc(pageId: string | undefined, fbc: string | undefined) {
+  if (!pageId || !fbc || pageFbcs.has(pageId)) return
+  pageFbcs.set(pageId, fbc)
+  if (pageFbcs.size > 32) {
+    const oldest = pageFbcs.keys().next().value
+    if (oldest) pageFbcs.delete(oldest)
+  }
+}
+
+function rememberTabFbc(fbc: string, fbp: string | undefined) {
+  if (firstFbc === fbc) return
+  firstFbc = fbc
+  saveMetaIdentifierStorage('sessionStorage', META_IDENTIFIER_SESSION_KEY,
+    fbc, fbp ?? firstFbp, Date.now())
+}
+
 function preserveFirstMetaIdentifiers(input: {
+  landingFbc: string | undefined
   capturedFbc: string | undefined
   capturedFbp: string | undefined
   currentPage: boolean
@@ -329,6 +376,7 @@ function preserveFirstMetaIdentifiers(input: {
 }) {
   let { fbc, fbp } = input
   if (!input.currentPage) {
+    if (input.landingFbc) return { fbc: input.landingFbc, fbp }
     const eventClick = extractFbclidFromFbc(fbc)
     if (eventClick && firstFbc && eventClick === extractFbclidFromFbc(firstFbc)) fbc = firstFbc
     return { fbc, fbp }
@@ -347,10 +395,11 @@ function preserveFirstMetaIdentifiers(input: {
     : freshBackup(observedFbp, nowMs)
   const session = readMetaIdentifierStorage('sessionStorage', META_IDENTIFIER_SESSION_KEY, nowMs)
   const durable = readMetaIdentifierStorage('localStorage', META_IDENTIFIER_LOCAL_KEY, nowMs)
-  // The same click retains its first full fbc value. A genuinely newer click
-  // wins across tabs, while an explicit URL click always wins on this page.
-  for (const backup of [freshBackup(firstFbc, nowMs), session.fbc, durable.fbc]) {
-    fbc = chooseFbc(fbc, backup, input.urlFbclid)
+  // Only use timestamp-based recovery when no exact landing has been recorded.
+  if (!input.landingFbc) {
+    for (const backup of [freshBackup(firstFbc, nowMs), session.fbc, durable.fbc]) {
+      fbc = chooseFbc(fbc, backup, input.urlFbclid)
+    }
   }
   for (const backup of [freshBackup(firstFbp, nowMs), session.fbp, durable.fbp]) {
     fbp = chooseFbp(fbp, backup)
@@ -358,7 +407,7 @@ function preserveFirstMetaIdentifiers(input: {
 
   // Another tab may have recorded a newer click while this event was waiting.
   const latest = readMetaIdentifierStorage('localStorage', META_IDENTIFIER_LOCAL_KEY, nowMs)
-  fbc = chooseFbc(fbc, latest.fbc, input.urlFbclid)
+  fbc = input.landingFbc ?? chooseFbc(fbc, latest.fbc, input.urlFbclid)
   fbp = chooseFbp(fbp, latest.fbp)
   firstFbc = fbc
   firstFbp = fbp
@@ -503,10 +552,12 @@ export async function enrichCanonicalEventWithMetaAttribution<
   } = {}
   const pageUrl = event.page_url ?? currentHref()
   const observedUrlFbclid = readObservedMetaFbclid(pageUrl).value
+  let landingFbc = landingFbcForEvent(event, currentHref() === pageUrl, observedUrlFbclid)
+  rememberPageFbc(event.page_view_id, landingFbc)
   const liveFbcValues = [...new Set(readCookieValues('_fbc').filter(value =>
     observedIdentifier(value, Date.now()) !== undefined
   ))]
-  if (currentHref() === pageUrl && !observedUrlFbclid && liveFbcValues.length > 1) {
+  if (!landingFbc && currentHref() === pageUrl && !observedUrlFbclid && liveFbcValues.length > 1) {
     const resolvedLiveFbc = selectMetaFbcCookie(liveFbcValues)
     if (resolvedLiveFbc) {
       writeMetaCookie('_fbc', resolvedLiveFbc)
@@ -534,9 +585,15 @@ export async function enrichCanonicalEventWithMetaAttribution<
   }
   const pageObservedAtMs = observedPageAtMs
   const supersedingClick = () => {
+    const landingTime = metaIdentifierTimestamp(landingFbc)
     const durable = readMetaIdentifierStorage('localStorage', META_IDENTIFIER_LOCAL_KEY, Date.now())
     const durableClick = extractFbclidFromFbc(durable.fbc)
     const durableTime = metaIdentifierTimestamp(durable.fbc)
+    // Internal navigation advances the page clock. It does not grant the old
+    // tab permission to replace a separate, more recent ad click in storage.
+    if (landingTime !== undefined && durableClick && durableTime !== undefined &&
+      durableClick !== extractFbclidFromFbc(landingFbc) &&
+      durableTime >= landingTime) return durable
     const sameKnownClick = !observedUrlFbclid && durableClick === extractFbclidFromFbc(firstFbc)
     return durableClick && !sameKnownClick && durableClick !== observedUrlFbclid &&
       durableTime !== undefined && durableTime > pageObservedAtMs &&
@@ -553,7 +610,7 @@ export async function enrichCanonicalEventWithMetaAttribution<
   if (currentHref() !== pageUrl) {
     // This event belongs to an earlier navigation. Running the SDK or the
     // server fallback with its old URL could roll back the current click cookie.
-    const fbc = matchingFbc(event.browser_id?.fbc)
+    const fbc = landingFbc ?? matchingFbc(event.browser_id?.fbc)
     const browserIds = { ...event.browser_id }
     delete browserIds.fbc
     if (fbc) browserIds.fbc = fbc
@@ -568,7 +625,23 @@ export async function enrichCanonicalEventWithMetaAttribution<
     }
   }
 
+  // A second tab owns its own ad click. It can change the shared cookie, but
+  // never the attribution of this tab or an event already being collected.
+  const keepTabClick = (fbc: string) => ({
+    ...event,
+    browser_id: { ...event.browser_id, fbc },
+    click_id: { ...event.click_id, fbclid: extractFbclidFromFbc(fbc) }
+  })
   const alreadySuperseded = supersedingClick()
+  if (landingFbc && alreadySuperseded) return keepTabClick(landingFbc)
+  // Restore before the SDK checks for a missing cookie. Otherwise the in-app
+  // bridge can mint a different click ID on an ordinary internal navigation.
+  if (landingFbc) {
+    // An internal navigation can start while the first SDK call awaits IP.
+    // Keep the verified snapshot available to that page synchronously.
+    rememberTabFbc(landingFbc, event.browser_id?.fbp)
+    if (!allCookieValuesMatch('_fbc', landingFbc)) writeMetaCookie('_fbc', landingFbc)
+  }
   if (alreadySuperseded) {
     identifiers = alreadySuperseded
   } else try {
@@ -576,6 +649,14 @@ export async function enrichCanonicalEventWithMetaAttribution<
       {
         consent: event.consent,
         pageUrl,
+        onIdentifiersReady: ({ fbc, fbp }) => {
+          if (landingFbc || eventConsentEpoch !== consentEpoch || supersedingClick()) return
+          const captured = freshBackup(matchingFbc(fbc), Date.now())
+          if (!captured) return
+          landingFbc = captured
+          rememberPageFbc(event.page_view_id, captured)
+          rememberTabFbc(captured, fbp)
+        },
         onStaleCompletion: () => {
           if (metaConsentRevoked || supersedingClick()) {
             reconcileRevokedMetaCollection()
@@ -620,6 +701,7 @@ export async function enrichCanonicalEventWithMetaAttribution<
   // The old address bar is not a new click on this page, even if the SDK just
   // rewrote its cookie from that stale URL.
   const newerClick = supersedingClick()
+  if (landingFbc && newerClick) return keepTabClick(landingFbc)
   const newerClickAtMs = metaIdentifierTimestamp(newerClick?.fbc)
   const eventCreatedAtMs = Date.parse(event.event_time ?? '')
   if (newerClickAtMs !== undefined && Number.isFinite(eventCreatedAtMs) &&
@@ -651,6 +733,7 @@ export async function enrichCanonicalEventWithMetaAttribution<
   let fbc = chooseFbc(collectedFbc, matchingFbc(event.browser_id?.fbc), urlFbclid)
   let fbp = identifiers.fbp ?? readCookie('_fbp')
   ;({ fbc, fbp } = preserveFirstMetaIdentifiers({
+    landingFbc: landingFbc ?? landingFbcForEvent(event, currentPage, urlFbclid),
     capturedFbc: event.browser_id?.fbc,
     capturedFbp: event.browser_id?.fbp,
     currentPage,
@@ -658,6 +741,7 @@ export async function enrichCanonicalEventWithMetaAttribution<
     fbp,
     urlFbclid
   }))
+  rememberPageFbc(event.page_view_id, fbc)
   if (currentPage && !newerClick && fbc) {
     locallyObservedFbc.add(fbc)
     if (locallyObservedFbc.size > 16) locallyObservedFbc.delete(locallyObservedFbc.values().next().value!)
