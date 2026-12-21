@@ -201,7 +201,7 @@ function content(url, { longJourney = false } = {}) {
   }
   return `<main data-tracking-route="${parsed.pathname}" data-tracking-page="${Number(parsed.searchParams.get('page') ?? '1')}"><h1>Fixture list</h1><section data-tracking-list="fixture-list" data-tracking-list-name="Fixture list"><div id="card" data-tracking-commerce="${attr(commerce())}" style="height:200px;width:300px;margin-top:1000px"><a href="/produkter/test-product?variant=1">Fixture product</a></div></section></main>`;
 }
-async function fixture(t, initial = 'https://utekos.no/produkter/test-product?variant=1', { deferCommerce = false, deferObservers = false, preview = false, longJourney = false, gaDelay = 0, gaBlocked = false, safariMode = false, userAgent, documentReferrer, metaBackupDelay = 0, metaBackupBlocked = false, metaBackupRejected = false, metaAndroidResponse, metaIpDelay = 0, metaFirstIpDelay = 0, storedClicks, storedDurableClicks, metaCookie, metaHostFbcCookie, metaHostFbpCookie, metaFbpCookie, metaCookiesBlocked = false, metaContextFbc, metaContextFbp = 'fb.1.1700000000000.123456789', pixelConfigLockMs = 0, pixelReadinessSignal = true, customerMatching = null, matchingDelay = 0, matchingPreloaded = false, metaEdgeIp } = {}) {
+async function fixture(t, initial = 'https://utekos.no/produkter/test-product?variant=1', { deferCommerce = false, deferObservers = false, preview = false, longJourney = false, gaDelay = 0, gaBlocked = false, safariMode = false, userAgent, documentReferrer, metaBackupDelay = 0, metaBackupBlocked = false, metaBackupRejected = false, metaAndroidResponse, metaIpDelay = 0, metaFirstIpDelay = 0, storedClicks, storedDurableClicks, metaCookie, metaHostFbcCookie, metaHostFbpCookie, metaFbpCookie, metaCookiesBlocked = false, metaContextFbc, metaContextFbp = 'fb.1.1700000000000.123456789', pixelConfigLockMs = 0, pixelReadinessSignal = true, customerMatching = null, matchingDelay = 0, matchingPreloaded = false, metaEdgeIp, collectorReply } = {}) {
   const context = await (safariMode ? safari : browser).newContext({ viewport: { width: 1000, height: 700 }, serviceWorkers: 'block', userAgent });
   t.after(() => context.close());
   if (documentReferrer) await context.addInitScript(value => {
@@ -281,7 +281,8 @@ async function fixture(t, initial = 'https://utekos.no/produkter/test-product?va
         headers: metaContextFbc ? { 'Set-Cookie': `_fbc=${metaContextFbc}; Domain=.utekos.no; Path=/` } : {},
         json: { fbp: metaContextFbp, ...(metaContextFbc ? { fbc: metaContextFbc } : {}) },
       });
-      return route.fulfill({ status: 202, json: { status: 'accepted' } });
+      if (collectorReply && url.pathname === '/api/events/page-view') return route.fulfill(collectorReply);
+      return route.fulfill({ status: 202, json: { status: 'accepted', event_id: json?.event_id } });
     }
     if (url.origin === 'https://utekos.no' && url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
     // Dual-stack sGTM edge echo for getIpFn. Blocked by default so the same-origin
@@ -940,15 +941,15 @@ test('Pixel cancels a missing-cookie wait when marketing consent is withdrawn', 
 
 for (const safariMode of [false, true]) {
   const engine = safariMode ? 'WebKit' : 'Chromium';
-  test(`${engine}: cold Google initialization after 500 ms enriches first events without delaying Pixel`, async t => {
+  test(`${engine}: cold Google initialization after 500 ms enriches first events before collector and Pixel`, async t => {
     const api = await fixture(t, undefined, { gaDelay: 1250, safariMode });
     await api.page.waitForFunction(() => window.__canonicalBrowser.some(entry => entry.event === 'page_view'));
-    assert.equal(api.events('page_view').length, 0, 'collector waits while Google is not ready');
+    assert.equal(api.events('page_view').length, 1, 'Pixel waits for the collector');
     const early = await api.page.evaluate(() => ({
       event: window.__canonicalBrowser.find(entry => entry.event === 'page_view').canonical_event,
       time: performance.now(), readyAt: window.__gaReadyAt,
     }));
-    assert.ok(early.time < early.readyAt, 'Pixel dispatch precedes Google readiness');
+    assert.ok(early.time >= early.readyAt, 'Pixel waits for Google readiness');
     await api.waitFor('page_view'); await api.waitFor('view_item');
     for (const name of ['page_view', 'view_item']) {
       const events = api.events(name);
@@ -972,13 +973,10 @@ for (const safariMode of [false, true]) {
 
   test(`${engine}: pagehide flushes a blocked Google wait once with original identity`, async t => {
     const api = await fixture(t, undefined, { gaBlocked: true, safariMode });
-    await api.page.waitForFunction(() => window.__canonicalBrowser.some(entry => entry.event === 'page_view'));
-    const early = await api.page.evaluate(() => {
-      const event = window.__canonicalBrowser.find(entry => entry.event === 'page_view').canonical_event;
-      dispatchEvent(new PageTransitionEvent('pagehide'));
-      return event;
-    });
+    await api.page.waitForFunction(() => window.__gaGetCount > 0);
+    await api.page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide')));
     await api.waitFor('page_view');
+    const early = await api.page.evaluate(() => window.__canonicalBrowser.find(entry => entry.event === 'page_view').canonical_event);
     const event = api.events('page_view')[0];
     assert.equal(event.event_id, early.event_id);
     assert.equal(event.event_time, early.event_time);
@@ -1676,10 +1674,17 @@ test('Meta late native collection preserves a newer navigation click', async t =
   const stored = await api.page.evaluate(() => ({ session: JSON.parse(sessionStorage.getItem('utekos_click_ids')), cookie: document.cookie }));
   assert.equal(stored.session.fbclid, 'OfflineNewUrlClick');
   assert.match(stored.cookie, /\.OfflineNewUrlClick\./);
-  const pixels = await api.page.evaluate(() => __pixelIdentity.filter(p => p.name === 'PageView'));
-  assert.equal(pixels.length, 2);
-  for (const event of [first, next]) {
-    assert.ok(pixels.find(p => p.id === event.event_id)?.cookie.includes(event.browser_id.fbc), 'Pixel reads the fbc belonging to this canonical navigation');
+  await api.page.waitForFunction(id => __pixelIdentity.some(p => p.id === id), next.event_id);
+  const state = await api.page.evaluate(id => ({
+    pixels: __pixelIdentity.filter(p => p.name === 'PageView'),
+    first: __utekosMetaPixelState.dispatches['PageView:' + id]
+  }), first.event_id);
+  assert.equal(state.pixels.filter(p => p.id === next.event_id).length, 1);
+  if (!state.pixels.some(p => p.id === first.event_id))
+    assert.equal(state.first?.skipped, 'different_live_meta_identity');
+  for (const pixel of state.pixels) {
+    const event = [first, next].find(e => e.event_id === pixel.id);
+    assert.ok(pixel.cookie.includes(event.browser_id.fbc), 'No Pixel may use another navigation’s click');
   }
 });
 
@@ -2289,5 +2294,17 @@ for (const response of [
     assert.ok(ids.fbp);
     if (response.status === 200 && response.text) assert.match(ids.fbc, /OfflineAndroidClick/);
     else assert.equal(ids.fbc, undefined);
+  });
+}
+
+for (const collectorReply of [{status:204}, {status:400}, {status:503}, {status:202,json:{status:'accepted',event_id:'unrelated'}}]) {
+  test('closed gate blocks browser PageView on collector ' + collectorReply.status, async t => {
+    const api = await fixture(t, undefined, {collectorReply, deferObservers:true});
+    const deadline = Date.now()+8000;
+    while (!api.events('page_view').length && Date.now()<deadline) await api.page.waitForTimeout(20);
+    await api.page.waitForTimeout(350);
+    assert.equal(api.events('page_view').length, collectorReply.status === 503 ? 2 : 1);
+    assert.equal(await api.page.evaluate(() => window.__canonicalBrowser.some(x=>x.event==='page_view') ||
+      window.dataLayer.some(x=>x.event==='page_view') || window.__pixelCalls.some(x=>x[2]==='PageView')), false);
   });
 }

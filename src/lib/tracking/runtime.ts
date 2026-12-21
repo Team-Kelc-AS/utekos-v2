@@ -11,7 +11,8 @@ import { enrichCanonicalEventWithGoogleAnalyticsIds } from "@/lib/analytics/goog
 import { sendCanonicalGTMEvent } from "@/lib/analytics/sendCanonicalGTMEvent";
 import { browserMicrosoftUetIdSyncEmitter } from "@/lib/analytics/emitMicrosoftUetIdSync";
 import { reportClientCaughtError } from "@/lib/observability/client/reportClientCaughtError";
-import type { ConsentSnapshot } from "@/lib/analytics/canonicalEventEnvelope";
+import { getConsentSnapshot } from "@/lib/analytics/pageViewClientContext";
+import { canonicalGenerateLeadSchema } from "@/lib/analytics/generateLeadEvent";
 import type { CanonicalBeginCheckout } from "@/lib/analytics/beginCheckoutEvent";
 import type { Cart, CartMutation } from "@/lib/cart/types";
 import { registerCheckoutTrackingPreparer } from "@/lib/cart/tracking";
@@ -23,7 +24,7 @@ import {
   type ActionContext,
 } from "./browser-events";
 import type { CheckoutTrackingMethod } from "@/lib/cart/tracking";
-import { deliverCanonicalEvent } from "./delivery";
+import { collectBeforeBrowserDispatch, deliverCanonicalEvent } from "./delivery";
 import { enrichWithCachedCustomerMatching } from '@/lib/analytics/customerMatching';
 
 export function browserTrackingEnabled() {
@@ -136,6 +137,12 @@ function googleIds(event: { browser_id?: Record<string, string> }) {
     ...(ids?.ga_session_id ? { ga_session_id: ids.ga_session_id } : {}),
   };
 }
+export function stillAllowed(event: { consent: { analytics: string; marketing: string } }) {
+  const now = getConsentSnapshot();
+  return browserTrackingEnabled() &&
+    (event.consent.analytics === "granted" || event.consent.marketing === "granted") &&
+    event.consent.analytics === now.analytics && event.consent.marketing === now.marketing;
+}
 export async function dispatchEvent(event: StorefrontEvent, prepared = false) {
   if (!browserTrackingEnabled()) return event;
   const key = `${event.event_name}:${event.event_id}`;
@@ -145,46 +152,26 @@ export async function dispatchEvent(event: StorefrontEvent, prepared = false) {
     // Start Google readiness alongside Meta enrichment.
     const google = prepared ? Promise.resolve(event) : enrichCanonicalEventWithGoogleAnalyticsIds(event);
     let enriched = prepared ? event : await prepareEvent(event);
-    // Pinned sender synchronously dispatches Pixel before its bounded GA wait.
-    const browser = sendCanonicalGTMEvent(
-      buildDataLayer(enriched),
-      async <
-        E extends {
-          consent: ConsentSnapshot;
-          browser_id?: Record<string, string>;
-        },
-      >(
-        current: E,
-      ): Promise<E> => ({ ...current, browser_id: { ...current.browser_id, ...googleIds(await google) } }),
-    );
     enriched = { ...enriched, browser_id: { ...enriched.browser_id, ...googleIds(await google) } };
-    await browser;
-    if (enriched.event_name === "page_view") {
-      if (enriched.external_id)
-        browserMicrosoftUetIdSyncEmitter.emit({
-          externalId: enriched.external_id,
-          pageViewEventId: enriched.event_id,
-          pageViewId: enriched.page_view_id,
+    const delivery = (async () => {
+      const checked = browserEventSchema.parse(enriched);
+      if (checked.source !== "web" || checked.environment !== "production" || !stillAllowed(checked)) return;
+      const data = buildDataLayer(checked);
+      if (!(await collectBeforeBrowserDispatch(checked)) || !stillAllowed(checked)) return;
+      await sendCanonicalGTMEvent(data, async current => current);
+      if (checked.event_name === "page_view") {
+        if (checked.external_id && checked.consent.marketing === "granted")
+          browserMicrosoftUetIdSyncEmitter.emit({
+            externalId: checked.external_id,
+            pageViewEventId: checked.event_id,
+            pageViewId: checked.page_view_id,
+          });
+        await deliverCanonicalEvent("/api/events/page-view/capture", {
+          capture_state: "granted", event: checked,
         });
-      // Capture is an observation, not the owner of canonical acceptance.
-      void deliverCanonicalEvent("/api/events/page-view/capture", {
-        capture_state: "granted",
-        event: enriched,
-      }).catch((error: unknown) =>
-        reportClientCaughtError(
-          error,
-          "page_view.capture",
-        ),
-      );
-    }
-    const delivery = deliverCanonicalEvent(
-      `/api/events/${enriched.event_name.replaceAll("_", "-")}`,
-      enriched,
-    ).catch((error: unknown) =>
-      reportClientCaughtError(
-        error,
-        `${enriched.event_name}.collector`,
-      ),
+      }
+    })().catch((error: unknown) =>
+      reportClientCaughtError(error, `${enriched.event_name}.collector`),
     );
     if (enriched.event_name === "begin_checkout") {
       let deadline: ReturnType<typeof setTimeout> | undefined;
@@ -198,7 +185,7 @@ export async function dispatchEvent(event: StorefrontEvent, prepared = false) {
       } finally {
         if (deadline) clearTimeout(deadline);
       }
-    }
+    } else await delivery;
     return enriched;
   })();
   deliveries.set(key, work);
@@ -347,8 +334,10 @@ export function attachCommerceTracking() {
     } else if (name === "utekos:accepted-lead") {
       const entry =
         detail as import("@/lib/analytics/generateLeadEvent").GenerateLeadDataLayerEvent;
-      if (claimObservation(`accepted-lead:${entry.event_id}`))
-        void sendCanonicalGTMEvent(entry);
+      const lead = canonicalGenerateLeadSchema.safeParse(entry?.canonical_event);
+      if (lead.success && lead.data.event_id === entry.event_id && stillAllowed(lead.data) &&
+        claimObservation(`accepted-lead:${entry.event_id}`))
+        void sendCanonicalGTMEvent(buildDataLayer(lead.data));
     } else if (name === "utekos:form-error") {
       const failure = detail as {
         formId: string;

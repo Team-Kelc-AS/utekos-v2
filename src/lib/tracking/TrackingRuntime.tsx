@@ -4,13 +4,14 @@ import { captureOpenAiAdsReference } from './openAiAdsReference';
 import { useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useReportWebVitals } from 'next/web-vitals';
-import { attachCommerceTracking, browserTrackingEnabled, createBrowserEvent, reportNavigation } from './runtime';
+import { stillAllowed, attachCommerceTracking, browserTrackingEnabled, createBrowserEvent, reportNavigation } from './runtime';
 import { observeTrackedPage } from './dom-observers';
 import { canonicalWebVitalSchema, buildWebVitalCustomData, buildWebVitalDataLayerEvent } from '@/lib/analytics/webVitalEvent';
 import { webVitalMetricNameSchema } from '@/lib/analytics/webVitalMetricName';
 import { sendCanonicalGTMEvent } from '@/lib/analytics/sendCanonicalGTMEvent';
 import { enrichCanonicalBrowserJourneyContext } from '@/lib/analytics/internalJourneyContext';
-import { deliverCanonicalEvent } from './delivery';
+import { collectBeforeBrowserDispatch } from './delivery';
+import { reportClientCaughtError } from '@/lib/observability/client/reportClientCaughtError';
 import { summarizeVitalEntries, vitalDocumentPath } from './web-vital-diagnostics';
 import { primeCustomerMatching } from '@/lib/analytics/customerMatching';
 import { syncShopifyTrackingConsent } from './shopifyConsentSync';
@@ -34,10 +35,11 @@ const reportVital: Parameters<typeof useReportWebVitals>[0] = metric => {
         attribution: { metric_scope: 'document', document_pathname: documentPath, reporting_pathname: location.pathname },
         rating: metric.rating, navigationType: metric.navigationType,
       }) });
-    const enriched = enrichCanonicalBrowserJourneyContext(event);
-    void sendCanonicalGTMEvent(buildWebVitalDataLayerEvent(enriched));
-    void deliverCanonicalEvent('/api/events/web-vital', enriched).catch(() => undefined);
-  } catch { /* A metric cannot interrupt navigation or commerce. */ }
+    const enriched = canonicalWebVitalSchema.parse(enrichCanonicalBrowserJourneyContext(event));
+    if (stillAllowed(enriched)) void collectBeforeBrowserDispatch(enriched).then(accepted => {
+      if (accepted && stillAllowed(enriched)) return sendCanonicalGTMEvent(buildWebVitalDataLayerEvent(enriched));
+    }).catch(error => reportClientCaughtError(error, 'web_vital.collector'));
+  } catch (error) { reportClientCaughtError(error, 'web_vital.validation'); }
 };
 export default function TrackingRuntime() {
   const pathname = usePathname();

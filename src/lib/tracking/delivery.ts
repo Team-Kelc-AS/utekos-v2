@@ -59,3 +59,23 @@ export async function deliverCanonicalEvent(
 class CollectorRejection extends Error {
   constructor(readonly status: number) { super(`collector_http_${status}`); }
 }
+
+// A transport success alone cannot release Pixel or GTM. Bind the receipt
+// to the same event on every attempt, including recovery of a lost response.
+export async function collectBeforeBrowserDispatch(
+  event: { event_id: string; event_name: string },
+  send: typeof fetch = fetch,
+) {
+  const endpoint = '/api/events/' + event.event_name.replaceAll('_', '-');
+  const result = await deliverCanonicalEvent(endpoint, event, async (input, init) => {
+    const response = await send(input, init);
+    if (response.status === 202 || response.status === 200) {
+      const receipt = await response.json().catch(() => null);
+      const expected = response.status === 202 ? 'accepted' : 'duplicate';
+      if (!event.event_id || receipt?.event_id !== event.event_id || receipt.status !== expected)
+        throw new CollectorRejection(502);
+    }
+    return response;
+  });
+  return result.status === 'accepted_unverified';
+}
