@@ -16,7 +16,9 @@ async function vectors(values: string[], query: boolean, abortSignal: AbortSigna
     providerOptions: { cohere: { inputType: query ? "search_query" : "search_document", outputDimension: dimension } },
   });
   if (embeddings.length !== values.length) throw new Error("Incomplete Cohere batch");
-  return embeddings.map(v => {
+  return embeddings.map(raw => {
+    // Embed 5 Matryoshka: normalize the same prefix if Gateway returns full size.
+    const v = raw.length === 2048 ? raw.slice(0, dimension) : raw;
     const length = Math.hypot(...v);
     if (v.length !== dimension || !Number.isFinite(length) || !length) throw new Error(`Invalid Cohere vector dimension ${v.length}`);
     return v.map(x => x / length);
