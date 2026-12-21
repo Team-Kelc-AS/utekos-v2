@@ -17,6 +17,8 @@ import type { CanonicalBeginCheckout } from "@/lib/analytics/beginCheckoutEvent"
 import type { Cart, CartMutation } from "@/lib/cart/types";
 import { registerCheckoutTrackingPreparer } from "@/lib/cart/tracking";
 import { productionTrackingEnabled, isTrackingOrigin } from "./environment";
+import { track } from "@vercel/analytics";
+import { journeyStep, sourceSignals } from "./sourceJourney";
 import { recordJourney } from "./journey";
 import { buildDataLayer } from "./data-layer";
 import {
@@ -143,7 +145,7 @@ export function stillAllowed(event: { consent: { analytics: string; marketing: s
     (event.consent.analytics === "granted" || event.consent.marketing === "granted") &&
     event.consent.analytics === now.analytics && event.consent.marketing === now.marketing;
 }
-export async function dispatchEvent(event: StorefrontEvent, prepared = false) {
+export async function dispatchEvent(event: StorefrontEvent, prepared = false, landing = false) {
   if (!browserTrackingEnabled()) return event;
   const key = `${event.event_name}:${event.event_id}`;
   const existing = deliveries.get(key);
@@ -158,6 +160,31 @@ export async function dispatchEvent(event: StorefrontEvent, prepared = false) {
       if (checked.source !== "web" || checked.environment !== "production" || !stillAllowed(checked)) return;
       const data = buildDataLayer(checked);
       if (!(await collectBeforeBrowserDispatch(checked)) || !stillAllowed(checked)) return;
+      if (landing && checked.event_name === "page_view" && checked.consent.analytics === "granted" &&
+          checked.consent.marketing === "granted" && checked.page_url) {
+        try {
+          const signals = sourceSignals(checked.page_url, checked.referrer_url || document.referrer, checked.click_id);
+          if (signals) {
+            const step = journeyStep(localStorage, checked.event_id, Date.parse(checked.event_time), signals.sources, Date.now(), signals.medium);
+            if (step) {
+              // Keep within Vercel's eight-property limit. The five original
+              // UTM dimensions remain on the native pageview in Telemetry.
+              const fields = new URL(checked.page_url).searchParams;
+              const unresolved = ["source", "medium", "campaign", "term", "content"].filter(name =>
+                fields.getAll("utm_" + name).some(value => value.includes("{{") || value.includes("}}")),
+              );
+              track("journey_touch", {
+                sources: signals.sources, carried: signals.carried, first: step.first,
+                previous: step.previous, previous_known: step.previous_known, step: step.step,
+                media: [step.first_medium, step.previous_medium, signals.medium].join(">"),
+                unresolved: unresolved.join("+") || "none",
+              });
+            }
+          }
+        } catch {
+          reportClientCaughtError(new Error("source_journey_unavailable"), "page_view.journey");
+        }
+      }
       await sendCanonicalGTMEvent(data, async current => current);
       if (checked.event_name === "page_view") {
         if (checked.external_id && checked.consent.marketing === "granted")
@@ -253,7 +280,16 @@ export function reportNavigation(restored = false) {
       JSON.stringify({ pageViewId: page.pageViewId }),
     );
   } catch {}
-  reportInteraction("page_view", {});
+  try {
+    const landing = first && !restored && !["reload", "back_forward"].includes(
+      (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type ?? "",
+    );
+    void dispatchEvent(createBrowserEvent("page_view", {}), false, landing).catch(() =>
+      reportClientCaughtError(new Error("dispatch_failed"), "page_view"),
+    );
+  } catch {
+    reportClientCaughtError(new Error("event_contract_invalid"), "page_view");
+  }
   recordJourney("page_arrival", {
     navigation_type: restored ? "back_forward" : first ? "initial" : "internal",
   });

@@ -112,3 +112,15 @@ test('Web Analytics keeps only validated UTM labels in the page URL', () => {
   assert.equal(utm.withUtmQueryOnly('https://utekos.no/?gclid=x'), 'https://utekos.no/');
   assert.equal(utm.withUtmQueryOnly('not a url'), '');
 });
+
+test('Vercel keeps all five original UTM dimensions across separate Facebook and Google landings', () => {
+  const first = new URL('https://utekos.no/?utm_source=fb&utm_medium=social&utm_campaign=winter&utm_term=robe&utm_content=video&fbclid=private')
+  const last = new URL('https://utekos.no/?utm_source=google&utm_medium=cpc&utm_campaign=spring&utm_term=down&utm_content=photo&gclid=private')
+  const labels = url => Object.fromEntries(new URL(utm.withUtmQueryOnly(url.href)).searchParams)
+  const a = utm.resolveUtmTouchCookieChange(first, {}, granted, t0)
+  const b = utm.resolveUtmTouchCookieChange(last, {current:a.value}, granted, later(5))
+  assert.equal(Object.keys(labels(first)).length,5)
+  assert.equal(Object.keys(labels(last)).length,5)
+  assert.deepEqual(plain(touches(b.value).first.labels),labels(first))
+  assert.deepEqual(plain(touches(b.value).last.labels),labels(last))
+})

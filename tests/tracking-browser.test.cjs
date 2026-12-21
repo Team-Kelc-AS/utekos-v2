@@ -204,6 +204,10 @@ function content(url, { longJourney = false } = {}) {
 async function fixture(t, initial = 'https://utekos.no/produkter/test-product?variant=1', { deferCommerce = false, deferObservers = false, preview = false, longJourney = false, gaDelay = 0, gaBlocked = false, safariMode = false, userAgent, documentReferrer, metaBackupDelay = 0, metaBackupBlocked = false, metaBackupRejected = false, metaAndroidResponse, metaIpDelay = 0, metaFirstIpDelay = 0, storedClicks, storedDurableClicks, metaCookie, metaHostFbcCookie, metaHostFbpCookie, metaFbpCookie, metaCookiesBlocked = false, metaContextFbc, metaContextFbp = 'fb.1.1700000000000.123456789', pixelConfigLockMs = 0, pixelReadinessSignal = true, customerMatching = null, matchingDelay = 0, matchingPreloaded = false, metaEdgeIp, collectorReply } = {}) {
   const context = await (safariMode ? safari : browser).newContext({ viewport: { width: 1000, height: 700 }, serviceWorkers: 'block', userAgent });
   t.after(() => context.close());
+  await context.addInitScript(() => {
+    window.__va = [];
+    window.va = (type, data) => window.__va.push({type, ...data});
+  });
   if (documentReferrer) await context.addInitScript(value => {
     Object.defineProperty(document, 'referrer', { configurable: true, get: () => value });
   }, documentReferrer);
@@ -2308,3 +2312,27 @@ for (const collectorReply of [{status:204}, {status:400}, {status:503}, {status:
       window.dataLayer.some(x=>x.event==='page_view') || window.__pixelCalls.some(x=>x[2]==='PageView')), false);
   });
 }
+
+test('Vercel journey preserves the earlier source across documents without sending click IDs', async t => {
+  const api = await fixture(t, 'https://utekos.no/?utm_source=fb&utm_medium=paid_social');
+  await api.waitFor('page_view');
+  const read = () => api.page.evaluate(() => window.__va.filter(v=>v.name==='journey_touch').map(v=>v.data));
+  assert.equal((await read())[0].sources,'facebook');
+  await api.page.goto('https://utekos.no/?utm_source=google&gclid=private-click');
+  await api.waitFor('page_view');
+  const [step] = await read();
+  assert.equal(step.first,'facebook');
+  assert.equal(step.media,'paid_tag>paid_tag>none');
+  assert.equal(Object.keys(step).length,8);
+  assert.equal(step.previous,'facebook');
+  assert.equal(step.sources,'google');
+  assert.equal(step.step,2);
+  assert.doesNotMatch(JSON.stringify(step), /private-click|https|event_id/);
+});
+
+test('Vercel journey is withheld when the collector rejects a visit', async t => {
+  const api = await fixture(t, 'https://utekos.no/?utm_source=fb', {collectorReply:{status:400,json:{}}});
+  await api.page.waitForTimeout(1000);
+  assert.equal(api.events('page_view').length,1);
+  assert.deepEqual(await api.page.evaluate(() => window.__va),[]);
+});
