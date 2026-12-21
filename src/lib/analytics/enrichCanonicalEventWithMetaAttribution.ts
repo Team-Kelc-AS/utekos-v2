@@ -349,6 +349,21 @@ function landingFbcForEvent(
   return durable.fbp && allCookieValuesMatch('_fbp', durable.fbp) ? matching(durable.fbc) : undefined
 }
 
+// Some observations (including Web Vitals at page exit) use the synchronous
+// envelope directly. Resolve the same snapshot without starting any SDK work.
+export function captureLandingMetaIdentifiers<E extends MetaAttributionEvent>(event: E): E {
+  if (event.consent.marketing !== 'granted' || !marketingAllowed() || metaConsentRevoked) return event
+  const pageUrl = event.page_url ?? currentHref()
+  const fbc = landingFbcForEvent(event, currentHref() === pageUrl, readObservedMetaFbclid(pageUrl).value)
+  const fbclid = extractFbclidFromFbc(fbc)
+  if (!fbc || !fbclid) return event
+  return {
+    ...event,
+    browser_id: { ...event.browser_id, fbc },
+    click_id: { ...event.click_id, fbclid }
+  }
+}
+
 function rememberPageFbc(pageId: string | undefined, fbc: string | undefined) {
   if (!pageId || !fbc || pageFbcs.has(pageId)) return
   pageFbcs.set(pageId, fbc)

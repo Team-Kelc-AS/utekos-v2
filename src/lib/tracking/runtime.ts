@@ -6,7 +6,7 @@ import { browserFirstPartyExternalIdStore } from "@/lib/analytics/firstPartyExte
 import { browserPageViewSession } from "@/lib/analytics/pageViewSession";
 import { mapEventDeviceInfo } from "@/lib/analytics/mapEventDeviceInfo";
 import { enrichCanonicalBrowserJourneyContext } from "@/lib/analytics/internalJourneyContext";
-import { enrichCanonicalEventWithMetaAttribution } from "@/lib/analytics/enrichCanonicalEventWithMetaAttribution";
+import { captureLandingMetaIdentifiers, enrichCanonicalEventWithMetaAttribution } from "@/lib/analytics/enrichCanonicalEventWithMetaAttribution";
 import { enrichCanonicalEventWithGoogleAnalyticsIds } from "@/lib/analytics/googleAnalyticsBrowserIds";
 import { sendCanonicalGTMEvent } from "@/lib/analytics/sendCanonicalGTMEvent";
 import { browserMicrosoftUetIdSyncEmitter } from "@/lib/analytics/emitMicrosoftUetIdSync";
@@ -107,7 +107,7 @@ export function createBrowserEvent(
       : {}),
   });
   if (parsed.source !== "web") throw new Error("invalid_browser_event_source");
-  return parsed;
+  return captureLandingMetaIdentifiers(parsed);
 }
 async function boundedEnrichment<T>(
   task: Promise<T>,

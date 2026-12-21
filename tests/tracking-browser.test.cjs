@@ -1710,6 +1710,32 @@ test('all storefront event types observed on internal pages keep their click thr
   }
 });
 
+test('an internal page keeps the original fbc on synchronous event snapshots even before enrichment', async t => {
+  const api = await fixture(t, 'https://utekos.no/?fbclid=FirstSnapshotClick', { deferObservers: true });
+  await api.waitFor('page_view');
+  const first = api.events('page_view')[0];
+  assert.match(first.browser_id.fbc, /\.FirstSnapshotClick(?:\.|$)/);
+  await api.page.evaluate(() => {
+    history.pushState({}, '', '/produkter');
+    UtekosTrackingHarness.reportNavigation();
+  });
+  await api.waitFor('page_view', 2);
+  const internal = api.events('page_view')[1];
+  assert.notEqual(internal.page_view_id, first.page_view_id);
+  for (const tamper of ['missing', 'replacement']) {
+    await api.page.context().clearCookies({ name: '_fbc' });
+    if (tamper === 'replacement') await api.page.context().addCookies([{
+      name: '_fbc', value: 'fb.1.' + Date.now() + '.DifferentClick', domain: '.utekos.no', path: '/'
+    }]);
+    // Web Vitals uses this same synchronous envelope at page exit.
+    const snapshot = await api.page.evaluate(() =>
+      UtekosTrackingHarness.createBrowserEvent('page_view', {}));
+    assert.equal(snapshot.page_view_id, internal.page_view_id);
+    assert.equal(snapshot.browser_id?.fbc, first.browser_id.fbc);
+    assert.equal(snapshot.click_id?.fbclid, 'FirstSnapshotClick');
+  }
+});
+
 test('Pixel recovers an internal page cookie lost after collector acceptance and before SDK dispatch', async t => {
   const api = await fixture(t, 'https://utekos.no/?fbclid=OnPageOne', { pixelConfigLockMs: 1300, deferObservers: true });
   await api.waitFor('page_view');
