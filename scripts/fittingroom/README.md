@@ -25,6 +25,8 @@ Kroppen justeres i nettleseren. Bryst, midje, hofter og profil påvirker snitten
 
 Sjekk samme person i to nabostørrelser med lik bekledning, og sammenlign mot bilder forfra og fra siden før offentlig bruk. Kontroller særlig ermer, tommel, ankel, hals, posisjoner med snor og målene på hver side av størrelsesgrensene. Egenskapene til fyll og stoff er anslått. Vurderingen er ingen fysisk klessimulering. Kroppsmål lagres ikke og blir ikke med i produktlenken.
 
+Plagget, hendene og kroppen er tre modeller med hver sine regler for mål. `layers.mjs` avgjør hva som ligger ytterst: klærne under og håret flyttes bakover i dybden, og nedre del av ermene, mansjetter og hender fremover. Bena trekkes inn når de står bredere enn kåpen. `grip.mjs` gjenbruker håndbevegelsen fra langform i parkas (bilde 205–241), der hendene ellers slipper glidelåsen. Ingen modellfiler er endret. Se etter gjennomstikk i alle fire moduser, rundt hele figuren, med smal og bred kropp og med åpen glidelås.
+
 ## Apple
 
 SwiftUI bruker WebKit med lokalt innhold og systemets glasskontroller. Kuben åpner en separat RealityView. Apple Quick Look og RealityKit viser ett eksempel i skala 1:1, Eira 168 cm med Middels parkas. Modellen overtar ingen personlige mål.

@@ -5,8 +5,10 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { createRig, readSource } from "engine/garment.mjs";
 import { controls } from "./controls.mjs";
 import { floorContact } from "./ground.mjs";
+import { layerOrder, stance } from "./layers.mjs";
 import { createAvatar } from "engine/avatar.mjs";
-import { createDressing, loadMotion, waitText } from "engine/motion.mjs";
+import { createDressing, createMotion, readMotion, waitText } from "engine/motion.mjs";
+import { holdZip } from "./grip.mjs";
 import { playback, showZip } from "engine/modes.mjs";
 import { pullHandle } from "engine/pull.mjs";
 
@@ -85,7 +87,8 @@ export function createViewer(files, base, motionUrl) {
     last = 0,
     stopped = false;
   const dressing = createDressing(),
-    ground = floorContact();
+    ground = floorContact(),
+    layers = layerOrder();
   // Sizes change vertex positions only. Keep one set of compiled cloth
   // shaders per source, including while the customer edits the bare figure.
   const surfaces = new Map();
@@ -94,6 +97,7 @@ export function createViewer(files, base, motionUrl) {
     if (!materials) {
       dressing.prepare(garment, false);
       ground.install(garment);
+      layers.sleeves(garment);
       surfaces.set(
         model,
         garment.children.map((mesh) => mesh.material),
@@ -162,9 +166,10 @@ export function createViewer(files, base, motionUrl) {
       pull.busy(true);
       message(waitText());
     }
-    loading ??= loadMotion(motionUrl, loader, dressing, progress)
-      .then((result) => {
-        master = result;
+    loading ??= readMotion(motionUrl, loader, progress)
+      .then(({ scene: model, animations }) => {
+        master = createMotion(model, holdZip(animations), dressing, true);
+        layers.edge(master.mount);
         ground.install(master.mount);
         master.mount.visible = false;
         scene.add(master.mount);
@@ -298,12 +303,17 @@ export function createViewer(files, base, motionUrl) {
         ? 0
         : dressing.select(state, base, rig, bounds[i], angle, pose);
       if (moving) master.place(state, bounds[i], length);
+      if (!state.bodyOnly) layers.neck(moving ? master.mount : rig.group);
       avatar.group.rotation.y = angle;
-      if (state.bodyOnly) avatar.dress();
+      if (state.bodyOnly) {
+        layers.place(bounds[i].neck, false);
+        avatar.dress();
+      }
       else {
         const hem =
           bounds[i].neck - (moving ? length : rig.size[state.style]) / 100;
         ground.hem.value = hem;
+        layers.place(bounds[i].neck, true, hem, bounds[i].rings[2].y, bounds[i].stance);
         avatar.dress(
           hem,
           bounds[i].neck,
@@ -552,6 +562,7 @@ export function createViewer(files, base, motionUrl) {
           avatar.dispose();
         }
         avatar = createAvatar(portrait, gender);
+        layers.body(avatar.group);
         scene.add(avatar.group);
       }
       const wearer = avatar.fit(settings);
@@ -569,6 +580,7 @@ export function createViewer(files, base, motionUrl) {
         if (current) return current;
         const r = createRig(model, base, size, state.style, true);
         prepareGarment(r.garment, model);
+        layers.hands(r.group.children[1]);
         return r;
       });
       for (const r of rigs)
@@ -622,6 +634,7 @@ export function createViewer(files, base, motionUrl) {
         );
         return {
           ...fit,
+          stance: stance(r, avatar, { ...fit, neck: seam }, r.size[settings.style], settings, base),
           top,
           bottom,
           head: wearer.head,
