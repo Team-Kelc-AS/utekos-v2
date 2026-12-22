@@ -57,6 +57,7 @@ let state = {
   zipTool: false,
 };
 let snapshot,
+  shown,
   viewer,
   request = 0,
   revision = 0;
@@ -706,20 +707,33 @@ function update(animate = false, change = false) {
         change,
       );
       if (run === revision) {
+        shown = { ...state };
         el("stage").setAttribute("aria-busy", "false");
         el("load").hidden = true;
       }
     } catch (error) {
-      if (run === revision) fallback(error);
+      if (run !== revision) return;
+      if (!shown || !viewer) return fallback(error);
+      // Keep what already works on screen when the next model cannot be
+      // fetched, and go back to the choices it was drawn with.
+      console.error(error);
+      state = { ...shown };
+      sync();
+      el("stage").setAttribute("aria-busy", "false");
+      viewer.notify("Fikk ikke hentet modellen. Sjekk nettet og prøv igjen.");
     }
   });
 }
 el("retry").onclick = () => location.reload();
-el("model").addEventListener("webglcontextlost", () =>
-  fallback(Error("3D-visningen ble avbrutt")),
-);
+const loadText = el("load").textContent;
+// The phone took the graphics away for a moment. Show it, and carry on.
+function interrupted(active) {
+  if (!viewer) return;
+  el("load").textContent = active ? "Starter 3D på nytt …" : loadText;
+  el("load").hidden = !active && !!shown;
+}
 try {
-  viewer = createViewer(assets, sizes[0], assets.motion);
+  viewer = createViewer(assets, sizes[0], assets.motion, { interrupted, failed: fallback });
   update();
   if (CAPTURE)
     window.sample = async () => {

@@ -49,6 +49,12 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {
+        // The fitting room asks for these with ?v=<content hash>.
+        source: "/fittingroom/studio/:file([\\w-]+\\.(?:js|glb|jpg))",
+        has: [{ type: "query", key: "v" }],
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         source: "/kampanje/julegaver",
         headers: [{ key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" }],
       },

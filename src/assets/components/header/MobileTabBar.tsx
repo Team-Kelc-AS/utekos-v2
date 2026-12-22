@@ -34,7 +34,8 @@ export function MobileTabBar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  if (pathname === "/produkter/utekos-techdown") return null;
+  // Prøverommet fyller skjermen og har egne knapper nederst.
+  if (pathname === "/produkter/utekos-techdown" || pathname === "/fittingroom/visning") return null;
 
   const quantity = cart?.totalQuantity ?? 0;
   const isHome = pathname === "/";

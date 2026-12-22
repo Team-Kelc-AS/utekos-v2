@@ -1,7 +1,5 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { createRig, readSource } from "engine/garment.mjs";
 import { controls } from "./controls.mjs";
 import { floorContact } from "./ground.mjs";
@@ -11,6 +9,8 @@ import { createDressing, createMotion, readMotion, waitText } from "engine/motio
 import { holdZip } from "./grip.mjs";
 import { playback, showZip } from "engine/modes.mjs";
 import { pullHandle } from "engine/pull.mjs";
+import { createLoader, remember, retry } from "./loading.mjs";
+import { prepareGraphics } from "./graphics.mjs";
 
 const el = (id) => document.getElementById(id);
 function contact() {
@@ -29,7 +29,13 @@ function contact() {
   return mesh;
 }
 
-export function createViewer(files, base, motionUrl) {
+// What one part's shapes take on the GPU: four half floats per vertex.
+const morphBytes = ({ morphAttributes, attributes }) =>
+  Object.values(morphAttributes).reduce((sum, list) => sum + list.length, 0) *
+  attributes.position.count *
+  8;
+
+export function createViewer(files, base, motionUrl, { interrupted, failed }) {
   const canvas = el("model"),
     stage = el("stage"),
     ruler = el("scale"),
@@ -51,14 +57,24 @@ export function createViewer(files, base, motionUrl) {
   };
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.54;
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  // Full sharpness at rest. While something moves, a slow device may draw
+  // fewer pixels, and never fewer than one per CSS pixel.
+  let sharpness = Math.min(2, devicePixelRatio),
+    movingSharpness = sharpness,
+    frameTime = 0,
+    slowFrames = 0,
+    settle;
+  renderer.setPixelRatio(sharpness);
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer),
-    room = new RoomEnvironment();
-  scene.environment = pmrem.fromScene(room, 0.035).texture;
+  function reflectRoom() {
+    const pmrem = new THREE.PMREMGenerator(renderer),
+      room = new RoomEnvironment();
+    scene.environment = pmrem.fromScene(room, 0.035).texture;
+    pmrem.dispose();
+    room.dispose();
+  }
+  reflectRoom();
   scene.environmentIntensity = 1.16;
-  pmrem.dispose();
-  room.dispose();
   const lighting = (x, y, z, intensity, color) => {
     const light = new THREE.DirectionalLight(color, intensity);
     light.position.set(x, y, z);
@@ -71,13 +87,10 @@ export function createViewer(files, base, motionUrl) {
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
   const shadow = contact();
   scene.add(shadow);
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const cache = new Map();
-  function source(mode) {
-    if (!cache.has(mode))
-      cache.set(mode, loader.loadAsync(files[mode]).then(readSource));
-    return cache.get(mode);
-  }
+  const loader = createLoader();
+  const source = remember((mode) => loader.loadAsync(files[mode]).then(readSource));
+  const person = remember((gender) => loader.loadAsync(files[gender]).then((g) => g.scene));
+  const graphics = prepareGraphics(renderer, scene, camera);
   let generation = 0,
     rigs = [],
     bounds = [],
@@ -85,6 +98,7 @@ export function createViewer(files, base, motionUrl) {
     avatar,
     pending = 0,
     last = 0,
+    prepared = false,
     stopped = false;
   const dressing = createDressing(),
     ground = floorContact(),
@@ -107,6 +121,18 @@ export function createViewer(files, base, motionUrl) {
     garment.children.forEach((mesh, i) => {
       mesh.material = materials[i];
     });
+  }
+  // Compile a new mode in the background while the current one stays visible.
+  async function readyGarment(model) {
+    if (surfaces.has(model)) return;
+    const garment = new THREE.Group();
+    for (const { geometry, material, name } of model.parts) {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.name = name;
+      garment.add(mesh);
+    }
+    prepareGarment(garment, model);
+    await graphics.ready(garment);
   }
   let master,
     loading,
@@ -157,6 +183,51 @@ export function createViewer(files, base, motionUrl) {
     const text = waitText(received, total);
     if (waiting && note.textContent !== text) message(text);
   }
+  // The motion holds many shapes per part. Send them to the GPU in portions,
+  // one per frame, while the garment on screen stays responsive.
+  let upload;
+  async function uploadMotion(mount) {
+    const parts = [];
+    mount.traverse((part) => part.isMesh && part.visible && parts.push(part));
+    const portions = [];
+    let room = 0;
+    for (const part of parts) {
+      const size = morphBytes(part.geometry);
+      if (size > room) {
+        portions.push(new Set());
+        room = 6e6;
+      }
+      portions.at(-1).add(part);
+      room -= size;
+    }
+    for (const portion of portions) {
+      // Nothing is drawn in a hidden tab or with the figure alone. Then the
+      // rest is sent with the first frame of the motion.
+      if (stopped || lost || document.hidden || !rigs.length) break;
+      await new Promise((done) => {
+        const limit = setTimeout(done, 1000);
+        upload = () => {
+          clearTimeout(limit);
+          const rest = scene.children.filter((child) => child !== mount && !child.isLight && child.visible);
+          for (const child of rest) child.visible = false;
+          for (const other of parts) other.visible = portion.has(other);
+          mount.visible = true;
+          renderer.autoClear = false;
+          renderer.setScissorTest(true);
+          renderer.setScissor(0, 0, 0, 0);
+          renderer.render(scene, camera);
+          renderer.setScissorTest(false);
+          renderer.autoClear = true;
+          mount.visible = false;
+          for (const other of parts) other.visible = true;
+          for (const child of rest) child.visible = true;
+          done();
+        };
+        schedule();
+      });
+    }
+    upload = null;
+  }
   // Only fetch the motion file on demand.
   function ensureMotion(announce = true) {
     if (master) return Promise.resolve();
@@ -166,13 +237,18 @@ export function createViewer(files, base, motionUrl) {
       pull.busy(true);
       message(waitText());
     }
-    loading ??= readMotion(motionUrl, loader, progress)
-      .then(({ scene: model, animations }) => {
-        master = createMotion(model, holdZip(animations), dressing, true);
-        layers.edge(master.mount);
-        ground.install(master.mount);
-        master.mount.visible = false;
-        scene.add(master.mount);
+    loading ??= retry(() => readMotion(motionUrl, loader, progress))
+      .then(async ({ scene: model, animations }) => {
+        const result = createMotion(model, holdZip(animations), dressing, true);
+        layers.edge(result.mount);
+        ground.install(result.mount);
+        result.seek(motion.frame, 0, state?.tone ?? "#d7a381");
+        layers.neck(result.mount);
+        await graphics.ready(result.mount);
+        result.mount.visible = false;
+        scene.add(result.mount);
+        await uploadMotion(result.mount);
+        master = result;
       })
       .finally(() => {
         loading = null;
@@ -213,6 +289,7 @@ export function createViewer(files, base, motionUrl) {
     resize();
   };
   slider.oninput = () => {
+    if (!motion.moving) return;
     motion.scrub(slider.valueAsNumber);
     showTime();
     schedule();
@@ -245,11 +322,44 @@ export function createViewer(files, base, motionUrl) {
     back.intensity = (((3.1 * rim) / 80) * power) / 100;
     scene.environmentIntensity = (((1.16 * ambient) / 80) * power) / 100;
   }
+  function setSharpness(value) {
+    if (renderer.getPixelRatio() === value) return;
+    renderer.setPixelRatio(value);
+    resize();
+  }
+  // Follow the pace of the last frames and trade pixels for smoothness only
+  // when the device cannot keep up. Sharpness returns as soon as it rests.
+  let lastFrame = 0;
+  function pace(time, busy) {
+    const gap = time - lastFrame;
+    lastFrame = time;
+    if (!busy) {
+      slowFrames = frameTime = 0;
+      if (renderer.getPixelRatio() !== sharpness)
+        settle ??= setTimeout(() => {
+          settle = null;
+          if (!stopped && !(view.spin || motion.playing)) setSharpness(sharpness);
+        }, 120);
+      return;
+    }
+    clearTimeout(settle);
+    settle = null;
+    if (gap > 0 && gap < 500) {
+      frameTime = frameTime ? frameTime * 0.8 + gap * 0.2 : gap;
+      slowFrames = frameTime > 30 ? slowFrames + 1 : 0;
+    }
+    if (slowFrames > 10 && movingSharpness > 1) {
+      movingSharpness = Math.max(1, movingSharpness * 0.8);
+      slowFrames = frameTime = 0;
+    }
+    setSharpness(movingSharpness);
+  }
   function draw(time) {
     pending = 0;
     const w = stage.clientWidth,
       h = stage.clientHeight;
-    if (stopped || !rigs.length || !w || !h) return;
+    if (stopped || lost || !prepared || !rigs.length || !w || !h) return;
+    pace(time, view.spin || motion.playing);
     if (view.spin && last) ui.advance(Math.min(time - last, 100) / 1000);
     last = view.spin ? time : 0;
     const angle = THREE.MathUtils.degToRad(view.angle);
@@ -347,6 +457,10 @@ export function createViewer(files, base, motionUrl) {
           return;
         }
       } else renderer.render(scene, camera);
+    }
+    if (upload) {
+      upload();
+      upload = null;
     }
     ruler.hidden = moving || pair || zoomed || Math.abs(view.tilt) > 0.01;
     if (!ruler.hidden) {
@@ -513,6 +627,56 @@ export function createViewer(files, base, motionUrl) {
   }
   const observer = new ResizeObserver(resize);
   observer.observe(stage);
+  // Phones take the graphics away from a page that is in the background or
+  // short of memory. Three.js uploads everything again once it is returned.
+  let lost = false,
+    losses = [],
+    giveUp;
+  function waitForGraphics() {
+    clearTimeout(giveUp);
+    giveUp = setTimeout(() => {
+      if (!lost || stopped) return;
+      if (document.hidden)
+        document.addEventListener("visibilitychange", waitForGraphics, { once: true });
+      else failed(Error("3D-visningen ble avbrutt"));
+    }, 8000);
+  }
+  function graphicsLost() {
+    if (stopped) return;
+    lost = true;
+    losses = losses.filter((t) => performance.now() - t < 60000);
+    losses.push(performance.now());
+    if (losses.length > 3) return failed(Error("3D-visningen ble avbrutt flere ganger"));
+    interrupted(true);
+    if (motion.moving) motion.finish();
+    // The motion is by far the largest. Give its memory back and fetch it
+    // from the browser cache if it is asked for again.
+    upload = null;
+    if (master) {
+      motion.select(state.style, false);
+      scene.remove(master.mount);
+      graphics.release(master.mount);
+      master = null;
+    }
+    waitForGraphics();
+  }
+  async function graphicsReturned() {
+    if (stopped) return;
+    clearTimeout(giveUp);
+    lost = false;
+    // After a loss, draw with a little less memory.
+    sharpness = Math.min(sharpness, 1.5);
+    movingSharpness = Math.min(movingSharpness, sharpness);
+    renderer.setPixelRatio(sharpness);
+    reflectRoom();
+    await graphics.ready(scene);
+    if (stopped || lost) return;
+    interrupted(false);
+    if (state) showTime();
+    resize();
+  }
+  canvas.addEventListener("webglcontextlost", graphicsLost);
+  canvas.addEventListener("webglcontextrestored", graphicsReturned);
   return {
     ...(CAPTURE
       ? { sample: () => ({ rig: rigs[0], avatar, state, fit: bounds[0] }) }
@@ -526,10 +690,16 @@ export function createViewer(files, base, motionUrl) {
       cancelAnimationFrame(pending);
       observer.disconnect();
       clearTimeout(noteTimer);
+      clearTimeout(settle);
+      clearTimeout(giveUp);
       for (const materials of surfaces.values())
         for (const material of new Set(materials)) material.dispose();
       surfaces.clear();
       avatar?.dispose();
+    },
+    notify(text) {
+      message(text);
+      noteTimer = setTimeout(() => message(""), 5500);
     },
     async set(settings, sizes, animate = false, change = false) {
       const run = ++generation;
@@ -545,26 +715,26 @@ export function createViewer(files, base, motionUrl) {
         if (run !== generation) return;
       }
       const { gender } = settings;
-      if (!cache.has(gender))
-        cache.set(
-          gender,
-          loader.loadAsync(assets[gender]).then((g) => g.scene),
-        );
       const [model, portrait] = await Promise.all([
         settings.bodyOnly ? null : source(settings.style),
-        cache.get(gender),
+        person(gender),
       ]);
-      settings.portrait = portrait;
+      if (run !== generation) return;
+      if (model) await readyGarment(model);
       if (run !== generation) return;
       if (avatar?.gender !== gender) {
+        const next = createAvatar(portrait, gender);
+        layers.body(next.group);
+        await graphics.ready(next.group);
+        if (run !== generation) return next.dispose();
         if (avatar) {
           scene.remove(avatar.group);
           avatar.dispose();
         }
-        avatar = createAvatar(portrait, gender);
-        layers.body(avatar.group);
+        avatar = next;
         scene.add(avatar.group);
       }
+      settings.portrait = portrait;
       const wearer = avatar.fit(settings);
       // Respect the actual nape-to-floor measurement without rescaling the
       // head or changing the reference figure's total height.
@@ -583,11 +753,8 @@ export function createViewer(files, base, motionUrl) {
         layers.hands(r.group.children[1]);
         return r;
       });
-      for (const r of rigs)
-        if (r.garment && !next.includes(r)) {
-          scene.remove(r.group);
-          r.dispose();
-        }
+      const outgoing = rigs.filter((r) => r.garment && !next.includes(r));
+      for (const r of outgoing) scene.remove(r.group);
       for (const r of next) if (!r.group.parent) scene.add(r.group);
       rigs = next;
       stage.classList.toggle("pair", rigs.length === 2);
@@ -601,6 +768,8 @@ export function createViewer(files, base, motionUrl) {
           ...settings,
           height: settings.height + drop * 100,
         });
+        // Now, so its shaders are ready before the first frame needs them.
+        layers.neck(r.group);
         const [, hands, portraitGroup] = r.group.children;
         portraitGroup.position.y = settings.height / 100;
         // Keep the hand centred in the stretched cuff. The original hand
@@ -649,8 +818,16 @@ export function createViewer(files, base, motionUrl) {
         message("");
       }
       resize();
+      if (!prepared) {
+        await graphics.ready(scene);
+        prepared = true;
+        if (run !== generation) return;
+      }
       cancelAnimationFrame(pending);
       draw(performance.now());
+      // Let go of the previous garment after the new one is drawn, so the
+      // shaders they share are not thrown away and compiled again.
+      for (const r of outgoing) r.dispose();
     },
   };
 }

@@ -1,6 +1,6 @@
 # Prøverom · Fjord
 
-Den lokale Next.js-ruten `/fittingroom` viser `public/fittingroom/studio/index.html`. Tidligere visning og campingscenen er bevart. Det ferdigbygde prøverommet har ingen avhengighet til et annet prosjekt ved kjøring. Fjordbildet er KI-generert. TechDown, figurene og målegrunnlaget er hentet fra Utekos.
+Den lokale Next.js-ruten `/fittingroom/visning` viser `public/fittingroom/studio/index.html`. Tidligere visning og campingscenen er bevart. Det ferdigbygde prøverommet har ingen avhengighet til et annet prosjekt ved kjøring. Fjordbildet er KI-generert. TechDown, figurene og målegrunnlaget er hentet fra Utekos.
 
 ## Bygg og kontroll
 
@@ -18,6 +18,12 @@ bash scripts/fittingroom/apple/build.sh "$arbeid"
 Testen forutsetter lokal Next.js på oppgitt port. Posisjonene er avledet av R13, med original bildestruktur fra butikkeksporten. I bilde 520 er overarmene løftet rundt 10 grader ut fra kroppen. Oppjustert beholder derfor 40 prosent av dette. `arms.patch` blander overarmene og armmerket mot bilde 1, slik at mansjettene hviler mot den oppbrettede kanten. Apple-versjonen krever Apples verktøykjede og en arm64 iPhone-simulator med iOS 26 eller nyere. Bygg i en ny arbeidsmappe ved endret scene. Ingen produksjonspublisering er del av byggingen.
 
 Sett `STANDALONE` til en filsti før webbygg for en lokal HTML med innebygd grafikk. Legg TechDown.usdz i samme mappe for Apple Quick Look. Alle de vanlige plaggvalgene bruker lette stillinger. Den større filen med bevegelse lastes ved eksplisitt valg av omstilling eller glidelås. HTML-filen inneholder også denne filen.
+
+Bevegelsesfilen pakkes for nett med `node scripts/fittingroom/pack-motion.mjs inn.bin full-….glb public/fittingroom`. Formen er uendret (høyst 0,016 mm avvik), håndsporene beholder 520 nøkler, og filnavnet følger innholdet. Oppdater deretter stien i `build.mjs` og `apple/build.sh`.
+
+## Ytelse og stabilitet
+
+`loading.mjs` prøver en brutt nedlasting på nytt og deler bilder mellom modusene. `graphics.mjs` klargjør skyggelegging og bilder før første bilde som trenger dem, mens det forrige plagget fortsatt vises. Legg nye tillegg i materialene (`layers.mjs`) før `graphics.ready`, ellers fryser siden når de tas i bruk. Ved tapt grafikk starter visningen på nytt av seg selv.
 
 ## Kontroll av passform
 

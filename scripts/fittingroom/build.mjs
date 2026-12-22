@@ -5,6 +5,7 @@ import { readFileSync as read, writeFileSync as write } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
+import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 
 const src = fileURLToPath(new URL(".", import.meta.url));
@@ -27,7 +28,7 @@ const paths = {
   parka: "../parka-f87dbf2cf36a.glb",
   man: "../ask-7420f818b496.glb",
   woman: "eira-2813b1f5484e.glb",
-  motion: "../liten-2195f1bf7dbf.bin",
+  motion: "../liten-9ec658289bd7.bin",
 };
 for (const file of Object.values(paths)) {
   const hash = file.match(/-([a-f0-9]{12})\./)?.[1];
@@ -40,7 +41,62 @@ for (const file of Object.values(paths)) {
       hash,
     );
 }
-const pathsJSON = JSON.stringify(paths);
+// The address changes with the content, so browsers can keep a file for good
+// (see next.config.ts) and still get a new one right away.
+const versioned = (file, content = read(join(dest, file))) =>
+  file + "?v=" + createHash("sha256").update(content).digest("hex").slice(0, 12);
+// Start from the studio's checked patch of Three.js, and store the morph
+// targets with morph-storage.mjs from here instead.
+function compactMorphStorage() {
+  const checked = verifiedMorphStorage();
+  const swap = (text, from, to) => {
+    assert.equal(text.split(from).length, 2, "Three.js changed near: " + from);
+    return text.replace(from, () => to);
+  };
+  return {
+    name: checked.name,
+    setup(b) {
+      checked.setup({
+        onEnd: b.onEnd.bind(b),
+        onLoad: (options, load) =>
+          b.onLoad(options, async (args) => {
+            const result = await load(args);
+            let text = swap(
+              result.contents,
+              JSON.stringify(join(studio, "web/morph-storage.mjs")),
+              JSON.stringify(join(src, "morph-storage.mjs")),
+            );
+            text = swap(text, "import {shareMorphStorage,", "import {morphTexture,shareMorphStorage,");
+            text = swap(
+              text,
+              "new DataArrayTexture( buffer, width, height, morphTargetsCount );\n\t\t\ttexture.type = FloatType;",
+              "morphTexture( buffer, width, height, morphTargetsCount );",
+            );
+            return { ...result, contents: text };
+          }),
+      });
+    },
+  };
+}
+const pathsJSON = JSON.stringify(
+  Object.fromEntries(Object.entries(paths).map(([key, file]) => [key, versioned(file)])),
+);
+// loading.mjs shares images between the models by name and size.
+const images = new Map();
+for (const file of Object.values(paths)) {
+  const data = read(join(dest, file)),
+    glb = data[0] === 0x1f ? gunzipSync(data) : data,
+    end = 20 + glb.readUInt32LE(12);
+  const { images: list = [], bufferViews } = JSON.parse(glb.toString("utf8", 20, end));
+  for (const { name, bufferView } of list) {
+    const { byteOffset = 0, byteLength } = bufferViews[bufferView];
+    const bytes = glb.subarray(end + 8 + byteOffset, end + 8 + byteOffset + byteLength);
+    const key = name + "," + byteLength,
+      known = images.get(key);
+    assert(!known || known.equals(bytes), "Two different images are both " + key);
+    images.set(key, bytes);
+  }
+}
 const { outputFiles } = await build({
   entryPoints: [join(src, "app.mjs")],
   bundle: true,
@@ -64,7 +120,7 @@ const { outputFiles } = await build({
         }));
       },
     },
-    verifiedMorphStorage(),
+    compactMorphStorage(),
   ],
   alias: { engine: join(studio, "web/fittingroom") },
   define: {
@@ -81,8 +137,19 @@ const script = outputFiles[0].text;
 if (process.env.CAPTURE) {
   write(process.env.CAPTURE, "const assets=" + pathsJSON + ";" + script);
 } else {
-  write(join(dest, "studio.js"), "const assets=" + pathsJSON + ";" + script);
-  write(join(dest, "index.html"), shell);
+  const code = "const assets=" + pathsJSON + ";" + script;
+  // Start fetching the first view before the script has arrived.
+  const preload = [paths.parka, paths.woman]
+    .map((file) => `<link rel="preload" as="fetch" crossorigin href="${versioned(file)}" />`)
+    .join("\n    ");
+  write(join(dest, "studio.js"), code);
+  write(
+    join(dest, "index.html"),
+    shell
+      .replace("<!--PRELOAD-->", preload)
+      .replaceAll("fjord.jpg", versioned("fjord.jpg"))
+      .replace('src="studio.js"', `src="${versioned("studio.js", code)}"`),
+  );
 }
 if (process.env.STANDALONE) {
   const inline = (file, mime) =>
@@ -99,6 +166,7 @@ if (process.env.STANDALONE) {
       "image/webp",
     );
   const html = shell
+    .replace("<!--PRELOAD-->", "")
     .replaceAll("fjord.jpg", () => inline("fjord.jpg", "image/jpeg"))
     .replace(
       /<script src="studio.js"><\/script>/,

@@ -28,7 +28,7 @@ try {
       files.add(url.pathname);
       return route.continue();
     });
-    const response = await page.goto(new URL("/fittingroom", base).href, {
+    const response = await page.goto(new URL("/fittingroom/visning", base).href, {
       waitUntil: "domcontentloaded",
       timeout: 60000,
     });

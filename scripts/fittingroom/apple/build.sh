@@ -4,7 +4,7 @@ base="$(cd "$(dirname "$0")" && pwd)"
 app="$1/Proverom.app"
 public="${2:-$base/../../../public/fittingroom}"
 mkdir -p "$app"/web/studio
-cp "$public"/{full-3dc3e605865b.glb,parka-f87dbf2cf36a.glb,ask-7420f818b496.glb,liten-2195f1bf7dbf.bin,techdown*.webp} "$app/web/"
+cp "$public"/{full-3dc3e605865b.glb,parka-f87dbf2cf36a.glb,ask-7420f818b496.glb,liten-9ec658289bd7.bin,techdown*.webp} "$app/web/"
 cp "$public"/studio/{index.html,studio.js,fjord.jpg,eira.glb,jacket.glb,raised.glb,waist.glb} "$app/web/studio/"
 cp "$public"/studio/fjord.jpg "$app/"
 if [ ! -f "$1/Studio.reality" ];then
