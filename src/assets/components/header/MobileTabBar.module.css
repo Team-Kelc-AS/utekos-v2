@@ -1,0 +1,205 @@
+.dock {
+  position: fixed;
+  inset: auto 12px max(10px, env(safe-area-inset-bottom)) 12px;
+  z-index: 38;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+  view-transition-name: mobile-tabbar;
+  font-family: var(--font-google-sans-flex), sans-serif;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 120;
+  transition:
+    transform 320ms var(--liquid-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 220ms ease-out;
+}
+
+.dock[data-minimized="true"]:not(:focus-within) {
+  transform: translateY(calc(100% + 18px));
+  opacity: 0;
+}
+
+/* Soft scroll-edge mist dissolve below the floating dock (ScrollEdgeEffect). */
+.edgeMask {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: calc(84px + env(safe-area-inset-bottom));
+  z-index: 37;
+  pointer-events: none;
+  background: linear-gradient(
+    0deg,
+    rgb(0 13 12 / 0.72) 0%,
+    rgb(0 13 12 / 0.34) 48%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(0deg, black 45%, transparent 100%);
+  transition: opacity 220ms ease-out;
+}
+
+.dock[data-minimized="true"]:not(:focus-within) ~ .edgeMask {
+  opacity: 0;
+}
+
+.pillGroup {
+  pointer-events: auto;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  max-width: 366px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 9999px;
+  border: 1px solid rgb(240 238 233 / 0.24);
+  background-color: rgb(0 24 22 / 0.62);
+  backdrop-filter: blur(28px) saturate(195%) brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgb(240 238 233 / 0.36),
+    inset 0 -1px 0 rgb(0 10 9 / 0.5),
+    0 16px 38px -8px rgb(0 10 9 / 0.72);
+  isolation: isolate;
+}
+
+@supports (background-clip: border-area) {
+  .pillGroup {
+    background-image:
+      linear-gradient(180deg, rgb(240 238 233 / 0.14) 0%, rgb(240 238 233 / 0.02) 55%, rgb(0 14 12 / 0.22) 100%),
+      var(--liquid-glass-rim);
+    background-clip: padding-box, border-area;
+    background-origin: padding-box, border-box;
+    border-color: transparent;
+  }
+}
+
+.tabItem {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 5px 4px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: rgb(240 238 233 / 0.78);
+  text-decoration: none;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 180ms ease, transform 240ms var(--liquid-spring, ease-out);
+}
+
+.tabItem:active {
+  transform: scale(0.93);
+}
+
+.tabItem svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.tabItem[aria-current="page"],
+.tabItem[data-active="true"] {
+  color: #f0eee9;
+  font-weight: 800;
+  background: var(--liquid-glass-tint-copper, linear-gradient(135deg, #df661a, #b44701));
+  box-shadow:
+    inset 0 1px 0 rgb(255 216 184 / 0.45),
+    inset 0 -1px 0 rgb(74 28 0 / 0.48),
+    0 6px 16px -4px rgb(180 71 1 / 0.56);
+}
+
+@supports (position-anchor: --utekos-tab-active) {
+  .pillGroup::before {
+    content: "";
+    position: absolute;
+    position-anchor: --utekos-tab-active;
+    inset-block-start: anchor(top);
+    inset-block-end: anchor(bottom);
+    inset-inline-start: anchor(left);
+    inset-inline-end: anchor(right);
+    z-index: 0;
+    border-radius: 9999px;
+    background: var(--liquid-glass-tint-copper, linear-gradient(135deg, #df661a, #b44701));
+    box-shadow:
+      inset 0 1px 0 rgb(255 216 184 / 0.48),
+      inset 0 -1px 0 rgb(74 28 0 / 0.5),
+      0 6px 18px -4px rgb(180 71 1 / 0.56);
+    pointer-events: none;
+    transition: inset 320ms var(--liquid-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .tabItem[aria-current="page"],
+  .tabItem[data-active="true"] {
+    anchor-name: --utekos-tab-active;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+.cartWrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+
+.cartBadge {
+  position: absolute;
+  top: -5px;
+  right: -9px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #b44701;
+  border: 1px solid rgb(240 238 233 / 0.45);
+  color: #f0eee9;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 15px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabItem:focus-visible {
+  outline: 2px solid #75dbd3;
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px), print {
+  .dock,
+  .edgeMask {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .pillGroup {
+    background-color: #012622;
+    background-image: none;
+    backdrop-filter: none;
+    border-color: rgb(240 238 233 / 0.28);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock,
+  .edgeMask,
+  .pillGroup::before,
+  .tabItem {
+    transition: none;
+    transform: none;
+  }
+}

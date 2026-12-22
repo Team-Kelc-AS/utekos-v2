@@ -1112,7 +1112,7 @@ export const PRODUCT_CARD_CATALOG: ProductCardCatalog = productCardCatalogSchema
           'https://utekos.no/images/kunnskap/Soveposejakke_Blue1.webp',
         ],
         lifestyleUrls: [
-          'https://utekos.no/images/kunnskap/UtekosMikrofiber_Fjellbla_1440x1800_Camping_1.png',
+          'https://utekos.no/images/kunnskap/MikrofiberCamping.webp',
         ],
         socialOgImageByColor: {
           vargnatt: {

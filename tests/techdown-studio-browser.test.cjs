@@ -29,11 +29,15 @@ for (const [engine, width, height] of [[chromium, 1440, 900], [webkit, 390, 844]
       await page.addInitScript(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }));
       await page.route('**/*.glb', request => request.abort(), { times: 1 });
     }
+    // The server-rendered length buttons appear before the viewer effect starts.
+    const firstModel = mobile ? page.waitForRequest('**/*.glb') : null;
     const response = await page.goto(new URL(route, base).href, { waitUntil: 'domcontentloaded' });
     assert.equal(response.status(), 200);
     const stage = page.locator('[data-status="ready"][aria-busy="false"]');
     if (mobile) {
+      await firstModel;
       await button(page, 'Parkas').tap();
+      await page.locator('[data-mode="parkas"]').waitFor();
       await page.getByRole('alert').filter({ hasText: '3D kunne ikke vises' }).waitFor();
       await button(page, 'Prøv igjen').tap();
     }
@@ -47,6 +51,12 @@ for (const [engine, width, height] of [[chromium, 1440, 900], [webkit, 390, 844]
     await button(stage, 'Avslutt fullskjerm').waitFor();
     for (const [name, mode] of [['Oppjustert', 'oppjustert'], ['Parkas', 'parkas'], ['Full lengde', 'full']]) {
       await button(stage, name).click();
+      const offset = await button(stage, 'Oppjustert').evaluate(el => {
+        const middle = el.getBoundingClientRect();
+        const group = el.parentElement.getBoundingClientRect();
+        return Math.abs((middle.left + middle.right - group.left - group.right) / 2);
+      });
+      assert.ok(offset < 1, `Oppjustert is off center by ${offset}px`);
       await page.locator(`[data-mode="${mode}"][aria-busy="false"]`).waitFor();
       assert.equal(await button(stage, name).getAttribute('aria-pressed'), 'true');
     }

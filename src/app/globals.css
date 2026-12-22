@@ -342,7 +342,32 @@
 
 /* Runtime tokens are shared by semantic utilities and CSS Modules. */
 :root {
-  --site-header-height: clamp(60px, 18.575vw, 96px);
+  --site-header-height: clamp(56px, 14vw, 72px);
+  --liquid-glass-surface: rgba(0, 26, 24, 0.54);
+  --liquid-glass-surface-dense: rgba(0, 21, 19, 0.8);
+  --liquid-glass-blur: blur(26px) saturate(190%) brightness(1.06);
+  --liquid-glass-blur-dense: blur(34px) saturate(185%) brightness(1.04);
+  --liquid-glass-rim: linear-gradient(
+    135deg,
+    rgb(240 238 233 / 0.58) 0%,
+    rgb(117 219 211 / 0.16) 24%,
+    rgb(240 238 233 / 0.06) 52%,
+    rgb(223 102 26 / 0.24) 84%,
+    rgb(240 238 233 / 0.34) 100%
+  );
+  --liquid-glass-tint-copper: linear-gradient(
+    135deg,
+    rgb(223 102 26 / 0.9) 0%,
+    rgb(180 71 1 / 0.94) 55%,
+    rgb(115 44 0 / 0.96) 100%
+  );
+  --liquid-glass-specular:
+    inset 0 1px 0 rgb(240 238 233 / 0.36),
+    inset 0 -1px 0 rgb(0 10 9 / 0.45);
+  --liquid-glass-shadow:
+    0 16px 38px -10px rgb(0 10 9 / 0.62),
+    0 2px 8px rgb(0 10 9 / 0.32);
+  --liquid-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --signature-copper-shadow: 0 1px 2px rgb(74 28 0 / 60%);
   --signature-copper: linear-gradient(
     90deg,
@@ -586,4 +611,125 @@ main[data-homepage] > :not(:first-child) {
 [data-slot="breadcrumb"] {
   --foreground: currentColor;
   --muted-foreground: currentColor;
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --liquid-spring: linear(0, 0.42 14%, 1.06 38%, 0.98 62%, 1.005 82%, 1);
+  }
+}
+
+html {
+  container-type: scroll-state;
+  scroll-padding-top: calc(var(--site-header-height) + 12px);
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: utekos-vt-out 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  ::view-transition-new(root) {
+    animation: utekos-vt-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes utekos-vt-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes utekos-vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Dark Utekos Liquid Glass surface system: translucent spruce, directional catchlights, and inner glow. */
+.liquid-glass {
+  position: relative;
+  background-color: var(--liquid-glass-surface);
+  backdrop-filter: var(--liquid-glass-blur);
+  border: 1px solid rgb(240 238 233 / 0.24);
+  box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow);
+  color: #f0eee9;
+  transition:
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms var(--liquid-spring);
+}
+
+@supports (background-clip: border-area) {
+  .liquid-glass {
+    background-image:
+      linear-gradient(180deg, rgb(240 238 233 / 0.14) 0%, rgb(240 238 233 / 0.02) 48%, rgb(0 16 14 / 0.18) 100%),
+      var(--liquid-glass-rim);
+    background-clip: padding-box, border-area;
+    background-origin: padding-box, border-box;
+    border-color: transparent;
+  }
+}
+
+.liquid-glass:active {
+  transform: scale(0.975);
+  box-shadow:
+    inset 0 0 22px rgb(240 238 233 / 0.14),
+    var(--liquid-glass-specular),
+    var(--liquid-glass-shadow);
+}
+
+.liquid-glass-copper {
+  position: relative;
+  background: var(--liquid-glass-tint-copper);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgb(255 198 156 / 0.38);
+  color: #f0eee9;
+  text-shadow: 0 1px 2px rgb(74 28 0 / 0.65);
+  box-shadow:
+    inset 0 1px 0 rgb(255 216 184 / 0.48),
+    inset 0 -1px 0 rgb(74 28 0 / 0.55),
+    0 14px 32px -8px rgb(180 71 1 / 0.48),
+    0 4px 12px rgb(0 10 9 / 0.38);
+  transition:
+    filter 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms var(--liquid-spring);
+}
+
+.liquid-glass-copper:active {
+  transform: scale(0.975);
+  filter: brightness(1.08);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass {
+    background-color: #012622;
+    background-image: none;
+    backdrop-filter: none;
+    border-color: rgb(240 238 233 / 0.28);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-glass,
+  .liquid-glass-copper {
+    transition: none;
+  }
+
+  .liquid-glass:active,
+  .liquid-glass-copper:active {
+    transform: none;
+  }
+}
+
+@media (max-width: 767px) {
+  body:not(:has(#julestue-live[data-in-view])) #google-merchantwidget-iframe-wrapper {
+    bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  }
 }

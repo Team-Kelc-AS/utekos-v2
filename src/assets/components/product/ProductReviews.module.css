@@ -160,3 +160,22 @@
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
+
+.compact {
+  grid-area: 1 / 1;
+  place-self: start end;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  font-size: .8125rem;
+  white-space: nowrap;
+}
+.compact .stars { font-size: 1rem; letter-spacing: .02em; }
+.compact .logo { width: 4.75rem; }
+.compact:hover > span:nth-child(2) { text-decoration: underline; }
+@media (max-width: 359px) {
+  .compact { gap: .25rem; font-size: .75rem; }
+  .compact .stars { font-size: .875rem; }
+  .compact .logo { width: 3.75rem; }
+}

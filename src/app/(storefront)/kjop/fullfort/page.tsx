@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { NetworkReturn } from '@/components/klarna/NetworkReturn';
 
 export const metadata: Metadata = {
   title: 'Din bestilling | Utekos',
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
 export default function KlarnaReturnPage() {
   return (
     <main className="flex-1 bg-[#001a18] px-6 py-16 text-[#f0eee9] sm:py-24">
+      <NetworkReturn />
       <div className="mx-auto max-w-2xl">
         <p className="mb-4 font-medium">Klarna</p>
         <h1 className="text-3xl font-extrabold sm:text-5xl">Din bestilling</h1>

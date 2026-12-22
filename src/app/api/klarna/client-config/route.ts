@@ -6,7 +6,7 @@ import { readPublicConfig } from "@/lib/klarna/server";
 export async function GET() {
   await connection();
   try {
-    return NextResponse.json(readPublicConfig(), { headers: privateHeaders });
+    return NextResponse.json({ ...readPublicConfig(), ...(process.env.KLARNA_NETWORK_ENABLED === 'true' ? { network: true } : {}) }, { headers: privateHeaders });
   } catch {
     return NextResponse.json(
       { error: "Klarna er midlertidig utilgjengelig." },

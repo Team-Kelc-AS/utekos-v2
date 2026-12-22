@@ -133,7 +133,7 @@ function KnowledgeArticleCard({
               <CardTitle role="heading" aria-level={headingLevel} className="min-w-0 flex-[1_1_12rem] text-xl leading-tight font-extrabold tracking-tight decoration-2 underline-offset-4 group-hover:underline">
                 {article.title.replace(' – ', ': ')}
               </CardTitle>
-              <Badge variant="secondary" className="shrink-0 border-[#f0eee920] bg-[#001a18] text-[#f0eee9] hover:bg-(image:--signature-copper)">
+              <Badge variant="glass" className="shrink-0">
                 {article.articleSection}
               </Badge>
             </div>

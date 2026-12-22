@@ -1,4 +1,5 @@
 export type KlarnaPublicConfig = {
+  network?: boolean;
   client_id: string;
   environment: 'production' | 'playground';
 };

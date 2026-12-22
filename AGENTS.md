@@ -1,5 +1,16 @@
 ## OBLIGATORISK VED META-SPORING OG RAPPORTERING
 
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
 **Bevar hele `fbc` fra første observasjon av samme `fbclid` uendret, inkludert tidsstempelet, og verifiser med gyldig samtykke hvert påfølgende event i Pixel og CAPI gjennom interne sidebytter, størrelsesguide, AddToCart, `kasse.utekos.no` og kjøp.**
 **Be om det konkrete tidsrommet i API-et, kontroller hvilke hendelsestider svaret faktisk dekker og oppgi alltid fra, til, tidssone, datakilde og beregningsgrunnlag sammen med tallene, med ukjent periode tydelig merket når bare avlesningstidspunktet er kjent.**
 
@@ -20,16 +31,12 @@ Utekos v2 er en omskriving av `../utekos-headless` for en ryddigere, raskere og 
 - Bevar klikk-ID og hendelsestid; ikke forkort, endre tegnstørrelse eller bytt identitet. Respekter samtykke og bruk samme hendelses-ID for Pixel/CAPI-deduplisering. Les gjeldende leverandørdokumentasjon og verifiser faktisk payload, naturlig mottak og leveringstid; organisk trafikk eller grønne tester alene forklarer ikke lav ClickID-dekning.
 - Følg gjeldende brukerautorisasjon ved publisering. Reparer manglende miljøvariabler i riktig Preview/Production-miljø og bygg på nytt; la ikke ferdig arbeid bli liggende som utkast. Publiser avhengig backend før storefront, kontroller Vercel `Ready` på riktig domene og aktiv Shopify-appversjon, og mål deretter naturlige hendelser hos Meta.
 
-<!-- BEGIN:nextjs-agent-rules -->
+`react-devtools-cdt-mcp` connects to React the same way the React DevTools extension does, and makes React report every commit to it. This slows down the speed downa, so only include it in development builds.
 
-## This is NOT the Next.js you know
+<!-- BEGIN:nextjs-agent-upgrade -->
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+## Next.js upgrade reminders
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
-<!-- END:nextjs-agent-rules -->
-
-## UI DESIGN
-
-Se [DESIGN.md](./DESIGN.md)
+<!-- END:nextjs-agent-upgrade -->

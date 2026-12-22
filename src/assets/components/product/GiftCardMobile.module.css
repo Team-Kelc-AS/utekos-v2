@@ -1,0 +1,212 @@
+/* Keep the shared product heading and wishlist in the desktop layout. */
+.header, .face, .actions { display: contents; }
+.art, .share, .value, .benefits, .mobileLabel { display: none; }
+
+@media (max-width: 767px) {
+  .gift > [data-gallery-product="gavekort"],
+  .gift .desktopPrice,
+  .gift .desktopTrust,
+  .gift .originalLabel { display: none; }
+
+  .gift { position: relative; isolation: isolate; }
+  .gift::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -3rem auto auto 50%;
+    transform: translateX(-50%);
+    width: 100vw;
+    height: min(100vw, 26rem);
+    background:
+      radial-gradient(ellipse at 17% 35%, #b4470166, transparent 53%),
+      radial-gradient(ellipse at 86% 50%, #037d6777, transparent 60%);
+    pointer-events: none;
+    mask-image: linear-gradient(transparent, black 24%, black 64%, transparent);
+  }
+  .header {
+    --expanded: clamp(178px, 51vw, 270px);
+    --compact: 76px;
+    --fold: 0;
+    /* Let the thumbnail shrink before sliding the price below the title. */
+    --shrink: min(1, 2 * var(--fold));
+    --slide: clamp(0, 2.5 * var(--fold) - 1.15, 1);
+    --inset: 16px;
+    display: block;
+    position: relative;
+    height: var(--expanded);
+    z-index: 3;
+  }
+  .face {
+    --accent: #b45016;
+    display: block;
+    position: relative;
+    isolation: isolate;
+    height: calc(var(--expanded) - (var(--expanded) - var(--compact)) * var(--fold));
+    border-radius: 22px;
+    background: #00221f;
+    box-shadow: 0 12px 30px -14px #0009;
+  }
+  .face[data-artwork="marinebla"] { --accent: #405984; }
+  .face[data-artwork="skogsgronn"] { --accent: var(--green-600); }
+  .face::before, .face::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: -1;
+  }
+  .face::before {
+    background:
+      linear-gradient(to top, #001211ef, transparent 66%),
+      radial-gradient(ellipse at 15% 5%, var(--accent) 0%, transparent 62%),
+      linear-gradient(134deg, #032d28 17%, #c8825152 42%, #74c8b65c 55%, #012622 74%);
+    background-size: 100% 100%, 100% 100%, 150% 140%;
+  }
+  .face::after {
+    background: linear-gradient(160deg, #fff2, transparent 52%);
+    border: 1px solid #ffffff38;
+    box-shadow: inset 0 1px 0 #ffffff38, inset 0 -1px 0 #fff1;
+  }
+  .art {
+    display: block;
+    position: absolute;
+    object-fit: cover;
+    width: calc(90px - 44px * var(--shrink));
+    aspect-ratio: 1;
+    top: var(--inset);
+    left: var(--inset);
+    border-radius: calc(16px - 5px * var(--fold));
+    outline: 1px solid #ffffff2e;
+    box-shadow: 0 4px 16px #00121140;
+  }
+  .face .summary { display: block; height: 100%; }
+  .face .summary h1, .value {
+    position: absolute;
+    line-height: 1.15;
+    white-space: nowrap;
+    margin: 0;
+  }
+  .face .summary h1 {
+    font-size: calc(1.65rem - 0.65rem * var(--fold));
+    bottom: calc(1.1rem + 1.35rem * var(--shrink));
+    left: calc(var(--inset) + 58px * var(--shrink));
+  }
+  .value {
+    display: block;
+    font-weight: 650;
+    font-size: calc(1.4rem - 0.5rem * var(--fold));
+    letter-spacing: -.035em;
+    bottom: 1.1rem;
+    left: calc(100% - var(--inset) - (100% - 2 * var(--inset) - 58px) * var(--slide));
+    transform: translateX(calc(-100% + 100% * var(--slide)));
+  }
+
+  /* Both actions share one material layer and separate touch targets. */
+  .actions {
+    display: flex;
+    position: absolute;
+    top: calc(14px + 1px * var(--fold));
+    right: 12px;
+    align-items: center;
+    border-radius: 99px;
+    background: #001b19b8;
+    border: 1px solid #ffffff38;
+    box-shadow: inset 0 1px 0 #ffffff24, 0 4px 10px #00121120;
+    backdrop-filter: blur(16px) saturate(145%);
+    -webkit-backdrop-filter: blur(16px) saturate(145%);
+  }
+  .share { display: block; }
+  .gift .actions button {
+    width: 45px;
+    height: 44px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: none;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .gift .actions button:active { background: #fff2; }
+  .gift .actions button > span { display: none; }
+  .gift .actions button svg { width: 22px; height: 22px; color: var(--foreground); }
+  .gift .actions button[aria-pressed=true] svg { color: #ffb076; }
+  .share [role=status]:not(:empty), .actions [role=alert] {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    padding: 8px 12px;
+    border-radius: 12px;
+    width: max-content;
+    max-width: 60vw;
+    font-size: .875rem;
+    background: var(--background);
+    box-shadow: 0 2px 16px #0005;
+  }
+
+  .benefits {
+    display: grid;
+    gap: 16px;
+    list-style: none;
+    padding: 28px 0 0;
+    margin: 0;
+    line-height: 1.35;
+  }
+  .benefits li { display: flex; gap: 13px; align-items: center; }
+  .benefits img { flex: none; width: 42px; border-radius: 12px; }
+  .benefits strong { display: block; font-weight: 700; font-size: 1rem; }
+  .benefits span { display: block; color: var(--mist); font-size: .875rem; margin-top: 2px; }
+
+  .gift .denominations {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
+    gap: 8px;
+  }
+  .gift .denominations a {
+    padding: 14px 4px;
+    min-height: 83px;
+    border-radius: 16px;
+    border: 1px solid #ffffff30;
+    background: #ffffff0c;
+  }
+  .gift .denominations a[aria-current=true] {
+    box-shadow: inset 0 0 0 1px var(--foreground);
+    border-color: var(--foreground);
+    background: #ffffff17;
+  }
+  .mobileLabel {
+    display: grid;
+    font-size: .8125rem;
+    line-height: 1.3;
+    gap: 6px;
+    text-align: center;
+  }
+  .mobileLabel strong { font-size: clamp(1rem, 4.3vw, 1.1875rem); font-weight: 720; }
+  .gift [aria-busy=false] > [role=status]:empty { min-height: 1rem; }
+  .gift button[aria-busy] { text-shadow: none; }
+  .gift [id="produktbeskrivelse"] { margin-top: 1.75rem; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .header[data-collapsible] {
+    position: sticky;
+    top: calc(var(--site-header-height) + 9px);
+    height: var(--compact);
+    margin-bottom: calc(var(--expanded) - var(--compact));
+  }
+  .header::before {
+    content: "";
+    position: absolute;
+    inset: -1rem -1px -8px;
+    opacity: var(--fold);
+    background: linear-gradient(#001a18 90%, transparent);
+  }
+  .face::before { animation: ribbon 5s ease-in-out both; }
+}
+@keyframes ribbon {
+  from { background-position: center, center, 100% 10%; }
+  to { background-position: center, center, 25% 80%; }
+}
+@media (max-width: 767px) and (prefers-reduced-transparency: reduce) {
+  .actions { background: var(--background); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

@@ -7,8 +7,8 @@
           {
             "type": "command",
             "command": "node \"$(git rev-parse --show-toplevel)/.intent/hooks/intent-codex-gate.mjs\"",
-            "timeout": 10,
-            "statusMessage": "Loading Intent skill catalog"
+            "statusMessage": "Loading Intent skill catalog",
+            "timeout": 10
           }
         ]
       }
@@ -20,8 +20,20 @@
           {
             "type": "command",
             "command": "node \"$(git rev-parse --show-toplevel)/.intent/hooks/intent-codex-gate.mjs\"",
-            "timeout": 10,
-            "statusMessage": "Checking Intent guidance"
+            "statusMessage": "Checking Intent guidance",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"/Users/kristofferohnstadhjelmeland/utekos-v2/.codex/hooks/aitmpl-codex--development-tools--nextjs-code-quality-enforcer\" && ./.codex/hooks/development-tools-nextjs-code-quality-enforcer-posttooluse-posttooluse-1-1.sh",
+            "timeout": 20
           }
         ]
       }

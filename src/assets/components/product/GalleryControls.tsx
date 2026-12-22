@@ -75,6 +75,9 @@ export function GalleryControls({ children, desktopCount, mobileCount, showMobil
         <span data-gallery-viewport="desktop">{Math.min(index + 1, desktopCount)} / {desktopCount}</span>
         <span data-gallery-viewport="mobile">{Math.min(index + 1, mobileCount)} / {mobileCount}</span>
       </span>
+      {count > 1 && count <= 12 && <div className={styles.pageDots}>
+        {Array.from({ length: count }, (_, i) => <button type="button" key={i} aria-label={`Vis bilde ${i + 1}`} aria-current={i === index ? 'true' : undefined} aria-controls={railId} onClick={() => goTo(i)} />)}
+      </div>}
       <button type="button" onClick={() => move(1)} disabled={index >= count - 1} aria-label="Neste bilde" aria-controls={railId}><CaretRightIcon /></button>
     </div>}
   </div>;

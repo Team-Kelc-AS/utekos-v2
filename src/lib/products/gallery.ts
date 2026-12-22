@@ -20,14 +20,14 @@ function originalImages(images: ProductImage[], viewport: 'desktop' | 'mobile', 
   // Allow 1.5% relative ratio deviation; preserve the original dimensions.
   return images.filter(image => {
     // Explicitly selected originals retain their native proportions.
-    const selectedOriginal = (handle === 'utekos-mikrofiber' && MIKROFIBER_NATIVE_ORIGINALS.has(image.url)) || (viewport === 'desktop' && (
+    const selectedOriginal = (handle === 'utekos-techdown' && viewport === 'mobile' && image.width === image.height) || (handle === 'utekos-mikrofiber' && MIKROFIBER_NATIVE_ORIGINALS.has(image.url)) || (viewport === 'desktop' && (
       usesDesktopPortraitFrame(image.url) ||
       (handle === 'utekos-dun' && image.url === '/images/kunnskap/Fjell-Blue-3000x2000.png') ||
       (handle === 'comfyrobe' && image.url === '/images/kunnskap/Comfy_Woman_2_2x3.webp')
     ));
     const valid = image.width > 0 && image.height > 0 && Number.isFinite(image.width) && Number.isFinite(image.height) && (selectedOriginal || Math.abs(image.width * height - image.height * width) <= image.height * width * ASPECT_RATIO_TOLERANCE);
     if (!valid && process.env.NODE_ENV !== 'production') {
-      const message = `[ProductGallery] ${handle}: ${image.url.split('?')[0]} (${image.width} × ${image.height}) er utelatt på ${viewport}. Originalbildet må være ${width}:${height} (±1,5 %).`;
+      const message = `[ProductGallery] ${handle}: ${image.url.split('?')[0]} (${image.width} × ${image.height}) er utelatt på ${viewport}. Originalbildet må være ${handle === 'utekos-techdown' && viewport === 'mobile' ? '1:1 eller ' : ''}${width}:${height} (±1,5 %).`;
       if (!reportedImages.has(message)) {
         reportedImages.add(message);
         console.warn(message);

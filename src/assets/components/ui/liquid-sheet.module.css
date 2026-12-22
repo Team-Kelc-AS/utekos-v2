@@ -1,0 +1,342 @@
+.dialog {
+  --sheet-radius: 34px;
+  --drag-y: 0px;
+  position: fixed;
+  inset: auto 0 0 0;
+  width: auto;
+  max-width: none;
+  max-height: 92dvh;
+  margin: 0 8px max(8px, env(safe-area-inset-bottom));
+  padding: 0;
+  border: 1px solid rgb(240 238 233 / 0.24);
+  border-radius: var(--sheet-radius);
+  overflow: hidden;
+  color: #f0eee9;
+  font-family: var(--font-google-sans-flex), sans-serif;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 120;
+  font-weight: 500;
+  background-color: rgb(1 22 20 / 0.92);
+  background-image: linear-gradient(180deg, rgb(2 46 40 / 0.48) 0%, rgb(0 18 16 / 0.88) 100%);
+  backdrop-filter: blur(36px) saturate(185%);
+  box-shadow:
+    inset 0 1px 0 rgb(240 238 233 / 0.36),
+    inset 0 -1px 0 rgb(0 10 9 / 0.5),
+    0 -14px 48px rgb(0 10 9 / 0.72);
+  opacity: 0;
+  transition-property: opacity, transform, height, min-height, max-height, margin, border-radius, display, overlay;
+  transition-duration: 320ms;
+  transition-timing-function: var(--liquid-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  transition-behavior: allow-discrete;
+}
+
+.dialog[data-detent="medium"] {
+  min-height: min(50dvh, 420px);
+  max-height: min(62dvh, 520px);
+}
+
+.dialog[data-detent="large"] {
+  margin: 0;
+  height: 84dvh;
+  min-height: 82dvh;
+  max-height: 92dvh;
+  border-radius: 28px 28px 0 0;
+}
+
+.dialog:not([open]) {
+  display: none;
+  pointer-events: none;
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog[open]:where(:not([data-closing])) {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog {
+    transform: translateY(calc(100% + 24px));
+  }
+
+  .dialog[open]:where(:not([data-closing])) {
+    transform: translateY(var(--drag-y));
+  }
+
+  @starting-style {
+    .dialog[open]:where(:not([data-closing])) {
+      opacity: 0;
+      transform: translateY(calc(100% + 24px));
+    }
+  }
+}
+
+.dialog[data-dragging="true"] {
+  transition-property: opacity, display, overlay;
+}
+
+.dialog::backdrop {
+  background: rgb(1 11 10 / 0);
+  backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 280ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+.dialog[open]:where(:not([data-closing]))::backdrop {
+  background: rgb(0 10 9 / 0.72);
+  backdrop-filter: blur(14px);
+}
+
+@starting-style {
+  .dialog[open]:where(:not([data-closing]))::backdrop {
+    background: rgb(1 11 10 / 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+.header {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 20px 14px;
+  border-bottom: 1px solid rgb(240 238 233 / 0.12);
+  background: linear-gradient(180deg, rgb(240 238 233 / 0.06), transparent);
+  touch-action: none;
+  user-select: none;
+}
+
+.grabberButton {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  min-width: 72px;
+  min-height: 24px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: grab;
+}
+
+.grabberButton:active {
+  cursor: grabbing;
+}
+
+.grabber {
+  display: block;
+  width: 38px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgb(240 238 233 / 0.34);
+  transition: background-color 180ms ease, width 180ms ease;
+}
+
+.grabberButton:hover .grabber {
+  background: rgb(240 238 233 / 0.58);
+  width: 46px;
+}
+
+.headingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.headingText {
+  min-width: 0;
+}
+
+.headingText h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #f0eee9;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgb(240 238 233 / 0.72);
+}
+
+.headerControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.circleButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgb(240 238 233 / 0.22);
+  background: rgb(240 238 233 / 0.1);
+  color: #f0eee9;
+  cursor: pointer;
+  transition: background-color 180ms ease, transform 240ms var(--liquid-spring, ease-out);
+}
+
+.circleButton:hover {
+  background: rgb(240 238 233 / 0.18);
+}
+
+.circleButton:active {
+  transform: scale(0.94);
+}
+
+.body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  container-type: scroll-state;
+  padding: 16px 20px calc(20px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 16px;
+}
+
+.body:focus {
+  outline: none;
+}
+
+.body::before,
+.body::after {
+  content: "";
+  display: block;
+  position: sticky;
+  z-index: 2;
+  height: 14px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.body::before {
+  top: -16px;
+  margin-bottom: -14px;
+  background: linear-gradient(180deg, rgb(0 16 14 / 0.72), transparent);
+}
+
+.body::after {
+  bottom: -20px;
+  margin-top: -14px;
+  background: linear-gradient(0deg, rgb(0 16 14 / 0.72), transparent);
+}
+
+@container scroll-state(scrollable: block-start) {
+  .body::before {
+    opacity: 1;
+  }
+}
+
+@container scroll-state(scrollable: block-end) {
+  .body::after {
+    opacity: 1;
+  }
+}
+
+.footer {
+  flex-shrink: 0;
+  border-top: 1px solid rgb(240 238 233 / 0.14);
+  background: rgb(0 18 16 / 0.86);
+  backdrop-filter: blur(20px);
+}
+
+.dialog :is(button, a, input, select):focus-visible {
+  outline: 2px solid #75dbd3;
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .dialog[data-variant="drawer"] {
+    inset: 12px 12px 12px auto;
+    width: min(28rem, calc(100% - 24px));
+    height: auto;
+    min-height: 0;
+    max-height: calc(100dvh - 24px);
+    margin: 0;
+    border-radius: 28px;
+  }
+
+  .dialog[data-variant="modal"],
+  .dialog[data-variant="sheet"] {
+    inset: 0;
+    margin: auto;
+    width: min(32rem, calc(100% - 2rem));
+    height: auto;
+    min-height: 0;
+    max-height: min(84dvh, 720px);
+    border-radius: 28px;
+  }
+
+  .grabberButton {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dialog[data-variant="drawer"] {
+      transform: translateX(calc(100% + 24px));
+    }
+
+    .dialog[data-variant="drawer"][open]:where(:not([data-closing])) {
+      transform: translateX(0);
+    }
+
+    @starting-style {
+      .dialog[data-variant="drawer"][open]:where(:not([data-closing])) {
+        opacity: 0;
+        transform: translateX(calc(100% + 24px));
+      }
+    }
+
+    .dialog[data-variant="sheet"],
+    .dialog[data-variant="modal"] {
+      transform: scale(0.96) translateY(10px);
+    }
+
+    .dialog:is([data-variant="sheet"], [data-variant="modal"])[open]:where(:not([data-closing])) {
+      transform: scale(1) translateY(0);
+    }
+
+    @starting-style {
+      .dialog:is([data-variant="sheet"], [data-variant="modal"])[open]:where(:not([data-closing])) {
+        opacity: 0;
+        transform: scale(0.96) translateY(10px);
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .dialog::backdrop,
+  .grabber,
+  .circleButton {
+    transition-property: opacity, display, overlay;
+    transition-duration: 0.08s;
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .dialog,
+  .footer {
+    background: #001a18;
+    background-image: none;
+    backdrop-filter: none;
+  }
+}

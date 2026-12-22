@@ -10,6 +10,14 @@ import styles from "./Header.module.css";
 
 type SearchState = { status: "loading" | "error" } | { status: "ready"; index: SearchIndex };
 
+const QUICK_REFINEMENTS = [
+  "TechDown",
+  "Julegave",
+  "Bobil",
+  "Hytte",
+  "Gavekort",
+] as const;
+
 export default function SearchDialog({ trigger, initialQuery, closeIcon, onClose }: {
   trigger: RefObject<HTMLButtonElement | null>;
   initialQuery: string;
@@ -48,9 +56,27 @@ export default function SearchDialog({ trigger, initialQuery, closeIcon, onClose
             <Dialog.Title className={styles.dialogTitle}>Søk</Dialog.Title>
             <Dialog.Close className={styles.control} aria-label="Lukk søk">{closeIcon}</Dialog.Close>
           </div>
-          <Dialog.Description className={styles.searchDescription}>Søk etter produkter og sider.</Dialog.Description>
+          <Dialog.Description className={styles.searchDescription}>Søk etter produkter, moduser og guider.</Dialog.Description>
           <label htmlFor={id} className={styles.searchInputLabel}>Søk på nettsiden</label>
-          <input ref={input} id={id} type="search" className={styles.searchInput} placeholder="Søk på nettsiden" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <input ref={input} id={id} type="search" className={styles.searchInput} placeholder="Søk på nettsiden …" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <div className={styles.refinementRow} role="group" aria-label="Hurtigforslag">
+            {QUICK_REFINEMENTS.map((term) => (
+              <button
+                key={term}
+                type="button"
+                className={styles.refinementPill}
+                aria-pressed={query.trim().toLowerCase() === term.toLowerCase()}
+                onClick={() => {
+                  setQuery((current) =>
+                    current.trim().toLowerCase() === term.toLowerCase() ? "" : term,
+                  );
+                  input.current?.focus();
+                }}
+              >
+                {term}
+              </button>
+            ))}
+          </div>
           <div className={styles.searchResults} aria-busy={state.status === "loading"} onClickCapture={closeOnNavigation}>
             {state.status === "loading" && <p role="status">Laster søk …</p>}
             {state.status === "error" && <div role="alert"><p>Søket er midlertidig utilgjengelig.</p><button type="button" className={styles.retry} onClick={() => { setState({ status: "loading" }); setAttempt((value) => value + 1); }}>Prøv igjen</button></div>}

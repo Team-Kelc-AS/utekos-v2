@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { TECHDOWN_MODEL } from "@/components/frontpage/techdown-model-config";
 import type { createScene } from "./scene";
 import { modes } from "./modes";
@@ -9,7 +9,7 @@ type Viewer = ReturnType<typeof createScene>;
 type Status = "waiting" | "loading" | "ready" | "failed";
 const start = TECHDOWN_MODEL.camera.azimuth;
 
-export function useComparison(setting: "fjord" | "jul", showcase: boolean, size: number) {
+export function useComparison(setting: "fjord" | "jul", showcase: boolean, size: number, julestue = false, aurora = false, lit = -1) {
   const onDemand = setting === "jul";
   const canvas = useRef<HTMLCanvasElement>(null);
   const viewer = useRef<Viewer | null>(null);
@@ -21,31 +21,30 @@ export function useComparison(setting: "fjord" | "jul", showcase: boolean, size:
   const angle = useRef<number>(start);
   const motion = useRef(0);
   const chosenSize = useRef(size);
+  const mood = useRef({ aurora, lit });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     chosenSize.current = size;
     viewer.current?.selectSize(size, matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, [size]);
 
-  useEffect(() => {
-    const element = canvas.current;
-    if (!showcase || !element || !manual ||
-      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
-    // Only the visible garment is needed. Do not load a second viewer below the fold.
-    const visible = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        visible.disconnect();
-        setAttempt((n) => n || 1);
-        setManual(false);
-      }
-    });
-    visible.observe(element);
-    return () => visible.disconnect();
-  }, [showcase, manual]);
+  useLayoutEffect(() => {
+    mood.current = { aurora, lit };
+    viewer.current?.relight(aurora);
+    viewer.current?.highlight(lit, matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, [aurora, lit]);
 
+  // The canvas is disposed when Next hides the route. Show the poster again
+  // until its replacement has rendered, even on back/forward navigation.
+  useLayoutEffect(() => () => {
+    setStatuses(modes.map(() => "waiting"));
+    setSpin(false);
+  }, []);
+
+  const enabled = showcase || !manual;
   useEffect(() => {
     const element = canvas.current;
-    if (!element?.parentElement) return;
+    if (!enabled || !element?.parentElement) return;
     const frames = Array.from(element.parentElement.querySelectorAll<HTMLElement>("[data-frame]"));
     const controller = new AbortController();
     const { signal } = controller;
@@ -69,8 +68,10 @@ export function useComparison(setting: "fjord" | "jul", showcase: boolean, size:
     async function init(target: HTMLCanvasElement) {
       const { createScene } = await import("./scene");
       signal.throwIfAborted();
-      const engine = createScene(target, signal, { podium: setting === "jul" });
+      const engine = createScene(target, signal, { podium: setting === "jul", julestue });
       viewer.current = engine;
+      engine.relight(mood.current.aurora);
+      engine.highlight(mood.current.lit, true);
       bounds.observe(target);
       frames.forEach((frame) => bounds.observe(frame));
       resize();
@@ -80,6 +81,7 @@ export function useComparison(setting: "fjord" | "jul", showcase: boolean, size:
     }
 
     async function load(index: number, target: HTMLCanvasElement) {
+      setManual(false);
       update(index, "loading");
       try {
         const timeout = AbortSignal.timeout(30000);
@@ -107,10 +109,23 @@ export function useComparison(setting: "fjord" | "jul", showcase: boolean, size:
       }
     });
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (!attempt && (onDemand || connection?.saveData)) {
+    if (!attempt && connection?.saveData) {
       queueMicrotask(() => { if (!signal.aborted) setManual(true); });
     } else {
-      frames.forEach((frame) => visible.observe(frame));
+      // Start the visible hero immediately after hydration. Keep hidden lengths
+      // and offscreen frames lazy, and skip the discarded Strict Mode mount.
+      queueMicrotask(() => {
+        if (signal.aborted) return;
+        const carousel = element.hasAttribute("data-carousel");
+        frames.forEach((frame, index) => {
+          const rect = carousel && frame.getBoundingClientRect();
+          if (rect && rect.width && rect.height && rect.bottom > 0 && rect.top < window.innerHeight) {
+            void load(index, element);
+          } else {
+            visible.observe(frame);
+          }
+        });
+      });
     }
     element.addEventListener("webglcontextlost", failed);
     return () => {
@@ -122,7 +137,7 @@ export function useComparison(setting: "fjord" | "jul", showcase: boolean, size:
       viewer.current?.dispose();
       viewer.current = null;
     };
-  }, [attempt, onDemand, setting]);
+  }, [attempt, enabled, julestue, setting]);
 
   function retry() {
     setManual(false);

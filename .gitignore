@@ -50,3 +50,9 @@ next-env.d.ts
 # Python test/operations bytecode
 __pycache__/
 *.pyc
+
+# Local tool state that must never be deployed
+/.pnpm-store/
+/supabase/.temp/
+# Local MCP server list (may contain private headers or tokens)
+/mcp.json

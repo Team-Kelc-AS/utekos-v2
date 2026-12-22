@@ -1,20 +1,27 @@
-import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
 import styles from "./room.module.css";
-
-export const metadata: Metadata = {
-  title: { absolute: "Utekos Fittingroom · Utekos TechDown™" },
-  description:
-    "Prøv Utekos TechDown™ i 3D. Tilpass figuren til målene dine, sammenlign størrelser og se plagget i lang, oppjustert, parkas og jakke.",
-  referrer: "no-referrer",
-};
 
 export default function FittingRoomPage() {
   return (
-    <main className={styles.room}>
-      <iframe
-        src="/fittingroom/studio/index.html"
-        title="Fittingroom – prøv TechDown i 3D"
-      />
+    <main className={styles.intro} aria-labelledby="fittingroom-title">
+      <div className={styles.introContent}>
+        <Image
+          className={styles.logo}
+          src="/fittingroom/wordmark.svg"
+          width={128}
+          height={31}
+          alt="Utekos"
+          loading="eager"
+        />
+        <h1 id="fittingroom-title">
+          Prøv TechDown™ <em>i din størrelse.</em>
+        </h1>
+        <p>Sammenlign størrelser på samme figur og se plagget i full lengde og som parkas.</p>
+        <Link className={styles.enter} href="/fittingroom/visning" prefetch={false}>
+          Gå inn i prøverommet <span aria-hidden="true">→</span>
+        </Link>
+      </div>
     </main>
   );
 }

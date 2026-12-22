@@ -18,7 +18,7 @@ const sdk = `window.__klarnaFixture={authorizations:[]};window.Klarna={Payments:
   document.querySelector(options.container).replaceChildren(button);done({show_form:true});
 }})}}};window.klarnaAsyncCallback?.();`;
 
-async function fixture(engine, { width = 390, fallback = false, prepareError = false, checkoutError = false } = {}) {
+async function fixture(engine, { width = 390, network = false, fallback = false, prepareError = false, checkoutError = false } = {}) {
   const browser = await engine.launch();
   try {
   const context = await browser.newContext({ viewport: { width, height: 1000 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
@@ -27,11 +27,37 @@ async function fixture(engine, { width = 390, fallback = false, prepareError = f
   const currentCart = fallback ? { ...cart, requiresStandardCheckout: true, discountCodes: [{ code: 'FIXTURE', applicable: true }] } : cart;
   await context.route('**/*', async route => {
     const request = route.request(), url = new URL(request.url());
+    if (network && url.href === 'https://js.klarna.com/web-sdk/v2/klarna.mjs') {
+      return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},contentType:'application/javascript',body:`
+        export async function KlarnaSDK(options) {
+          const listeners = {};
+          return { Payment: {
+            on: (name, fn) => { listeners[name] = fn; },
+            off: name => { delete listeners[name]; },
+            button: config => ({ mount: target => {
+              window.__network = { options, mode: config.initiationMode, shape: config.shape };
+              const host=document.createElement('klarna-payment-button');
+              const el=document.createElement('button');
+              el.style.cssText='width:100%;height:100%';
+              el.textContent='Betal med Klarna';
+              el.onclick=async()=>{ window.__network.result = await config.initiate(); listeners.abort(); };
+              host.attachShadow({mode:'open'}).append(el);
+              document.querySelector(target).replaceChildren(host);
+            } })
+          }};
+        }` });
+    }
+    if (network && url.pathname === '/api/klarna/network') {
+      const operation=request.postDataJSON().network;
+      state.network ??= [];
+      state.network.push(operation);
+      return route.fulfill({json:operation==='start' ? {id:'fixture',paymentRequestId:'request'} : {state:'declined'}});
+    }
     if (request.url().startsWith('https://x.klarnacdn.net/kp/lib/v1/api.js')) return route.fulfill({ contentType: 'application/javascript', body: sdk });
     if (url.origin === 'https://checkout.example.test') return route.fulfill({ contentType: 'text/html', body: '<h1>Fixture checkout</h1>' });
     if (url.origin !== new URL(base).origin) return route.fulfill({ status: 204 });
     if (url.pathname === '/api/identity/klarna/status') return route.fulfill({ json: { available: true, connected: false, originSupported: true } });
-    if (url.pathname === '/api/klarna/client-config') return route.fulfill({ json: { client_id: 'klarna_live_client_fixture', environment: 'production' } });
+    if (url.pathname === '/api/klarna/client-config') return route.fulfill({ json: { client_id: 'klarna_live_client_fixture', environment: 'production', network } });
     if (url.pathname === '/api/klarna/prepare') {
       state.preparations.push({ body: request.postDataJSON(), capability: request.headers()['x-utekos-checkout-fallback'] });
       const hold = new Promise(resolve => { state.release = resolve; });
@@ -74,12 +100,47 @@ async function fixture(engine, { width = 390, fallback = false, prepareError = f
 }
 
 for (const [name, engine] of [['chromium', chromium], ['webkit', webkit]]) {
+  test(`Network v2 mounts the SDK and cancellation releases the cart (${name})`, { skip: !base, timeout: 90000 }, async () => {
+    const f=await fixture(engine,{network:true, width: engine === webkit ? 390 : 1440});
+    try {
+      const add = await f.add.boundingBox();
+      const klarna = await f.klarna.boundingBox();
+      assert.deepEqual([klarna.width, klarna.height, add.height], [add.width, 48, 48]);
+      assert.deepEqual(await f.add.evaluate(button => {
+        const style = getComputedStyle(button);
+        return [style.fontSize, style.fontWeight, style.textShadow, parseFloat(style.borderRadius) >= button.offsetHeight / 2];
+      }), ['16px', '400', 'none', true]);
+      const started = new Promise(resolve => { f.state.onPrepare = resolve; });
+      await f.klarna.click();
+      await started;
+      f.state.release();
+      await f.page.waitForFunction(() => window.__network.result && !document.querySelector('[class*="purchaseActions"] > button').disabled);
+      const info=await f.page.evaluate(()=>window.__network);
+      assert.equal(info.mode,'DEVICE_BEST');
+      assert.equal(info.shape,'pill');
+      assert.deepEqual(info.options.products,['PAYMENT']);
+      assert.equal(info.result.paymentRequestId,'request');
+      assert.equal(info.result.returnUrl,new URL('/kjop/fullfort?attempt=fixture',base).href);
+      assert.deepEqual(f.state.network,['start','cancel']);
+      assert.equal(f.state.orders,0);
+      assert.deepEqual(f.errors,[]);
+    } finally { await f.close(); }
+  });
   test(`Klarna owns its loading state and cancellation releases every control (${name})`, { skip: !base, timeout: 90000 }, async () => {
     for (const width of [390, 1440]) {
       const f = await fixture(engine, { width });
       try {
         const started = new Promise(resolve => { f.state.onPrepare = resolve; });
         const label = await f.add.innerText();
+        const addBox = await f.add.boundingBox();
+        const klarnaBox = await f.klarna.boundingBox();
+        assert.equal(klarnaBox.width, addBox.width);
+        assert.equal(klarnaBox.height, addBox.height);
+        const appearance = await f.add.evaluate(button => {
+          const style = getComputedStyle(button);
+          return [style.fontSize, style.fontWeight, style.textShadow, parseFloat(style.borderRadius) >= button.offsetHeight / 2];
+        });
+        assert.deepEqual(appearance, ['16px', '500', 'none', true]);
         await f.klarna.click(); await started;
         assert.equal(await f.add.isDisabled(), true);
         assert.equal(await f.add.getAttribute('aria-busy'), 'false');

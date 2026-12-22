@@ -70,7 +70,7 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
     let inFlight = false;
     let dismiss: (() => void) | undefined;
 
-    async function authorizePurchase(authorize?: KlarnaAuthorize) {
+    async function authorizePurchase(authorize?: KlarnaAuthorize, network = false) {
       if (disposed || inFlight || current.current.disabled || current.current.pending) return;
       if (current.current.scope === 'select-size') {
         current.current.onSelectSize?.();
@@ -102,7 +102,7 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
         );
         ownsCartLock = true;
         if (disposed) { finishExpressCheckout(); return; }
-        if (authorization && offer?.checkoutMethod === 'klarna' &&
+        if ((authorization || network) && offer?.checkoutMethod === 'klarna' &&
             (prepared.checkoutMethod === 'shopify' || !matchesAuthorization(offer.orderPayload, prepared.orderPayload))) {
           throw new Error('Handlekurven ble endret. Kontroller beløpet og start betalingen på nytt.');
         }
@@ -110,6 +110,7 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
           window.location.assign(prepared.checkoutUrl);
           return;
         }
+        if (network) return prepared.orderPayload;
         let handled = false;
         const handleResult = (result: KlarnaAuthorizationResult) => {
           if (handled) return;
@@ -166,9 +167,24 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
     container.id = `klarna-express-checkout-${suffix}-${++generation.current}`;
     slot.replaceChildren(container);
 
+    let unmount: (() => void) | undefined;
     async function initialize() {
       try {
         const config = await loadKlarnaPublicConfig();
+        if (config.network) {
+          const { mountNetworkButton } = await import('./networkButton');
+          if (disposed) return;
+          unmount = await mountNetworkButton(container, config.client_id, shape,
+            () => authorizePurchase(undefined, true), message => {
+              inFlight = false;
+              if (disposed) return;
+              setError(message);
+              setProcessing(false);
+            });
+          if (disposed) unmount?.();
+          else setReady(true);
+          return;
+        }
         await loadKlarnaExpressCheckoutSdk();
         if (disposed || !window.Klarna?.Payments.Buttons) return;
         window.Klarna.Payments.Buttons.init({ client_id: config.client_id }).load({
@@ -198,6 +214,7 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
     observer.observe(host);
     return () => {
       disposed = true;
+      unmount?.();
       dismiss?.();
       observer.disconnect();
       container.remove();

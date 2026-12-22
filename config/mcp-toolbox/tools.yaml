@@ -1,0 +1,166 @@
+# MCP Toolbox for Databases configuration for Utekos GEO & Semantic Catalog
+# Reference: https://mcp-toolbox.dev/documentation/configuration/embedding-models/gemini/
+#
+# Run locally with a read-only Postgres user scoped strictly to ai_catalog:
+#   toolbox --tools-file config/mcp-toolbox/tools.yaml
+
+kind: source
+name: utekos-supabase-pg
+type: postgres
+host: ${SUPABASE_DB_HOST}
+port: ${SUPABASE_DB_PORT:5432}
+database: ${SUPABASE_DB_NAME:postgres}
+user: ${SUPABASE_DB_USER:ai_catalog_reader}
+password: ${SUPABASE_DB_PASSWORD}
+---
+kind: embeddingModel
+name: gemini-embedding
+type: gemini
+model: gemini-embedding-001
+apiKey: ${GEMINI_API_KEY}
+dimension: 768
+---
+kind: tool
+name: semantic_search_utekos
+type: postgres-sql
+source: utekos-supabase-pg
+description: >-
+  Semantisk likhetssøk i Utekos sine verifiserte produktfakta, størrelsesguider,
+  frakt-/returvilkår og Uteguiden-artikler via 768-dimensjonale Gemini-embeddings.
+statement: |
+  SELECT
+    slug,
+    section,
+    kind,
+    url,
+    title,
+    left(content, 700) AS excerpt,
+    round(similarity::numeric, 4) AS cosine_similarity
+  FROM ai_catalog.match_documents_semantic(
+    $1::extensions.vector(768),
+    $2::integer,
+    NULLIF($3, '')
+  );
+parameters:
+  - name: query_text
+    type: string
+    description: Naturlig norsk søkefrase eller brukerspørsmål (f.eks. "hva holder meg varm etter isbad").
+    embeddedBy: gemini-embedding
+  - name: limit_count
+    type: integer
+    default: 6
+    description: Maksimalt antall treff (1-20).
+  - name: filter_kind
+    type: string
+    default: ""
+    description: Valgfritt filter på kildetype ("product", "article", "support", "faq" eller tom streng for alle).
+---
+kind: tool
+name: hybrid_search_utekos
+type: postgres-sql
+source: utekos-supabase-pg
+description: >-
+  Hybrid søk (Reciprocal Rank Fusion av norsk fulltekstsøk + Gemini pgvector HNSW)
+  i Utekos sitt katalog- og kunnskapskorpus. Foretrukket verktøy for både
+  samtalenære spørsmål og eksakte produktnavn/spesifikasjoner.
+statement: |
+  SELECT
+    slug,
+    section,
+    kind,
+    url,
+    title,
+    left(content, 700) AS excerpt,
+    round(cosine_similarity::numeric, 4) AS cosine_similarity,
+    round(rrf_score::numeric, 5) AS rrf_score
+  FROM ai_catalog.match_documents_hybrid(
+    $1,
+    $2::extensions.vector(768),
+    $3::integer,
+    NULLIF($4, '')
+  );
+parameters:
+  - name: query_text
+    type: string
+    description: Naturlig norsk søkefrase eller teknisk produktspørsmål.
+  - name: query_vector
+    type: string
+    description: Automatisk generert Gemini-vektor fra query_text (skjult for agenten).
+    valueFromParam: query_text
+    embeddedBy: gemini-embedding
+  - name: limit_count
+    type: integer
+    default: 6
+    description: Maksimalt antall treff (1-20).
+  - name: filter_kind
+    type: string
+    default: ""
+    description: Valgfritt filter ("product", "article", "support", "faq" eller tom streng).
+---
+kind: tool
+name: audit_buyer_prompt_gap
+type: postgres-sql
+source: utekos-supabase-pg
+description: >-
+  Evaluerer om et ikke-merkevarebasert kategorispørsmål har sterk semantisk dekning
+  i Utekos-korpuset, eller om det utgjør et GEO-/feed-hull (cosine_similarity < 0.68).
+statement: |
+  SELECT
+    query_text,
+    best_slug,
+    best_section,
+    best_kind,
+    best_url,
+    best_title,
+    round(cosine_similarity::numeric, 4) AS cosine_similarity,
+    round(rrf_score::numeric, 5) AS rrf_score,
+    is_gap,
+    diagnosis
+  FROM ai_catalog.evaluate_query_gap(
+    $1,
+    $2::extensions.vector(768)
+  );
+parameters:
+  - name: buyer_prompt
+    type: string
+    description: Realistisk kjøperspørsmål på norsk uten å nevne Utekos.
+  - name: prompt_vector
+    type: string
+    description: Automatisk generert Gemini-vektor fra buyer_prompt.
+    valueFromParam: buyer_prompt
+    embeddedBy: gemini-embedding
+---
+kind: tool
+name: list_recorded_semantic_gaps
+type: postgres-sql
+source: utekos-supabase-pg
+description: >-
+  Henter lagrede benchmark-spørsmål fra ai_catalog.benchmark_queries sortert etter
+  lavest semantisk dekning (største innholds-/GEO-hull først).
+statement: |
+  SELECT
+    query_key,
+    cluster,
+    query_text,
+    expected_handles,
+    top_slug,
+    top_url,
+    round(coalesce(top_similarity, 0)::numeric, 4) AS top_similarity,
+    is_gap,
+    evaluated_at
+  FROM ai_catalog.benchmark_queries
+  ORDER BY coalesce(top_similarity, 0) ASC
+  LIMIT $1::integer;
+parameters:
+  - name: limit_count
+    type: integer
+    default: 20
+    description: Antall rader som skal returneres.
+---
+kind: toolset
+name: utekos_geo_readonly
+tools:
+  - semantic_search_utekos
+  - hybrid_search_utekos
+  - audit_buyer_prompt_gap
+  - list_recorded_semantic_gaps

@@ -1,0 +1,170 @@
+version = 1
+name = "utekos-v2"
+
+[setup]
+script = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" setup"
+
+[setup.win32]
+script = "py -3 -I .codex/codex-local.py setup"
+
+[cleanup]
+script = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" cleanup"
+
+[cleanup.win32]
+script = "py -3 -I .codex/codex-local.py cleanup"
+
+[[actions]]
+name = "Restore Dependencies"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" setup"
+platform = "darwin"
+
+[[actions]]
+name = "Restore Dependencies"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" setup"
+platform = "linux"
+
+[[actions]]
+name = "Restore Dependencies"
+icon = "tool"
+command = "py -3 -I .codex/codex-local.py setup"
+platform = "win32"
+
+[[actions]]
+name = "Start Development Server"
+icon = "run"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" dev"
+platform = "darwin"
+
+[[actions]]
+name = "Start Development Server"
+icon = "run"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" dev"
+platform = "linux"
+
+[[actions]]
+name = "Start Development Server"
+icon = "run"
+command = "py -3 -I .codex/codex-local.py dev"
+platform = "win32"
+
+[[actions]]
+name = "Open Local Preview"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" open"
+platform = "darwin"
+
+[[actions]]
+name = "Device Preview · MCP / 3000"
+icon = "run"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" device"
+platform = "darwin"
+
+[[actions]]
+name = "Typecheck"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" typecheck"
+platform = "darwin"
+
+[[actions]]
+name = "Typecheck"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" typecheck"
+platform = "linux"
+
+[[actions]]
+name = "Typecheck"
+icon = "tool"
+command = "py -3 -I .codex/codex-local.py typecheck"
+platform = "win32"
+
+[[actions]]
+name = "Lint"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" lint"
+platform = "darwin"
+
+[[actions]]
+name = "Lint"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" lint"
+platform = "linux"
+
+[[actions]]
+name = "Lint"
+icon = "tool"
+command = "py -3 -I .codex/codex-local.py lint"
+platform = "win32"
+
+[[actions]]
+name = "Tracking Tests"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" test:tracking"
+platform = "darwin"
+
+[[actions]]
+name = "Tracking Tests"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" test:tracking"
+platform = "linux"
+
+[[actions]]
+name = "Motion Budget"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" perf:motion"
+platform = "darwin"
+
+[[actions]]
+name = "Motion Budget"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" perf:motion"
+platform = "linux"
+
+[[actions]]
+name = "Motion Budget"
+icon = "tool"
+command = "py -3 -I .codex/codex-local.py perf:motion"
+platform = "win32"
+
+[[actions]]
+name = "Production Build"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" build"
+platform = "darwin"
+
+[[actions]]
+name = "Production Build"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" build"
+platform = "linux"
+
+[[actions]]
+name = "Production Build"
+icon = "tool"
+command = "py -3 -I .codex/codex-local.py build"
+platform = "win32"
+
+[[actions]]
+name = "Move New Dependencies to Trash · Confirm"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" park"
+platform = "darwin"
+
+[[actions]]
+name = "Disk Usage Report"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" disk"
+platform = "darwin"
+
+[[actions]]
+name = "Disk Usage Report"
+icon = "tool"
+command = "python3 -I \"$(if [ -f .codex/codex-local.py ]; then echo .codex/codex-local.py; else git rev-parse --path-format=absolute --git-common-dir | sed 's|/[.]git$|/.codex/codex-local.py|'; fi)\" disk"
+platform = "linux"
+
+[[actions]]
+name = "Disk Usage Report"
+icon = "tool"
+command = "py -3 -I .codex/codex-local.py disk"
+platform = "win32"

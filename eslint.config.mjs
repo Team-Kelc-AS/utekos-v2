@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Upstream PDF.js worker, copied verbatim by scripts/sync-pdf-worker.mjs.
     "public/pdfjs/**",
+    // Upstream MIT qrcode-generator 1.4.4, copied verbatim (see its header).
+    "src/lib/gavebevis/vendor/**",
   ]),
 ]);
 

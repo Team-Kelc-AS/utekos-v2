@@ -26,6 +26,12 @@
 .shopLinks { display: flex; flex-wrap: wrap; column-gap: 1.5rem; }
 .copyright { margin: 1.5rem 0 0; font-size: .8125rem; text-align: center; }
 
+@media (max-width: 767px) {
+  .footer {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
+}
+
 /* Match headless: stacked on mobile, four columns from the md breakpoint. */
 @media (min-width: 768px) {
   .columns { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -37,10 +43,10 @@
 
 .disclosure { display: none; }
 
-:global(body:has(main[data-tracking-route="/kampanje/julegaver"])) .shop { display: none; }
+:global(body:has(main[data-tracking-route="/kampanje/julegaver"]:not([style*="display: none"], [style*="display: none"] *))) .shop { display: none; }
 
 @media (width < 768px) {
-  :global(body:has(main[data-tracking-route="/kampanje/julegaver"])) {
+  :global(body:has(main[data-tracking-route="/kampanje/julegaver"]:not([style*="display: none"], [style*="display: none"] *))) {
     .columns { gap: 0; }
     .columns > section { border-bottom: 1px solid #f0eee933; }
     .columns .heading { display: none; }

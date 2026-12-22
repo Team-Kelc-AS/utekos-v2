@@ -160,7 +160,7 @@ export function CareSteps({
   return (
     <section className="my-14 rounded-2xl border border-[#f0eee9]/10 bg-[#010b0a] p-6 sm:p-10">
       <div className="mb-10 max-w-2xl text-left">
-        <Badge className="mb-3 bg-[#b44701] text-[#f0eee9] hover:bg-[#b44701]/90">
+        <Badge variant="copper" className="mb-3">
           Steg-for-steg
         </Badge>
         <h2 className="text-2xl font-extrabold tracking-tight text-[#f0eee9] sm:text-3xl">
@@ -389,7 +389,7 @@ export function ModelCareSelector() {
   return (
     <section className="my-14">
       <div className="mb-6 max-w-2xl text-left">
-        <Badge className="mb-3 bg-[#012622] text-[#f0eee9] ring-1 ring-[#f0eee9]/15">
+        <Badge variant="glass" className="mb-3">
           Modellspesifikk pleie
         </Badge>
         <h2 className="text-2xl font-extrabold tracking-tight text-[#f0eee9] sm:text-3xl">
@@ -542,7 +542,7 @@ export function DwrRestorer() {
   return (
     <section className="my-14 rounded-2xl border border-[#f0eee9]/15 bg-[#012622] p-6 sm:p-10">
       <div className="mb-8 max-w-2xl text-left">
-        <Badge className="mb-3 bg-[#001a18] text-[#f0eee9] ring-1 ring-[#f0eee9]/15">
+        <Badge variant="glass" className="mb-3">
           Vannavvisende beskyttelse (DWR)
         </Badge>
         <h2 className="text-2xl font-extrabold tracking-tight text-[#f0eee9]">

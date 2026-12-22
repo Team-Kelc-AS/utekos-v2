@@ -1,6 +1,6 @@
 import { VARGNATT_FULL_IMAGE } from './vargnattFullImage';
 
-// These selected studio originals are displayed whole inside a desktop 4:5 frame.
+// Studio portraits and square TechDown photos share the desktop 4:5 frame.
 const framedSources = new Set([
   VARGNATT_FULL_IMAGE.url,
   ...['Blue', 'Black'].flatMap(color => [1, 2, 3, 4].map(number =>
@@ -9,5 +9,5 @@ const framedSources = new Set([
 ]);
 
 export function usesDesktopPortraitFrame(url: string) {
-  return framedSources.has(url);
+  return framedSources.has(url) || url.startsWith('/images/products/techdown/havdyp/');
 }

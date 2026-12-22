@@ -1,0 +1,174 @@
+:global(body):has(> .presentation) {
+  overflow: hidden;
+}
+
+:global(body):has(> .presentation) > :not(.presentation) {
+  display: none;
+}
+
+.presentation {
+  --canvas: #001715;
+  --card: #0b2724;
+  --border: #3a5551;
+  --text: #f0eee9;
+  --muted: #b2c5c0;
+  --approve: #b94700;
+  --card-queue-surface: var(--card);
+  --card-queue-border: var(--border);
+  --card-queue-text: var(--text);
+  --card-queue-primary: var(--approve);
+  --card-queue-canvas: var(--canvas);
+
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--canvas);
+  color: var(--text);
+}
+
+.device,
+.screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.screen {
+  container-type: inline-size;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 47% 38%, #0a2420, var(--canvas) 70%);
+}
+
+.island,
+.homeIndicator {
+  display: none;
+}
+
+.toolbar {
+  position: absolute;
+  z-index: 2;
+  inset: calc(12px + env(safe-area-inset-top, 0px)) 16px auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.brand,
+.iconButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #29423f;
+  border-radius: 50%;
+  background: #112a27;
+  color: var(--text);
+}
+
+.brand img {
+  object-fit: contain;
+  border-radius: 7px;
+}
+
+.iconButton {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.iconButton svg {
+  width: 18px;
+  height: 18px;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  padding-top: min(9dvh, 4.25rem);
+}
+
+.deck { position: relative; min-width: 0; }
+.deck[data-inactive="true"] { position: absolute; inset-inline: 0; visibility: hidden; }
+
+.product {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 134px;
+  padding: 15px;
+  color: inherit;
+}
+
+.photo {
+  position: relative;
+  width: clamp(59px, 22cqi, 96px);
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #193531;
+}
+
+.photo img { object-fit: cover; }
+.productText { grid-column: 2; min-width: 0; }
+.productText h2,
+.summary h2 {
+  font-size: clamp(1.05rem, 5.1cqi, 1.31rem);
+  line-height: 1.16;
+  font-weight: 730;
+  letter-spacing: -.025em;
+}
+
+.productText p { margin-top: .25rem; font-size: .83rem; line-height: 1.25; color: var(--muted); }
+.productText strong { display: block; margin-top: .52rem; font-size: 1rem; }
+.chevron { grid-column: 3; color: var(--muted); }
+
+.iconButton:active { filter: brightness(.85); }
+.screen :is(button, a, input):focus-visible { outline: 2px solid #ffc2a3; outline-offset: -3px; }
+.screen h2:focus { outline: none; }
+
+.summary {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+  max-height: 67dvh;
+  overflow-y: auto;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--card);
+}
+
+.wishes { display: grid; padding: 0; margin: 0; list-style: none; }
+.wishes li + li { border-top: 1px solid #29423f; }
+.wishes a { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 50px; padding-block: 6px; }
+.wishes a > span { display: flex; align-items: center; gap: 3px; font-size: .84rem; }
+.wishes small { display: block; color: var(--muted); font-size: .79rem; }
+.copyLink { min-width: 0; border: 1px solid var(--border); border-radius: 7px; padding: 6px; }
+.notice { font-size: .84rem; color: var(--muted); }
+.notice:empty { display: none; }
+.wishlist { margin-inline: 15px; }
+.deckNotice { position: absolute; inset: 100% 15px auto; font-size: .85rem; color: var(--muted); }
+.deckNotice:empty { display: none; }
+
+@media (min-width: 600px) {
+  .presentation { background: #0b100f; }
+  .device {
+    width: auto;
+    height: min(915px, calc(100svh - 28px));
+    aspect-ratio: 402 / 874;
+    padding: 6px;
+    border: 1px solid #8b9390;
+    border-radius: clamp(35px, 7svh, 59px);
+    background: #0a0c0b;
+    box-shadow: 0 0 0 2px #252c29, 0 22px 52px #0008;
+  }
+  .screen { border-radius: calc(clamp(35px, 7svh, 59px) - 7px); }
+  .toolbar { top: clamp(38px, 6.8svh, 60px); }
+  .island, .homeIndicator { display: block; position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); }
+  .island { top: 1.45%; width: 29%; height: 3.9%; border-radius: 40px; background: #000; }
+  .homeIndicator { bottom: 1.05%; width: 33%; height: 4px; border-radius: 4px; background: #f0eee9b8; }
+}

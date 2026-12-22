@@ -5,6 +5,7 @@ import type { Route } from "next";
 import type { ReactNode } from "react";
 import { googleSansFlex } from "@/lib/fonts";
 import Newsletter from "./footer/Newsletter";
+import { ExploreLinks } from "./footer/ExploreLinks";
 import { KlarnaSavedPreferencesLink } from "@/components/klarna/KlarnaPreferencesAccess";
 import PaymentMethods from "./footer/PaymentMethods";
 import styles from "./Footer.module.css";
@@ -135,9 +136,11 @@ export default function Footer() {
         </div>
 
         <nav aria-label="Utforsk Utekos" className={styles.shop}>
-          <ul className={styles.shopLinks}>
-            <FooterLinks links={shopLinks} />
-          </ul>
+          <ExploreLinks>
+            <ul className={styles.shopLinks}>
+              <FooterLinks links={shopLinks} />
+            </ul>
+          </ExploreLinks>
         </nav>
         <Newsletter />
         <PaymentMethods />

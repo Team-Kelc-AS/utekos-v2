@@ -14,6 +14,7 @@ export const TECH_DOWN_SIZES = [
     sizeCode: 'S',
     public: true,
     aliases: ['small', 's'],
+    minHeight: 155,
     heightGuide: '155–165 cm',
     fitGuidance: [
       'Du er mellom 155–165 cm og ønsker en romslig passform.',
@@ -31,6 +32,7 @@ export const TECH_DOWN_SIZES = [
     sizeCode: 'M',
     public: true,
     aliases: ['medium', 'm'],
+    minHeight: 165,
     heightGuide: '165–175 cm',
     fitGuidance: [
       'Du er mellom 165–175 cm og ønsker en romslig passform.',
@@ -48,6 +50,7 @@ export const TECH_DOWN_SIZES = [
     sizeCode: 'L',
     public: true,
     aliases: ['large', 'l'],
+    minHeight: 175,
     heightGuide: '175–185 cm',
     fitGuidance: [
       'Du er mellom 175–185 cm og ønsker romslighet.',
@@ -65,6 +68,7 @@ export const TECH_DOWN_SIZES = [
     sizeCode: 'XL',
     public: true,
     aliases: ['ekstra stor', 'extra large', 'xl'],
+    minHeight: 185,
     heightGuide: '185 cm og høyere',
     fitGuidance: [
       'Du er over 185 cm.',

@@ -10,7 +10,7 @@
   border-radius: var(--klarna-button-radius, 9999px);
 }
 
-.host :is(div, button, iframe, a, span) {
+.host:not(:has(klarna-payment-button)) :is(div, button, iframe, a, span) {
   box-sizing: border-box !important;
   width: 100% !important;
   max-width: 100% !important;
@@ -19,7 +19,21 @@
   max-height: none !important;
 }
 
-.host iframe { display: block !important; border: 0 !important; }
+.host:not(:has(klarna-payment-button)) iframe { display: block !important; border: 0 !important; }
+
+/* Klarna Web SDK v2 owns the pill, branding, text and focus ring. */
+.host:has(klarna-payment-button) {
+  overflow: visible;
+  border-radius: 0;
+  height: 48px;
+  min-height: 48px;
+}
+.host > div:has(klarna-payment-button),
+.host klarna-payment-button {
+  display: block;
+  width: 100%;
+  height: 48px;
+}
 
 .standard {
   width: 100%;

@@ -1,16 +1,17 @@
 import "./globals.css";
-import { Suspense } from "react";
-import { StapeScripts } from "@/lib/tracking/StapeScripts";
-import { Tracking } from "@/lib/tracking/Tracking";
-import { Telemetry } from "@/lib/tracking/Telemetry";
 
 import Footer from "@/components/Footer";
-import { googleSansFlex } from "@/lib/fonts";
-import Header from "@/components/header/Header";
 import { GoogleMerchantWidget } from "@/components/GoogleMerchantWidget";
+import Header from "@/components/header/Header";
+import { MobileTabBar } from "@/components/header/MobileTabBar";
 import type { Metadata } from "next";
+import { StapeScripts } from "@/lib/tracking/StapeScripts";
+import { Suspense } from "react";
+import { Telemetry } from "@/lib/tracking/Telemetry";
+import { Tracking } from "@/lib/tracking/Tracking";
 import { buildRootMetadata } from "@/lib/seo/siteMetadata";
 import { buildSiteJsonLd } from "@/lib/seo/JSON-LD/buildSiteJsonLd";
+import { googleSansFlex } from "@/lib/fonts";
 import { serializeJsonLd } from "@/lib/seo/JSON-LD/serializeJsonLd";
 
 export const metadata: Metadata = buildRootMetadata();
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Header />
         {children}
         <Footer />
+        <MobileTabBar />
         <GoogleMerchantWidget />
       </body>
     </html>

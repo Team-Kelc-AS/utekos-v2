@@ -33,7 +33,7 @@ test('product sitemap includes responsive galleries and exact color-specific ima
   assert.ok(!dunImages.includes('https://utekos.no/unused.jpg'));
 
   const techdownImages = productSitemapImages({ handle: 'utekos-techdown', variants: { nodes: variants }, images: { nodes: [] } });
-  assert.ok(techdownImages.includes('https://utekos.no/TechDown_1_1000x1500.webp'));
+  assert.ok(techdownImages.includes('https://utekos.no/images/products/techdown/havdyp/front.webp'));
   assert.ok(techdownImages.includes('https://utekos.no/images/UtekosTechDown_1440x1800_2.webp'));
   assert.equal(new Set(techdownImages).size, techdownImages.length);
 });

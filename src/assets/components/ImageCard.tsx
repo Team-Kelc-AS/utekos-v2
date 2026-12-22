@@ -51,10 +51,7 @@ export function ImageCard<T extends string>({
       {imageHoverZoom ? <ImageHoverZoom>{cardImage}</ImageHoverZoom> : cardImage}
       <CardHeader className="min-w-0 flex-1 gap-x-3 gap-y-2 has-data-[slot=card-action]:grid-cols-[minmax(0,1fr)_auto]">
         <CardAction className="row-span-1">
-          <Badge
-            variant="secondary"
-            className="border-primary/82 bg-[#001a18] font-medium text-[#f0eee9]"
-          >
+          <Badge variant="glass">
             {badge}
           </Badge>
         </CardAction>

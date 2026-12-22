@@ -6,6 +6,32 @@ const { chromium, webkit } = require('playwright');
 const baseURL = process.env.KLARNA_RETURN_BASE_URL;
 
 for (const [name, engine] of Object.entries({ chromium, webkit })) {
+  test(`Network return clears the displayed cart only after a verified order (${name})`, { skip: !baseURL }, async () => {
+    const browser = await engine.launch();
+    try {
+      const id = '00000000-0000-4000-8000-000000000001';
+      const page = await browser.newPage();
+      const operations = [];
+      await page.route('**/*', route => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (url.origin !== new URL(baseURL).origin) return route.fulfill({ status: 204 });
+        if (url.pathname === '/api/klarna/network') {
+          operations.push(request.postDataJSON());
+          return route.fulfill({ json: { state: operations.length > 1 ? 'ordered' : 'pending' } });
+        }
+        return request.method() === 'GET' ? route.continue() : route.fulfill({ status: 204 });
+      });
+      const destination = new URL('/kjop/fullfort', baseURL);
+      await page.goto(destination.href + '?attempt=' + id);
+      await page.waitForURL(destination.href);
+      assert.ok(operations.length >= 2);
+      for (const operation of operations) assert.deepEqual(operation, { network: 'status', id });
+      assert.equal(await page.locator('h1').innerText(), 'Din bestilling');
+    } finally {
+      await browser.close();
+    }
+  });
   test(`Klarna return page works without claiming payment from a query string (${name})`, { skip: !baseURL }, async () => {
     const browser = await engine.launch();
     try {

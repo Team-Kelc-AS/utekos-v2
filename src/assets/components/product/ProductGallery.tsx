@@ -2,6 +2,7 @@ import 'server-only';
 import { getImageProps } from 'next/image';
 import type { ProductImage } from '@/lib/shopify/product-types';
 import type { ProductVideoSource } from '@/lib/products/variantVideos';
+import { TECHDOWN_UNCROPPED_IMAGES } from '@/lib/products/gallery/techdown/productGalleryImages';
 import { usesDesktopPortraitFrame } from '@/lib/products/gallery/desktopPortraitFrame';
 import { GalleryControls } from './GalleryControls';
 import { DesktopProductVideo } from './DesktopProductVideo';
@@ -30,7 +31,7 @@ export function ProductGallery({ desktop, mobile, title, video, videoLabel, mobi
         {/* getImageProps provides Next's optimized sources without hydrating image markup. */}
         <img {...desktopProps} alt={alt} data-gallery-desktop-alt={large.altText || title} data-gallery-mobile-alt={small.altText || title} className={styles.productImage} />
       </picture></div>;
-    return <figure key={`${large.id ?? large.url}-${small.id ?? small.url}`} className={styles.slide} data-gallery-viewport={viewport} aria-label={`Bilde ${index + 1}`}>
+    return <figure key={`${large.id ?? large.url}-${small.id ?? small.url}`} className={styles.slide} data-full-length={(small.id && TECHDOWN_UNCROPPED_IMAGES.has(small.id)) || undefined} data-gallery-viewport={viewport} aria-label={`Bilde ${index + 1}`}>
       {index === 0 && video ? mobileVideo
         ? <ProductCardVideo key={video.src} {...video} poster={small.url} label={videoLabel ?? title} mobileOnly>{picture}</ProductCardVideo>
         : <DesktopProductVideo video={video} label={videoLabel ?? title}>{picture}</DesktopProductVideo>

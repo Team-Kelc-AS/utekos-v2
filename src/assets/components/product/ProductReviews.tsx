@@ -28,12 +28,23 @@ function ReviewItems({ reviews, verifiedLabel }: { reviews: JudgeMeReview[]; ver
   ));
 }
 
-export async function ProductReviews({ productId }: { productId: string }) {
+export async function ProductReviews({ productId, compact = false }: { productId: string; compact?: boolean }) {
   // Optional reviews can fall back to a seconds cache; resolve that at request
   // time, outside Next 16.3.8's final prerender cache-warming pass.
   await io();
   const data = await getJudgeMeReviews(productId);
   if (!data || data.count === 0) return null;
+
+  if (compact) {
+    const average = data.average.toLocaleString('nb-NO', { maximumFractionDigits: 2 });
+    return (
+      <a className={styles.compact} href="#produktomtaler">
+        <Stars rating={data.average} />
+        <span>{average}<span className="sr-only"> av 5</span> ({data.count}<span className="sr-only"> omtaler</span>)</span>
+        <Image src="/logo-judgme.svg" alt="Judge.me" width={1187} height={224} className={styles.logo} />
+      </a>
+    );
+  }
 
   return (
     <section className={styles.panel} aria-label="Vurdering fra Judge.me">

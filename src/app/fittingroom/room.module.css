@@ -10,16 +10,141 @@
   border: 0;
 }
 
-/* The badge would cover the 3D viewer controls inside the frame. */
+.intro {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: clip;
+  padding: 3rem 1.5rem;
+  background:
+    radial-gradient(ellipse at 88% 79%, #f0f0e9, transparent 60%),
+    linear-gradient(140deg, #c7d0cc, #e0e6e2 58%, #cbd5d2);
+  color: #112725;
+  font-family: var(--font-google-sans-flex), system-ui, sans-serif;
+}
+
+.intro::before {
+  position: absolute;
+  z-index: -1;
+  inset: -2rem;
+  background: url("/images/techdown-3d/parkas.webp") center 25% / auto 114% no-repeat;
+  filter: blur(clamp(12px, 2vw, 29px));
+  opacity: 0.31;
+  pointer-events: none;
+  content: "";
+}
+
+.introContent {
+  width: 100%;
+  max-width: 68rem;
+  text-align: center;
+}
+
+.logo {
+  display: block;
+  width: clamp(6.25rem, 12vw, 8rem);
+  height: auto;
+  margin: 0 auto clamp(2.1rem, 5.5vh, 3.5rem);
+}
+
+.intro h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 7.8vw, 5.25rem);
+  font-weight: 460;
+  letter-spacing: -0.042em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.intro h1 em {
+  color: #153833;
+  font-family: Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.055em;
+}
+
+.intro p {
+  max-width: 33rem;
+  margin: 1.375rem auto 0;
+  color: #2e413e;
+  font-size: clamp(1rem, 2vw, 1.125rem);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.enter {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.875rem;
+  padding: 0.75rem 1.55rem;
+  border-radius: 999px;
+  background: #001a18;
+  color: #f0eee9;
+  font-size: 0.95rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.enter:hover {
+  background: #143631;
+}
+
+.enter:focus-visible {
+  outline: 2px solid #001a18;
+  outline-offset: 4px;
+}
+
+@media (min-width: 720px) {
+  .intro::before {
+    background-position: 38% 28%;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 430px) {
+  .intro {
+    padding-block: 1.5rem;
+  }
+
+  .logo {
+    margin-bottom: 1.15rem;
+  }
+
+  .intro h1 {
+    font-size: clamp(2.1rem, 7vw, 3.5rem);
+  }
+
+  .enter {
+    margin-top: 1.25rem;
+  }
+}
+
+@media (max-width: 540px) {
+  .intro h1 {
+    font-size: clamp(2rem, 10vw, 3.35rem);
+  }
+
+  .intro h1 em {
+    display: block;
+  }
+}
+
+/* Keep the merchant badge clear of the full-screen fitting room. */
 :global(body):has(
-    .room:not([hidden], [style*="display: none"], [style*="display: none"] *)
+    :is(.intro, .room):not([hidden], [style*="display: none"], [style*="display: none"] *)
   )
   :global(#google-merchantwidget-iframe-wrapper) {
   visibility: hidden !important;
   pointer-events: none !important;
 }
 
-:global(body):has(.room) > :global(header),
-:global(body):has(.room) > :global(footer) {
+:global(body):has(:is(.intro, .room):not([style*="display: none"], [style*="display: none"] *)) > :global(header),
+:global(body):has(:is(.intro, .room):not([style*="display: none"], [style*="display: none"] *)) > :global(footer) {
   display: none;
 }

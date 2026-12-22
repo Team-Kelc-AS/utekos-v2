@@ -17,7 +17,7 @@ const { productGallery } = loadTypeScript('lib/products/gallery.ts', {
   mocks: {
     './gallery/productGalleryImageOverrides': { PRODUCT_GALLERY_IMAGE_OVERRIDES: { comfyrobe: desktop, 'utekos-dun': desktop, 'utekos-stapper': [otherFormats[0]] } },
     './gallery/comfyrobeProductGalleryImages': { COMFYROBE_MOBILE_GALLERY_IMAGES: [comfyPortrait, portrait, ...otherFormats] },
-    './gallery/techdown/productGalleryImages': { TECHDOWN_MOBILE_GALLERY_IMAGES: [] },
+    './gallery/techdown/productGalleryImages': { TECHDOWN_MOBILE_GALLERY_IMAGES: [otherFormats[0], portrait] },
     './gallery/mikrofiber/mikrofiberProductGalleryImages': { MICROFIBER_MOBILE_GALLERY_IMAGES: [] },
     './gallery/svale/svaleProductGalleryImages': { SVALE_MOBILE_GALLERY_IMAGES: [] },
     './gallery/stapper/stapperDesktopImages': { STAPPER_MOBILE_GALLERY_IMAGES: [otherFormats[0]] },
@@ -25,6 +25,12 @@ const { productGallery } = loadTypeScript('lib/products/gallery.ts', {
 });
 const product = (handle, images = []) => ({ handle, images: { nodes: images } });
 const variant = (color = 'Fjellblå', image = null) => ({ selectedOptions: [{ name: 'Farge', value: color }], image });
+
+test('TechDown accepts square and portrait mobile photos while retaining 4:5 on desktop', () => {
+  const gallery = productGallery(product('utekos-techdown', otherFormats), variant('Havdyp'));
+  assert.deepEqual(Array.from(gallery.mobile), [otherFormats[0], portrait]);
+  assert.deepEqual(Array.from(gallery.desktop), desktop);
+});
 
 test('Comfyrobe accepts 3:4 originals on mobile and retains its desktop ratio', () => {
   const gallery = productGallery(product('comfyrobe'), variant());

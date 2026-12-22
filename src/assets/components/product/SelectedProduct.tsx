@@ -3,6 +3,8 @@ import { Fragment, Suspense } from "react";
 import { productCommerce } from "@/lib/shopify/commerce";
 import { selectionKey } from "@/lib/tracking/selection-key";
 import Link from "next/link";
+import Image from "next/image";
+import { ChevronRight, CirclePlus } from "lucide-react";
 import { notFound } from "next/dist/client/components/not-found";
 import type { ShopifyProduct } from "@/lib/shopify/product-types";
 import { productTitle } from "@/lib/catalog/productTitle";
@@ -21,6 +23,9 @@ import {
 import { giftCardValueLabel, isGiftCardProduct } from "@/lib/products/giftCard";
 import { ProductReviews, StoreReviewSummary } from "./ProductReviews";
 import { ProductDescription } from "./ProductDescription";
+import { GiftCardBenefits, GiftCardHeader, GiftCardOption } from "./GiftCardMobile";
+import giftStyles from "./GiftCardMobile.module.css";
+import { PurchaseBar } from "./PurchaseBar";
 import { ProductGallery } from "./ProductGallery";
 import { VariantOptions } from "./VariantOptions";
 import { OsCaravanSizeGuideDialog } from "@/components/size-guide/os-caravan/OsCaravanSizeGuideDialog";
@@ -49,8 +54,10 @@ export async function SelectedProduct({
   const params = await searchParams;
   const variant = resolveVariant(product, params);
   if (!variant) notFound();
+  const isTechDown = product.handle === "utekos-techdown";
   const isComfyrobe = product.handle === "comfyrobe";
   const isGiftCard = isGiftCardProduct(product);
+  const giftLayout = isGiftCard && product.handle === "gavekort" && product.options.length === 1;
   const isMikrofiberBlue = product.handle === "utekos-mikrofiber" && variant.selectedOptions.some(
     (option) => optionParam(option.name) === "farge" && option.value === "Fjellblå",
   );
@@ -83,6 +90,9 @@ export async function SelectedProduct({
           : option)
         .filter((option) => option.values.some((value) => value.value !== "Default Title"))
     : [];
+  const singleHavdyp = isTechDown && options.some(option =>
+    optionParam(option.name) === "farge" && option.values.length === 1 && option.values[0].value === "Havdyp"
+  );
   const compare =
     variant.compareAtPrice &&
     variant.compareAtPrice.currencyCode === variant.price.currencyCode &&
@@ -91,20 +101,38 @@ export async function SelectedProduct({
       : null;
   const availability = productAvailability(variant);
   // A single denomination option maps each value to exactly one gift card variant.
-  const giftCardLabels = isGiftCard && product.options.length === 1
+  const giftCardVariants = isGiftCard && product.options.length === 1
     ? new Map(publicVariants(product).flatMap((item) =>
-        item.selectedOptions.map((o) => [o.value, giftCardValueLabel(item)] as const),
+        item.selectedOptions.map((o) => [o.value, item] as const),
       ))
     : null;
-  const optionValueLabel = (value: string) => giftCardLabels?.get(value) ?? value;
+  const optionValueLabel = (value: string) => {
+    const gift = giftCardVariants?.get(value);
+    return gift ? giftCardValueLabel(gift) : value;
+  };
   const label = variant.selectedOptions
     .filter((o) => o.value !== "Default Title")
     .map((o) => optionValueLabel(o.value))
     .join(" / ");
+  const wishlist = (
+    <WishlistButton
+      productId={product.id}
+      handle={product.handle}
+      variantId={variant.id}
+      title={title}
+      returnTo={variantHref(
+        product.handle,
+        variant,
+        product.variants.nodes,
+      )}
+      showLabel={!isTechDown}
+      className={styles.wishlistButton}
+    />
+  );
   return (
     <>
       <div
-        className={`${styles.grid} ${product.handle === "utekos-techdown" ? styles.mobileSummaryFirst : ""}`}
+        className={`${styles.grid} ${isTechDown ? styles.techDown : ""} ${giftLayout ? giftStyles.gift : ""}`}
         data-product-variant={variant.id}
         data-tracking-route={`/produkter/${product.handle}`}
         data-tracking-product={`/produkter/${product.handle}`}
@@ -116,17 +144,17 @@ export async function SelectedProduct({
         <div
           className={styles.galleryColumn}
           data-gallery-product={product.handle}
-          data-gallery-mobile-format={fullWidthMobileGallery ? "3:4" : undefined}
+          data-gallery-mobile-format={isTechDown ? "1:1" : fullWidthMobileGallery ? "3:4" : undefined}
         >
+          {isTechDown && <div className={styles.galleryWish}>{wishlist}</div>}
           <ProductGallery
             key={variant.id}
             {...images}
             title={title}
-            mobileFullWidth={fullWidthMobileGallery}
+            mobileFullWidth={isTechDown || fullWidthMobileGallery}
             video={productVariantVideo(product.handle, variant)}
             mobileVideo={isComfyrobe}
             videoLabel={`${title} – ${label}`}
-            showMobileControls={product.handle !== "utekos-techdown"}
           />
         </div>
         <section
@@ -134,22 +162,17 @@ export async function SelectedProduct({
           aria-labelledby="product-title"
           data-journey-section="purchase"
         >
-          <div className={styles.titleRow} data-tracking-view-target>
-            <h1 id="product-title">{title}</h1>
-            <WishlistButton
-              productId={product.id}
-              handle={product.handle}
-              variantId={variant.id}
-              title={title}
-              returnTo={variantHref(
-                product.handle,
-                variant,
-                product.variants.nodes,
-              )}
-              showLabel
-              className={styles.wishlistButton}
-            />
-          </div>
+          {giftLayout ? (
+            <>
+              <GiftCardHeader product={product} variant={variant} title={title} wishlist={wishlist} />
+              <GiftCardBenefits />
+            </>
+          ) : (
+            <div className={styles.titleRow} data-tracking-view-target>
+              <h1 id="product-title">{title}</h1>
+              {!isTechDown && wishlist}
+            </div>
+          )}
           {isComfyrobe && (
             <div className={`${styles.reviewSummary} ${styles.comfyReviewSummary}`}>
               <Suspense fallback={null}>
@@ -157,17 +180,17 @@ export async function SelectedProduct({
               </Suspense>
             </div>
           )}
-          <div className={styles.price}>
+          <div className={`${styles.price} ${giftLayout ? giftStyles.desktopPrice : ""}`}>
             <strong>{formatMoney(variant.price)}</strong>
             {compare && <del>{formatMoney(compare)}</del>}
           </div>
           {options.length > 0 && (
             <VariantOptions selectedId={variant.id}>
-              {options.map((option) => (
+              {options.filter(option => !singleHavdyp || optionParam(option.name) !== "farge").map((option) => (
                   <Fragment key={option.name}>
                     <fieldset>
                       <legend>{option.name}</legend>
-                      <div className={styles.optionValues}>
+                      <div className={`${styles.optionValues} ${giftLayout ? giftStyles.denominations : ""}`}>
                         {option.values.map(
                           (value) =>
                             value.href && (
@@ -181,7 +204,9 @@ export async function SelectedProduct({
                                 data-available={value.available}
                                 className={`${styles.option} rounded-lg`}
                               >
-                                {optionValueLabel(value.value)}
+                                {giftLayout ? (
+                                  <GiftCardOption variant={giftCardVariants?.get(value.value)} value={value.value} />
+                                ) : optionValueLabel(value.value)}
                                 {!value.available && (
                                   <span className="sr-only"> – utsolgt</span>
                                 )}
@@ -191,7 +216,11 @@ export async function SelectedProduct({
                       </div>
                     </fieldset>
                     {!isComfyrobe && optionParam(option.name) === "storrelse" && (
-                      <div
+                      isTechDown ? (
+                        <Suspense fallback={null}>
+                          <ProductReviews productId={product.id} compact />
+                        </Suspense>
+                      ) : <div
                         data-tracking-size-guide
                         className={styles.sizeGuideButton}
                       >
@@ -212,6 +241,7 @@ export async function SelectedProduct({
           {/* Digital gift cards have no stock; only an unavailable value needs a status. */}
           {!comingSoon && (!isGiftCard || !variant.availableForSale) && (
             <p className={styles.stock}>
+              {singleHavdyp && <span className={styles.havdyp}><span className="sr-only">Farge </span>Havdyp</span>}
               {availability.schema === "https://schema.org/InStock" && (
                 <CheckMarkIcon />
               )}
@@ -232,10 +262,17 @@ export async function SelectedProduct({
               />
             )}
             {/* Shopify Checkout issues gift cards; the Klarna Express order bridge is for physical goods. */}
-            {!isGiftCard && variant.availableForSale && (isComfyrobe || variant.currentlyNotInStock === false) && <KlarnaProductExpressCheckout key={variant.id} handle={product.handle} variantId={variant.id} />}
+            {!isGiftCard && variant.availableForSale && (isComfyrobe || variant.currentlyNotInStock === false) && (
+              <KlarnaProductExpressCheckout
+                key={variant.id}
+                handle={product.handle}
+                variantId={variant.id}
+                shape="pill"
+              />
+            )}
           </div>
           {isGiftCard ? (
-            <ul className={styles.trust}>
+            <ul className={`${styles.trust} ${giftLayout ? giftStyles.desktopTrust : ""}`}>
               <li><GiftIcon />Leveres digitalt</li>
               <li><CheckMarkIcon />Kan lagres i Apple Wallet</li>
             </ul>
@@ -262,12 +299,44 @@ export async function SelectedProduct({
             </div>
           )}
           {process.env.KLARNA_IDENTITY_ENABLED === 'true' && <KlarnaProductPreferences />}
-          {!isComfyrobe && !isGiftCard && (
+          {isTechDown && size && (
+            <div data-tracking-size-guide className={styles.sizeHelp}>
+              <OsCaravanSizeGuideDialog
+                content={getProductSizeGuideDialogContent(product)}
+                trackingData={{ product_handle: product.handle, placement: "product-size-selector" }}
+                triggerClassName={styles.sizeHelpTrigger}
+              >
+                <span>
+                  <strong>Usikker på størrelsen?</strong>
+                  Se mål og råd i størrelsesguiden.
+                </span>
+                <CirclePlus aria-hidden strokeWidth={1.7} />
+              </OsCaravanSizeGuideDialog>
+            </div>
+          )}
+          {!isComfyrobe && !isGiftCard && !isTechDown && (
             <div className={styles.reviewSummary}>
               <Suspense fallback={null}>
                 <ProductReviews productId={product.id} />
               </Suspense>
             </div>
+          )}
+          {isTechDown && (
+            <Link
+              href="/produkter/utekos-techdown/3d"
+              prefetch={false}
+              className={styles.studioLink}
+              aria-label="Se TechDown i 3D"
+            >
+              <span className={styles.studioPreview}>
+                <Image src="/images/techdown-3d/oppjustert.webp" width={40} height={80} alt="" unoptimized />
+              </span>
+              <span>
+                <strong>Se TechDown i 3D</strong>
+                Roter og bytt lengde
+              </span>
+              <ChevronRight aria-hidden size={20} strokeWidth={1.8} />
+            </Link>
           )}
           <ProductDescription
             handle={product.handle}
@@ -276,7 +345,7 @@ export async function SelectedProduct({
         </section>
       </div>
       {!comingSoon && (
-        <aside className={styles.sticky} aria-label="Kjøp valgt variant">
+        <PurchaseBar contextual={isTechDown || giftLayout}>
           <div>
             <strong>{title}</strong>
             <span>
@@ -300,7 +369,7 @@ export async function SelectedProduct({
               />
             )}
           </div>
-        </aside>
+        </PurchaseBar>
       )}
     </>
   );

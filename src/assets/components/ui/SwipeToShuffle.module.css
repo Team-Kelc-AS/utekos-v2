@@ -1,0 +1,131 @@
+.rail,
+.prompts {
+  display: flex;
+  gap: 8px;
+}
+.rail {
+  --pull: 0px;
+  --turn: 0deg;
+  --settle: 340ms cubic-bezier(0.16, 1, 0.3, 1);
+  /* Balance the footer's 1.25rem top padding and 3rem newsletter gap. */
+  margin-block: 0.875rem -0.875rem;
+  margin-inline: -16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  padding: 7px 16px;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.prompts {
+  flex: none;
+  transform: translateX(var(--pull));
+  transition: transform var(--settle);
+}
+.chip,
+.refresh {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  border-radius: 22px;
+  border: 0;
+  cursor: pointer;
+  text-shadow: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.chip {
+  background: #1a1a1c;
+  color: var(--foreground);
+  padding: 0 17px;
+  gap: 8px;
+  font:
+    500 0.9375rem/1.25 -apple-system,
+    system-ui,
+    sans-serif;
+  font-variation-settings: normal;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: transform 160ms cubic-bezier(0.2, 0.85, 0.3, 1);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 23px;
+}
+.icon svg {
+  color: inherit;
+}
+.refresh {
+  background: transparent;
+  position: relative;
+  padding: 0;
+  width: 63px;
+  color: color-mix(in srgb, var(--foreground) 58%, transparent);
+}
+.outline {
+  position: absolute;
+  left: 0.75px;
+  top: 0.75px;
+  width: calc(100% - 1.5px + var(--pull));
+  height: calc(100% - 1.5px);
+  color: color-mix(in srgb, var(--foreground) 27%, transparent);
+  overflow: visible;
+  transition: width var(--settle);
+}
+.arrow {
+  translate: calc(var(--pull) / 2) 0;
+  rotate: var(--turn);
+  transition: translate var(--settle);
+}
+.rail[data-dragging] :is(.arrow, .outline, .prompts, .chip) {
+  transition: none;
+  cursor: grabbing;
+}
+.rail :is(button, a):focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .chip:hover {
+    background: #202022;
+  }
+  .refresh:hover,
+  .refresh:hover .outline {
+    color: var(--moonstruck);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rail:not([data-dragging]) .chip:active {
+    transform: scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail :is(.chip, .prompts, .arrow, .outline) {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .chip {
+    outline: 1px solid ButtonText;
+  }
+}
+
+@media (max-width: 767px) {
+  .rail {
+    margin-inline: -24px;
+  }
+}
+@media (max-width: 374px) {
+  .rail {
+    margin-inline: -16px;
+  }
+}

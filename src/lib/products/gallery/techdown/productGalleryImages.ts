@@ -8,42 +8,39 @@ export const TECHDOWN_FIRST_IMAGE: Image = {
   height: 1800
 }
 
+function squarePhoto(name: string, alt: string, size = 2000): Image {
+  return productImage(
+    `utekos-techdown-${name}`,
+    `/images/products/techdown/havdyp/${name}.webp`,
+    alt,
+    size,
+    size
+  )
+}
+
+const fullLength = squarePhoto('helfigur', 'Utekos TechDown i full lengde med hetten nede, sett forfra ved fjorden.')
+const railing = squarePhoto('ved-rekkverket', 'Kvinne i mørkeblå TechDown med hetten oppe ved et rekkverk.')
+const hood = squarePhoto('hette', 'Nærbilde av hetten og den polstrede kragen på TechDown i Havdyp.')
+
+// Display the original studio portraits without cropping.
+export const TECHDOWN_UNCROPPED_IMAGES = new Set([
+  'utekos-techdown-mobile-6',
+  'utekos-techdown-mobile-8',
+  'utekos-techdown-mobile-9',
+  'utekos-techdown-mobile-10',
+])
+
 export const TECHDOWN_MOBILE_GALLERY_IMAGES: Image[] = [
-  productImage(
-    'utekos-techdown-mobile-1',
-    '/TechDown_1_1000x1500.webp',
-    'Nærbilde av en kvinne utendørs iført mørkeblå Utekos TechDown med hetten trukket opp. Den høye, beskyttende kragen dekker nedre del av ansiktet. På brystet synes de tydelige isolasjonskamrene og YKK Dual V-Zip-systemet med oransje glidelåsdragere. Hendene er plassert i den romslige muffen på magen.',
-    1000,
-    1500
-  ),
-  productImage(
-    'utekos-techdown-mobile-2',
-    '/TechDown_2_1000x1500.webp',
-    'Kvinne utendørs i skogkledd natur iført mørkeblå Utekos TechDown med hetten trukket opp. Hun ser ned mens hun justerer den øverste delen av YKK Dual V-Zip-glidelåsen på brystet. Svarte elastiske mansjetter rundt håndleddene og oransje glidelåsdragere er godt synlige.',
-    1000,
-    1500
-  ),
-  productImage(
-    'utekos-techdown-mobile-3',
-    '/TechDown_3_1000x1500.webp',
-    'Nærbilde av en kvinne utendørs som justerer den høye, beskyttende kragen på sin mørkeblå Utekos TechDown. Hetten er trukket opp, og blikket er vendt til siden. Den delvis åpne glidelåsen avslører et oransje innerfôr. Svarte, elastiske mansjetter og YKK Dual V-Zip-systemet med oransje glidelåsdragere er godt synlig.',
-    1000,
-    1500
-  ),
-  productImage(
-    'utekos-techdown-mobile-4',
-    '/TechDown_4_1000x1500.webp',
-    'Kvinne i marineblå Utekos TechDown™ med hendene i lommen.',
-    1000,
-    1500
-  ),
-  productImage(
-    'utekos-techdown-mobile-5',
-    '/TechDown_5_1000x1500.webp',
-    'Kvinne utendørs som står med armene utstrakt og ansiktet vendt oppover, iført det mørkeblå 3-i-1 komfortplagget Utekos TechDown i fulldekket modus. Det vatterte, soveposelignende plagget med opptrukket hette dekker henne helt ned til føttene. I bakgrunnen ses et rolig, disig landskap med vann og fjell.',
-    1000,
-    1500
-  ),
+  squarePhoto('front', 'Kvinne med hetten oppe og hendene i magelommen på Utekos TechDown i Havdyp.'),
+  fullLength,
+  squarePhoto('krage', 'Nærbilde av den høye kragen og det oransje fôret ved glidelåsen.'),
+  squarePhoto('rygg', 'TechDown sett bakfra med hetten nede og armene ut til siden.'),
+  squarePhoto('armvidde', 'Kvinne med utstrakte armer i heldekkende TechDown ved fjorden.', 1314),
+  squarePhoto('magelomme', 'Kvinne i skogen med hendene i den brede magelommen og hetten trukket opp.'),
+  railing,
+  squarePhoto('uten-hette', 'TechDown med hetten nede og den høye kragen lukket.'),
+  hood,
+  squarePhoto('i-skogen', 'Smilende kvinne i mørkeblå TechDown med hetten oppe i skogen.'),
   productImage(
     'utekos-techdown-mobile-6',
     '/TechDown_6_1000x1500.webp',
@@ -83,6 +80,7 @@ export const TECHDOWN_MOBILE_GALLERY_IMAGES: Image[] = [
 
 export const TECHDOWN_PRODUCT_GALLERY_IMAGES: Image[] = [
   TECHDOWN_FIRST_IMAGE,
+  fullLength,
   productImage(
     'utekos-techdown-desktop-3',
     '/UtekosTechDown_1440x1800_3.webp',
@@ -111,6 +109,8 @@ export const TECHDOWN_PRODUCT_GALLERY_IMAGES: Image[] = [
     1440,
     1800
   ),
+  hood,
+  railing,
   productImage(
     'utekos-techdown-desktop-7',
     '/UtekosTechDown_1440x1800_7.webp',
