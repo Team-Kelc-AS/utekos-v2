@@ -22,6 +22,7 @@ import { track } from "@vercel/analytics";
 import { journeyStep, sourceSignals } from "./sourceJourney";
 import { recordJourney } from "./journey";
 import { buildDataLayer } from "./data-layer";
+import { mirrorToClarity } from "./clarityBridge";
 import {
   subscribeStorefrontActions,
   type ActionContext,
@@ -160,8 +161,12 @@ export async function dispatchEvent(event: StorefrontEvent, prepared = false, la
     const delivery = (async () => {
       const checked = browserEventSchema.parse(enriched);
       if (checked.source !== "web" || checked.environment !== "production" || !stillAllowed(checked)) return;
+      // Clarity gets what Meta gets: after collector acceptance. begin_checkout is the
+      // exception, mirrored before any await because the checkout redirect can follow quickly.
+      if (checked.event_name === "begin_checkout") mirrorToClarity(checked);
       const data = buildDataLayer(checked);
       if (!(await collectBeforeBrowserDispatch(checked)) || !stillAllowed(checked)) return;
+      if (checked.event_name !== "begin_checkout") mirrorToClarity(checked);
       if (landing && checked.event_name === "page_view" && checked.consent.analytics === "granted" &&
           checked.consent.marketing === "granted" && checked.page_url) {
         try {
@@ -370,8 +375,10 @@ export function attachCommerceTracking() {
         detail as import("@/lib/analytics/generateLeadEvent").GenerateLeadDataLayerEvent;
       const lead = canonicalGenerateLeadSchema.safeParse(entry?.canonical_event);
       if (lead.success && lead.data.event_id === entry.event_id && stillAllowed(lead.data) &&
-        claimObservation(`accepted-lead:${entry.event_id}`))
+        claimObservation(`accepted-lead:${entry.event_id}`)) {
+        mirrorToClarity(lead.data);
         void sendCanonicalGTMEvent(buildDataLayer(lead.data));
+      }
     } else if (name === "utekos:form-error") {
       const failure = detail as {
         formId: string;
