@@ -7,8 +7,9 @@ const { loadTypeScript } = require('./load-typescript.cjs');
 // created by the backend ("pass" action, title <= 60, description <= 500).
 // No network occurs in these tests.
 
+// A gavebevis is always for one TechDown™; Stapper™ is an optional addition.
 const valid = {
-  productId: 'utekos-techdown',
+  includeStapper: false,
   recipient: 'Sofie',
   sender: 'Kristoffer',
   message: 'Til alle turene vi har foran oss.',
@@ -29,12 +30,15 @@ test('parsing trims names, upper-cases the order number and keeps message lines'
   assert.equal(parsed.value.orderNumber, 'AB-123');
 });
 
-test('missing giver or recipient, unknown product and overlong fields are rejected', () => {
+test('missing giver or recipient, an unanswered Stapper choice and overlong fields are rejected', () => {
   const { parseGavebevisInput } = loadTypeScript('lib/gavebevis/gavebevis.ts');
   for (const [input, field] of [
     [{ ...valid, recipient: ' ' }, 'recipient'],
     [{ ...valid, sender: '' }, 'sender'],
-    [{ ...valid, productId: 'gavekort' }, 'productId'],
+    [{ ...valid, includeStapper: undefined }, 'includeStapper'],
+    [{ ...valid, includeStapper: 'utekos-stapper' }, 'includeStapper'],
+    // The first version of the page sent a product choice instead.
+    [{ recipient: 'Sofie', sender: 'Kristoffer', message: '', orderNumber: '', productId: 'utekos-stapper' }, 'includeStapper'],
     [{ ...valid, message: 'x'.repeat(181) }, 'message'],
     [{ ...valid, orderNumber: 'x'.repeat(31) }, 'orderNumber'],
   ]) {
@@ -60,16 +64,34 @@ test('wallet text names the product, parties, gift and exchange route within bac
     'utekos.no/frakt-og-retur',
   ]) assert.ok(techdown.description.includes(line), line);
 
-  const stapper = buildWalletPassText({ ...valid, productId: 'utekos-stapper', orderNumber: '' });
-  assert.equal(stapper.title, 'Gavebevis · Stapper™');
-  assert.ok(stapper.description.includes('Én Utekos Stapper™'));
-  assert.equal(stapper.description.includes('Ordrenummer:'), false);
+  assert.equal(techdown.description.includes('Stapper'), false);
+
+  const withStapper = buildWalletPassText({ ...valid, includeStapper: true, orderNumber: '' });
+  assert.equal(withStapper.title, 'Gavebevis · TechDown™ + Stapper™');
+  assert.ok(withStapper.title.length <= GAVEBEVIS_LIMITS.walletTitle);
+  assert.ok(withStapper.description.includes(
+    'Din gave: Én Utekos TechDown™ og én Utekos Stapper™ er bestilt og på vei til deg.',
+  ));
+  assert.equal(withStapper.description.includes('Ordrenummer:'), false);
+});
+
+test('TechDown is always the gift and Stapper can only be added to it', () => {
+  const { gavebevisGift, gavebevisPrintLines, parseGavebevisInput } = loadTypeScript('lib/gavebevis/gavebevis.ts');
+  const alone = gavebevisGift(false);
+  assert.equal(alone.title, 'TechDown™');
+  assert.equal(alone.products.map(product => product.name).join(' | '), 'Utekos TechDown™');
+  const both = gavebevisGift(true);
+  assert.equal(both.title, 'TechDown™ + Stapper™');
+  assert.equal(both.products.map(product => product.name).join(' | '), 'Utekos TechDown™ | Utekos Stapper™');
+  assert.equal(parseGavebevisInput({ ...valid, includeStapper: true }).value.includeStapper, true);
+  assert.equal(gavebevisPrintLines({ ...valid, includeStapper: true }).gift.title, 'TechDown™ + Stapper™');
+  assert.equal(gavebevisPrintLines(valid).gift.giftLine, 'Én Utekos TechDown™ er bestilt og på vei til deg.');
 });
 
 test('a maximal message is shortened before recipient instructions are dropped', () => {
   const { buildWalletPassText, GAVEBEVIS_LIMITS } = loadTypeScript('lib/gavebevis/gavebevis.ts');
   const { description } = buildWalletPassText({
-    productId: 'utekos-techdown',
+    includeStapper: true,
     recipient: 'A'.repeat(40),
     sender: 'B'.repeat(40),
     message: 'hilsen '.repeat(30).trim(),
@@ -77,7 +99,7 @@ test('a maximal message is shortened before recipient instructions are dropped',
   });
   assert.ok(description.length <= GAVEBEVIS_LIMITS.walletDescription);
   assert.ok(description.endsWith('kontakt kundeservice@utekos.no.'));
-  assert.ok(description.includes('Din gave: Én Utekos TechDown™'));
+  assert.ok(description.includes('Din gave: Én Utekos TechDown™ og én Utekos Stapper™'));
 });
 
 test('request ids must be UUIDs so a retried submit updates the same pass', () => {
@@ -162,6 +184,31 @@ test('route hides backend failures and rejects cross-origin or invalid submissio
 
   const badId = await POST(gavebevisRequest({ ...routeBody, requestId: 'jul-2026' }));
   assert.equal(badId.status, 400);
+
+  const withoutChoice = { ...routeBody };
+  delete withoutChoice.includeStapper;
+  const noChoice = await POST(gavebevisRequest(withoutChoice));
+  assert.equal(noChoice.status, 400);
+  assert.ok((await noChoice.json()).fields.includeStapper);
+});
+
+test('route sends the Stapper addition to the backend only when the giver chose it', async () => {
+  const saveUrl = 'https://pay.google.com/gp/v/save/aaa.bbb.ccc';
+  const walletUrl = `https://backend.utekos.no/wallet#${'a'.repeat(43)}`;
+  const sent = [];
+  const { POST } = loadRoute({
+    env: { UTEKOS_WALLET_ISSUE_SECRET: 'test-issue-secret' },
+    fetch: async (_url, init) => {
+      sent.push(JSON.parse(init.body));
+      return Response.json({ objectId: 'x', saveUrl, delivery: { channel: 'web', url: walletUrl } });
+    },
+  });
+  assert.equal((await POST(gavebevisRequest({ ...routeBody, includeStapper: true }))).status, 200);
+  assert.equal((await POST(gavebevisRequest(routeBody))).status, 200);
+  assert.equal(sent[0].title, 'Gavebevis · TechDown™ + Stapper™');
+  assert.ok(sent[0].description.includes('én Utekos Stapper™'));
+  assert.equal(sent[1].title, 'Gavebevis · TechDown™');
+  assert.equal(sent[1].description.includes('Stapper'), false);
 });
 
 test('QR paths are deterministic, quiet-zoned and refuse non-URL input', () => {

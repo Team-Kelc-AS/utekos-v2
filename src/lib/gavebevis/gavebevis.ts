@@ -18,10 +18,11 @@ export const GAVEBEVIS_LIMITS = {
   walletDescription: 500,
 } as const;
 
-export type GavebevisProductId = "utekos-techdown" | "utekos-stapper";
-
+/**
+ * A gavebevis is always for one Utekos TechDown™. Utekos Stapper™ is an
+ * optional addition to that gift, never a gift proof of its own.
+ */
 export interface GavebevisProduct {
-  id: GavebevisProductId;
   /** Canonical product name (see lib/catalog/productTitle.ts). */
   name: string;
   /** Short name used on the proof itself, mirroring the Apple template. */
@@ -30,40 +31,54 @@ export interface GavebevisProduct {
   path: string;
   /** Existing product photography in /public. */
   image: { src: string; alt: string };
-  giftLine: string;
 }
 
-export const GAVEBEVIS_PRODUCTS: readonly GavebevisProduct[] = [
-  {
-    id: "utekos-techdown",
-    name: "Utekos TechDown™",
-    shortName: "TechDown™",
-    path: "/produkter/utekos-techdown",
-    image: {
-      src: "/images/gaveguide/techdown-christmas-portrait-v3.webp",
-      alt: "Modell i Utekos TechDown™",
-    },
-    giftLine: "Én Utekos TechDown™ er bestilt og på vei til deg.",
+export const GAVEBEVIS_TECHDOWN: GavebevisProduct = {
+  name: "Utekos TechDown™",
+  shortName: "TechDown™",
+  path: "/produkter/utekos-techdown",
+  image: {
+    src: "/images/gaveguide/techdown-christmas-portrait-v3.webp",
+    alt: "Modell i Utekos TechDown™",
   },
-  {
-    id: "utekos-stapper",
-    name: "Utekos Stapper™",
-    shortName: "Stapper™",
-    path: "/produkter/utekos-stapper",
-    image: {
-      src: "/images/products/Stapper-1000x1500.jpg",
-      alt: "Utekos Stapper™ kompresjonsbag",
-    },
-    giftLine: "Én Utekos Stapper™ er bestilt og på vei til deg.",
-  },
-];
+};
 
-export function gavebevisProduct(id: unknown): GavebevisProduct | null {
-  return GAVEBEVIS_PRODUCTS.find((product) => product.id === id) ?? null;
+export const GAVEBEVIS_STAPPER: GavebevisProduct = {
+  name: "Utekos Stapper™",
+  shortName: "Stapper™",
+  path: "/produkter/utekos-stapper",
+  image: {
+    src: "/images/products/Stapper-1000x1500.jpg",
+    alt: "Utekos Stapper™ kompresjonsbag",
+  },
+};
+
+export interface GavebevisGift {
+  /** Heading on the proof and the tail of the Wallet title. */
+  title: string;
+  /** Full sentence telling the recipient what is on its way. */
+  giftLine: string;
+  products: readonly GavebevisProduct[];
+}
+
+/** What the proof says the gift is, with or without the Stapper™ addition. */
+export function gavebevisGift(includeStapper: boolean): GavebevisGift {
+  return includeStapper
+    ? {
+        title: `${GAVEBEVIS_TECHDOWN.shortName} + ${GAVEBEVIS_STAPPER.shortName}`,
+        giftLine: `Én ${GAVEBEVIS_TECHDOWN.name} og én ${GAVEBEVIS_STAPPER.name} er bestilt og på vei til deg.`,
+        products: [GAVEBEVIS_TECHDOWN, GAVEBEVIS_STAPPER],
+      }
+    : {
+        title: GAVEBEVIS_TECHDOWN.shortName,
+        giftLine: `Én ${GAVEBEVIS_TECHDOWN.name} er bestilt og på vei til deg.`,
+        products: [GAVEBEVIS_TECHDOWN],
+      };
 }
 
 export interface GavebevisInput {
-  productId: GavebevisProductId;
+  /** True when Utekos Stapper™ was ordered together with the TechDown™. */
+  includeStapper: boolean;
   recipient: string;
   sender: string;
   message: string;
@@ -102,16 +117,16 @@ export function parseGavebevisInput(input: unknown): GavebevisParseResult {
     return { ok: false, errors: { form: "Skjemaet er tomt." } };
   }
   const raw = input as Record<string, unknown>;
-  const product = gavebevisProduct(raw.productId);
   const value: GavebevisInput = {
-    productId: product?.id ?? "utekos-techdown",
+    includeStapper: raw.includeStapper === true,
     recipient: text(raw.recipient),
     sender: text(raw.sender),
     message: messageText(raw.message),
     orderNumber: text(raw.orderNumber).toUpperCase(),
   };
   const errors: Partial<Record<keyof GavebevisInput, string>> = {};
-  if (!product) errors.productId = "Velg hvilket produkt gaven er.";
+  if (typeof raw.includeStapper !== "boolean")
+    errors.includeStapper = "Velg om Utekos Stapper™ er med i gaven.";
   if (!value.recipient) errors.recipient = "Skriv hvem gaven er til.";
   if (value.recipient.length > GAVEBEVIS_LIMITS.recipient)
     errors.recipient = `Maks ${GAVEBEVIS_LIMITS.recipient} tegn.`;
@@ -138,8 +153,8 @@ export function buildWalletPassText(value: GavebevisInput): {
   title: string;
   description: string;
 } {
-  const product = gavebevisProduct(value.productId) ?? GAVEBEVIS_PRODUCTS[0];
-  const title = `Gavebevis · ${product.name.replace(/^Utekos /, "")}`.slice(
+  const gift = gavebevisGift(value.includeStapper);
+  const title = `Gavebevis · ${gift.title}`.slice(
     0,
     GAVEBEVIS_LIMITS.walletTitle,
   );
@@ -147,7 +162,7 @@ export function buildWalletPassText(value: GavebevisInput): {
     `Til: ${value.recipient}`,
     `Fra: ${value.sender}`,
     "",
-    `Din gave: ${product.giftLine}`,
+    `Din gave: ${gift.giftLine}`,
     ...(value.orderNumber ? [`Ordrenummer: ${value.orderNumber}`] : []),
     EXCHANGE_LINE,
   ];
@@ -166,9 +181,8 @@ export function buildWalletPassText(value: GavebevisInput): {
 
 /** Lines shown on the printed proof, in reading order. */
 export function gavebevisPrintLines(value: GavebevisInput) {
-  const product = gavebevisProduct(value.productId) ?? GAVEBEVIS_PRODUCTS[0];
   return {
-    product,
+    gift: gavebevisGift(value.includeStapper),
     recipient: value.recipient || "Mottakeren",
     sender: value.sender || "Giveren",
     message: value.message,
