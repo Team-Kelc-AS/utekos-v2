@@ -16,21 +16,13 @@
   font-weight: 800;
 }
 
-.offer {
-  display: inline-block;
-  margin-top: .5rem;
-  padding-block: .375rem;
+.lede {
+  margin-top: .75rem;
   font-size: clamp(1.125rem, 1.6vw, 1.5rem);
   line-height: 1.35;
 }
 
-.offer strong {
-  display: inline-block;
-  max-width: 100%;
-}
-
-.offer:hover { text-decoration: underline; text-underline-offset: .2em; }
-.offer:focus-visible, .card:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.card:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .carousel { max-width: 90rem; margin-inline: auto; }
 .carousel .rail {
   margin: 0;
@@ -60,7 +52,6 @@
 .card:hover svg { color: #f19a5a; }
 
 @media (width < 768px) {
-  .offer strong { display: block; width: fit-content; margin-inline: auto; }
   /* Center the initial card before Embla takes over, as in the reviews. */
   .rail:not([style]) { transform: translateX(17.95%); }
   .rail[data-start="1"]:not([style]) { transform: translateX(-46.15%); }

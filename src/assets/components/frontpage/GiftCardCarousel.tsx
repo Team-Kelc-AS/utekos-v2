@@ -38,12 +38,7 @@ export function GiftCardCarousel({ cards }: { cards: ProductCardData[] }) {
     >
       <div className={styles.intro}>
         <h2 id="home-gift-cards">Gavekort fra Utekos</h2>
-        {pair && (
-          <Link href={pair.href} prefetch={false} className={styles.offer}>
-            Kjøp gavekortet Par-rabatt og få{' '}
-            <strong className="text-signature-copper">2 gratis Utekos Stapper™</strong>
-          </Link>
-        )}
+        <p className={styles.lede}>Det er fortsatt ikke for sent å kjøpe den perfekte gaven.</p>
       </div>
       <GiftCardSlides startIndex={pair ? middle : 0}>
         {items.map(({ product, variant, artwork, href }) => (
