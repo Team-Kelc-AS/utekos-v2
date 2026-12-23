@@ -1,4 +1,5 @@
 import "server-only";
+import { GavebevisChoice, WithoutProof } from "../commerce/GavebevisChoice";
 import { Fragment, Suspense } from "react";
 import { productCommerce } from "@/lib/shopify/commerce";
 import { selectionKey } from "@/lib/tracking/selection-key";
@@ -248,6 +249,7 @@ export async function SelectedProduct({
               {availability.label}
             </p>
           )}
+          {isTechDown && variant.availableForSale && <GavebevisChoice />}
           <div className={styles.purchaseActions}>
             {comingSoon ? (
               <>
@@ -263,12 +265,12 @@ export async function SelectedProduct({
             )}
             {/* Shopify Checkout issues gift cards; the Klarna Express order bridge is for physical goods. */}
             {!isGiftCard && variant.availableForSale && (isComfyrobe || variant.currentlyNotInStock === false) && (
-              <KlarnaProductExpressCheckout
+              <WithoutProof enabled={isTechDown}><KlarnaProductExpressCheckout
                 key={variant.id}
                 handle={product.handle}
                 variantId={variant.id}
                 shape="pill"
-              />
+              /></WithoutProof>
             )}
           </div>
           {isGiftCard ? (

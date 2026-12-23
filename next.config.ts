@@ -4,6 +4,7 @@ import path from "node:path";
 
 const nextConfig: NextConfig = {
   typedRoutes: true,
+  outputFileTracingIncludes: { "/api/cron/gavebevis": ["./public/images/gavebevis/*.png"] },
   cacheComponents: true,
   turbopack: {
     resolveAlias: {

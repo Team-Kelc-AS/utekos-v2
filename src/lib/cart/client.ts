@@ -6,7 +6,12 @@ import type { CheckoutTrackingMethod } from "./tracking";
 
 import { useSyncExternalStore } from "react";
 
+import type { Design } from "../gavebevis/design";
+
+export function setProof(proof?: Design) { publish({ proof }); }
+
 type State = {
+  proof?: Design;
   cart: Cart | null;
   open: boolean;
   pending: boolean;
@@ -25,6 +30,8 @@ let loading: Promise<void> | undefined;
 let expressCheckoutUncertain = false;
 const listeners = new Set<() => void>();
 function publish(patch: Partial<State>) {
+  if (patch.cart && state.cart?.lines.some(line => line.handle === "utekos-techdown") &&
+      !patch.cart.lines.some(line => line.handle === "utekos-techdown")) patch.proof = undefined;
   state = { ...state, ...patch };
   listeners.forEach((l) => l());
 }
@@ -193,7 +200,8 @@ export async function checkout() {
       await fetch("/api/cart", { cache: "no-store" }),
     );
     publish({ cart: confirmed.cart, warnings: confirmed.warnings });
-    const data = await persistCheckoutPreparation(confirmed.cart, "shopify");
+    const proof = confirmed.cart.lines.some(line => line.handle === "utekos-techdown") ? state.proof : undefined;
+    const data = await persistCheckoutPreparation(confirmed.cart, "shopify", undefined, proof);
     window.location.assign(data.checkoutUrl);
   } catch (error) {
     publish({

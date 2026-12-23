@@ -285,8 +285,13 @@ export async function persistCheckoutAttributes(
   flow?: "comfyrobe_buy_now",
   cookieHeader = "",
   existingAttributes?: ReadonlyArray<{ key: string; value: string }>,
+  proof?: import("../gavebevis/design").Design,
 ) {
   const { attributes, snapshot } = checkoutPreparation(cart, event, facebookLoginId, campaign, flow, cookieHeader, existingAttributes);
+  const key = "utekos_gavebevis_v1";
+  if (proof || existingAttributes?.some(a => a.key === key)) {
+    attributes.push({key, value: proof ?? ""});
+  }
   const result = await shopifyFetch<
     {
       cartAttributesUpdate: {

@@ -32,6 +32,7 @@ export async function persistCheckoutPreparation(
   cart: Cart,
   method: CheckoutTrackingMethod,
   buyNowSize?: ComfyBuyNowSize,
+  proof?: import("../gavebevis/design").Design,
 ) {
   const event = await prepareCheckoutTracking(cart, method);
   const campaign = event
@@ -39,7 +40,7 @@ export async function persistCheckoutPreparation(
     : undefined;
   const response = await fetch('/api/cart/checkout', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ method, event, ...(campaign ? { campaign } : {}), ...(buyNowSize ? { buyNowSize } : {}) }),
+    body: JSON.stringify({ method, event, ...(proof ? { proof } : {}), ...(campaign ? { campaign } : {}), ...(buyNowSize ? { buyNowSize } : {}) }),
   });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || 'Kassen kunne ikke åpnes.');

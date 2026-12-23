@@ -1,5 +1,6 @@
 "use client";
 
+import { GavebevisChoice, WithoutProof } from "./GavebevisChoice";
 import { checkout } from "@/lib/cart/client";
 import type { Cart } from "@/lib/cart/types";
 import { formatMoney } from "@/lib/products/money";
@@ -23,6 +24,7 @@ export default function CartFooter({ cart, pending }: { cart: Cart; pending: boo
           En eller flere varer i handlekurven er ikke lenger tilgjengelige. Fjern dem før du går til kassen.
         </p>
       )}
+      {cart.lines.some(line => line.handle === "utekos-techdown") && <GavebevisChoice />}
       <div className={styles.cartTotal}>
         <span>Delsum</span>
         <span>{subtotal}</span>
@@ -38,7 +40,7 @@ export default function CartFooter({ cart, pending }: { cart: Cart; pending: boo
         >
           {disabledReason ?? (pending ? "Behandler..." : "Gå til kassen")}
         </button>
-        {!cart.requiresStandardCheckout && <KlarnaConnectedCartExpress disabled={hasUnavailableLines || pending} />}
+        {!cart.requiresStandardCheckout && <WithoutProof enabled={cart.lines.some(line => line.handle === "utekos-techdown")}><KlarnaConnectedCartExpress disabled={hasUnavailableLines || pending} /></WithoutProof>}
       </div>
     </div>
   );

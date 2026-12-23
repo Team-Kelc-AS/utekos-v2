@@ -2,6 +2,7 @@ import type { VercelConfig } from '@vercel/config/v1'
 
 export const config: VercelConfig = {
   crons: [
+    { path: '/api/cron/gavebevis', schedule: '*/2 * * * *' },
     { path: '/api/cron/catalog', schedule: '7 * * * *' },
     { path: '/api/cron/delivery-health', schedule: '* * * * *' }
   ],

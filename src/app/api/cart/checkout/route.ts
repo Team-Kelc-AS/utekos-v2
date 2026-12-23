@@ -22,8 +22,11 @@ import {
   comfyBuyNowVariants,
 } from "@/lib/cart/comfyBuyNow";
 
+import { isDesign } from "@/lib/gavebevis/design";
+
 const preparationSchema = z.strictObject({
   method: z.enum(["shopify", "klarna"]),
+  proof: z.string().optional(),
   event: z.unknown().nullable(),
   campaign: z.unknown().optional(),
   buyNowSize: z.enum(["xs", "xl"]).optional(),
@@ -122,6 +125,11 @@ export async function POST(request: NextRequest) {
       request.cookies.get(FACEBOOK_SESSION_COOKIE)?.value,
       "session",
     )?.userId;
+    const { proof } = parsed.data;
+    if (proof !== undefined && (!isDesign(proof) || parsed.data.method !== "shopify" ||
+        !view.lines.some(line => line.handle === "utekos-techdown"))) {
+      throw new CartError("Gavebevis krever TechDown i handlekurven.", 409);
+    }
     await persistCheckoutAttributes(
       cart.id,
       view,
@@ -132,6 +140,7 @@ export async function POST(request: NextRequest) {
       parsed.data.buyNowSize ? "comfyrobe_buy_now" : undefined,
       request.headers.get("cookie") ?? "",
       cart.attributes,
+      proof,
     );
     let klarnaSession = null;
     if (parsed.data.method === 'shopify') {

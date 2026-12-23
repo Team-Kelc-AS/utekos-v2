@@ -65,8 +65,9 @@ export default function GavebevisPage() {
           <header className={styles.intro}>
             <h1 className={styles.heading}>Lag et gavebevis og legg det under treet</h1>
             <p className={styles.lead}>
-              Rekker ikke gaven frem til julaften? Plagget er bestilt og på vei. Skriv ut
-              beviset, eller la mottakeren lagre det i Google Wallet.
+              Rekker ikke gaven frem til julaften? Kryss av for gavebevis når du kjøper{" "}
+              <Link href="/produkter/utekos-techdown">TechDown™</Link>, så sender vi deg en A4-PDF på e-post etter betaling.
+              Har du allerede bestilt? Lag et personlig gavebevis her for utskrift eller Google Wallet.
             </p>
           </header>
 
