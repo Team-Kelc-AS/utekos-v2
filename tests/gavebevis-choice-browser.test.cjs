@@ -55,12 +55,15 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     });
 
     const product = page.locator(`[data-tracking-product="${productPath}"]`);
-    const box = scope => scope.getByRole('checkbox', { name: /gavebevis/i });
-    const edit = scope => scope.getByRole('button', { name: /Endre motiv/i });
+    const trigger = scope => scope.getByRole('button', { name: /^(Gratis )?Gavebevis/i });
+    const add = scope => scope.getByRole('button', { name: 'Gratis gavebevis på e-post', exact: true });
+    const edit = scope => scope.getByRole('button', { name: /^Gavebevis .*Endre/i });
     const picker = page.getByRole('dialog', { name: /Velg motiv/i });
     const radio = name => picker.getByRole('radio', { name: new RegExp(name, 'i') });
     const close = picker.getByRole('button', { name: /^Lukk/i });
-    const apply = picker.getByRole('button', { name: /Bruk motiv/i });
+    const apply = picker.getByRole('button', { name: 'Legg til gratis gavebevis', exact: true });
+    const save = picker.getByRole('button', { name: 'Lagre endringer', exact: true });
+    const remove = picker.getByRole('button', { name: 'Fjern gavebevis', exact: true });
     const press = async control => {
       const label = control.locator('xpath=ancestor::label[1]');
       const target = await label.count() ? label : control;
@@ -73,27 +76,30 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       if (!mobile) assert.ok(await trigger.evaluate(el => el === document.activeElement));
     };
     const checkTrigger = async () => {
-      const boxSize = await box(product).evaluate(el => {
-        const row = el.closest('[data-selected]');
+      assert.equal(await product.getByRole('checkbox', { name: /gavebevis/i }).count(), 0);
+      assert.equal(await trigger(product).count(), 1);
+      const rowSize = await trigger(product).evaluate(row => {
         return [row.offsetHeight, row.offsetWidth, getComputedStyle(row).borderRadius];
       });
       const buttonSize = await product.getByRole('button', { name: 'Legg i handlekurven', exact: true })
         .evaluate(el => [el.offsetHeight, el.offsetWidth, getComputedStyle(el).borderRadius]);
-      assert.ok(boxSize[0] >= 44 && boxSize[0] < buttonSize[0]);
-      assert.deepEqual(boxSize.slice(1), buttonSize.slice(1));
+      assert.ok(rowSize[0] >= 44 && rowSize[0] < buttonSize[0]);
+      assert.deepEqual(rowSize.slice(1), buttonSize.slice(1));
     };
 
     await page.goto(new URL(productPath, baseURL).href, { waitUntil: 'domcontentloaded', timeout: 45_000 });
     await page.getByRole('button', { name: /Åpne handlekurv, 1/ }).waitFor();
-    await box(product).waitFor();
+    await add(product).waitFor();
     await checkTrigger();
     const variant = await product.getAttribute('data-product-variant');
     assert.ok(variant);
-    assert.equal(await box(product).isChecked(), false);
-    if (mobile) await press(box(product));
-    else await box(product).press('Space');
+    assert.ok(await add(product).isVisible());
+    if (mobile) await press(add(product));
+    else await add(product).press('Space');
     await picker.waitFor();
     await page.evaluate(() => document.fonts.ready);
+    assert.equal(await remove.count(), 0);
+    assert.equal(await save.count(), 0);
     assert.equal(await picker.getByRole('radio').count(), motifs.length);
     for (const name of motifs) assert.equal(await radio(name).count(), 1);
     assert.ok(await radio('Smaragd').isChecked());
@@ -122,10 +128,10 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     await press(radio('Indigo'));
     assert.ok(await radio('Indigo').isChecked());
     await press(close);
-    await closed(box(product));
-    assert.equal(await box(product).isChecked(), false);
+    await closed(add(product));
+    assert.ok(await add(product).isVisible());
 
-    await press(box(product));
+    await press(add(product));
     await picker.waitFor();
     assert.ok(await radio('Smaragd').isChecked());
     if (mobile) await press(radio('Kobber'));
@@ -134,17 +140,25 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     await press(apply);
     await picker.waitFor({ state: 'hidden' });
     await edit(product).waitFor();
-    assert.ok(await box(product).isChecked());
+    assert.match(await edit(product).innerText(), /Kobber/);
     await checkTrigger();
     assert.equal(await product.getAttribute('data-product-variant'), variant);
 
     await press(edit(product));
     await picker.waitFor();
     assert.ok(await radio('Kobber').isChecked());
+    assert.equal(await apply.count(), 0);
+    assert.ok(await remove.isVisible() && await save.isVisible());
     await press(radio('Grafitt'));
     if (mobile) await press(close);
     else await page.mouse.click(4, 4);
     await closed(edit(product));
+    assert.match(await edit(product).innerText(), /Kobber/);
+    await press(edit(product));
+    await press(radio('Indigo'));
+    await press(save);
+    await closed(edit(product));
+    assert.match(await edit(product).innerText(), /Indigo/);
 
     // Escape in a nested picker must not also dismiss the cart underneath.
     await press(page.getByRole('button', { name: /Åpne handlekurv/ }));
@@ -152,16 +166,16 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     const footer = drawer.locator('[data-slot="drawer-footer"]');
     await press(edit(footer));
     await picker.waitFor();
-    assert.ok(await radio('Kobber').isChecked());
+    assert.ok(await radio('Indigo').isChecked());
     await press(radio('Blåtime'));
     await page.keyboard.press('Escape');
     await closed(edit(footer));
     assert.ok(await drawer.isVisible());
     await press(edit(footer));
     await picker.waitFor();
-    assert.ok(await radio('Kobber').isChecked());
+    assert.ok(await radio('Indigo').isChecked());
     await press(radio('Blåtime'));
-    await press(apply);
+    await press(save);
     await picker.waitFor({ state: 'hidden' });
 
     const pay = footer.getByRole('button', { name: /Gå til kassen/ });
@@ -171,16 +185,24 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       press(pay),
     ]);
     try {
-      assert.ok(await box(footer).isDisabled());
       assert.ok(await edit(footer).isDisabled());
     } finally {
       finish();
     }
     await drawer.getByText('Teststopp før betaling').waitFor();
     assert.equal(checkout[0].proof, 'fjord');
-    await press(box(footer));
-    assert.equal(await box(footer).isChecked(), false);
-    await edit(footer).waitFor({ state: 'hidden' });
+    await press(edit(footer));
+    await picker.waitFor();
+    assert.ok(await radio('Blåtime').isChecked());
+    await press(remove);
+    await closed(add(footer));
+    assert.equal(await edit(footer).count(), 0);
+    await press(add(footer));
+    await picker.waitFor();
+    assert.equal(await remove.count(), 0);
+    assert.ok(await apply.isVisible());
+    await press(close);
+    await closed(add(footer));
     await Promise.all([
       page.waitForResponse(r => new URL(r.url()).pathname === '/api/cart/checkout'),
       press(pay),

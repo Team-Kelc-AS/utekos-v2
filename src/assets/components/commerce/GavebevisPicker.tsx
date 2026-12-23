@@ -117,15 +117,17 @@ export function GavebevisPicker({
   stapper,
   pending,
   trigger,
-  onFinish,
+  onChange,
+  onClose,
 }: {
-  initial: Design;
+  initial: Design | undefined;
   stapper: boolean;
   pending: boolean;
   trigger: RefObject<HTMLElement | null>;
-  onFinish: (design?: Design) => void;
+  onChange: (design: Design | undefined) => void;
+  onClose: () => void;
 }) {
-  const [draft, setDraft] = useState(initial);
+  const [draft, setDraft] = useState<Design>(initial ?? "smaragd");
   const [paper, setPaper] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const swipe = useRef<{ x: number; y: number } | null>(null);
@@ -151,9 +153,8 @@ export function GavebevisPicker({
     };
   }, [trigger]);
 
-  // Keep the preview in the top layer through the exit transition. Only the
-  // explicit confirmation carries a value back into the shared cart state.
-  async function finish(selection?: Design) {
+  // Dismissal keeps the saved choice, even when the draft has changed.
+  async function finish(action: "save" | "remove" | "cancel" = "cancel") {
     const element = dialog.current;
     if (!element || element.hasAttribute("data-closing")) return;
     element.setAttribute("data-closing", "");
@@ -163,7 +164,11 @@ export function GavebevisPicker({
       ),
       new Promise((resolve) => setTimeout(resolve, 350)),
     ]);
-    if (element.isConnected) onFinish(selection);
+    if (!element.isConnected) return;
+    if (!pending && action !== "cancel") {
+      onChange(action === "remove" ? undefined : draft);
+    }
+    onClose();
   }
   function step(delta: number) {
     setDraft(
@@ -384,10 +389,20 @@ export function GavebevisPicker({
           type="button"
           className={styles.apply}
           disabled={pending}
-          onClick={() => void finish(draft)}
+          onClick={() => void finish("save")}
         >
-          Bruk motiv
+          {initial ? "Lagre endringer" : "Legg til gratis gavebevis"}
         </button>
+        {initial && (
+          <button
+            type="button"
+            className={styles.remove}
+            disabled={pending}
+            onClick={() => void finish("remove")}
+          >
+            Fjern gavebevis
+          </button>
+        )}
       </footer>
     </dialog>
   );
