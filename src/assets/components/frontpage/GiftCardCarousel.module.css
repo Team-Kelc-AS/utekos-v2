@@ -78,24 +78,39 @@
     pointer-events: none;
   }
 
+  /* Ghost arrows (DESIGN.md): the 48px box is only the touch target. */
   .controls button {
     position: static;
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     translate: none;
-    border: 1px solid #f0eee960;
-    background: #012622;
+    border: 0;
+    border-radius: .75rem;
+    background: none;
+    box-shadow: none;
     color: inherit;
+    opacity: .8;
     cursor: pointer;
     pointer-events: auto;
   }
 
-  .controls button:hover { background: var(--signature-copper); }
+  .controls button svg { width: 1.5rem; height: 1.5rem; }
+  .controls button:hover { background: none; }
+  .controls button:is(:hover, :active, :focus-visible) { opacity: 1; }
+  .controls button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  .controls [data-slot="carousel-previous"]:is(:hover, :active) svg { transform: translateX(-.14rem); }
+  .controls [data-slot="carousel-next"]:is(:hover, :active) svg { transform: translateX(.14rem); }
+}
+
+@media (width < 768px) and (forced-colors: active) {
+  .controls button { border: 1px solid ButtonText; opacity: 1; }
 }
 
 @media (width < 768px) and (prefers-reduced-motion: no-preference) {
   .card img { transition: transform .3s ease, box-shadow .3s ease, filter .3s ease; }
   .card > span { transition: opacity .2s; }
+  .controls button { transition: opacity .2s; }
+  .controls button svg { transition: transform 280ms var(--liquid-spring); }
 }
 
 @media (min-width: 768px) {
