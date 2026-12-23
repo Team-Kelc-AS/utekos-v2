@@ -15,6 +15,9 @@ const serverIsDesktop = () => false;
 export function GalleryControls({ children, desktopCount, mobileCount, showMobileControls = true }: { children: ReactNode; desktopCount: number; mobileCount: number; showMobileControls?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const currentIndex = useRef(0);
+  // The image a button press is scrolling towards. State only follows the scroll position,
+  // so a second press during the animation would otherwise repeat the same step.
+  const target = useRef<number | null>(null);
   const railId = useId();
   const [index, setIndex] = useState(0);
   const desktop = useSyncExternalStore(subscribeToViewport, isDesktop, serverIsDesktop);
@@ -34,6 +37,7 @@ export function GalleryControls({ children, desktopCount, mobileCount, showMobil
     const observer = new ResizeObserver(() => {
       const next = Math.max(0, Math.min(currentIndex.current, count - 1));
       currentIndex.current = next;
+      target.current = null;
       setIndex(next);
       rail.scrollTo({ left: next * rail.clientWidth, behavior: 'instant' });
     });
@@ -45,10 +49,11 @@ export function GalleryControls({ children, desktopCount, mobileCount, showMobil
     const rail = ref.current;
     if (!rail) return;
     const next = Math.max(0, Math.min(count - 1, nextIndex));
+    target.current = next === currentIndex.current ? null : next;
     rail.scrollTo({ left: next * rail.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
   function move(direction: number) {
-    goTo(index + direction);
+    goTo((target.current ?? index) + direction);
   }
   const controlsViewport = !showMobileControls || mobileCount <= 1 ? 'desktop' : desktopCount <= 1 ? 'mobile' : undefined;
   return <div className={styles.gallery}>
@@ -59,11 +64,15 @@ export function GalleryControls({ children, desktopCount, mobileCount, showMobil
         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); move(e.key === 'ArrowRight' ? 1 : -1); }
         if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); goTo(e.key === 'Home' ? 0 : count - 1); }
       }}
+      onPointerDown={() => { target.current = null; }}
+      onTouchStart={() => { target.current = null; }}
+      onWheel={() => { target.current = null; }}
       onScroll={() => {
         const rail = ref.current;
         if (rail?.clientWidth) {
           const next = Math.max(0, Math.min(count - 1, Math.round(rail.scrollLeft / rail.clientWidth)));
           currentIndex.current = next;
+          if (next === target.current) target.current = null;
           setIndex(next);
         }
       }}>

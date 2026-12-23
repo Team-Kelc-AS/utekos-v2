@@ -984,8 +984,10 @@ main[data-product-theme="comfyrobe"] .purchaseActions {
   }
 }
 @media (max-width: 767px) {
+  /* Dots replace the arrows on mobile. Galleries too long for dots keep the arrows,
+     so a mouse or keyboard user in a narrow window can still change image. */
   .page[data-product-theme="maritime-blue"] .breadcrumbs,
-  .techDown .galleryControls button {
+  .techDown .galleryControls:has(.pageDots) > button {
     display: none;
   }
   .page[data-product-theme="maritime-blue"] .container {
