@@ -649,6 +649,7 @@ test('checkout writes the order-attribution metafields from the same preparation
 
   assert.deepEqual(written.map(metafield => `${metafield.key}:${metafield.type}`), [
     'utekos.attribution:json', 'utekos.product_context:json', 'utekos.order_source:single_line_text_field',
+    'utekos.channel:single_line_text_field', 'utekos.first_channel:single_line_text_field', 'utekos.campaign:single_line_text_field',
   ]);
   assert.ok(written.every(metafield => metafield.ownerId === fullId));
   const held = new Map(attributes.filter(attribute => attribute.value).map(attribute => [attribute.key, attribute.value]));
@@ -664,6 +665,7 @@ test('checkout writes the order-attribution metafields from the same preparation
   assert.equal(attribution.internal, true);
   assert.equal(written[1].value, held.get('utekos_product_context_v1'));
   assert.equal(written[2].value, 'Intern · Meta · kampanje 120200000000000001 · annonse 120200000000000003');
+  assert.deepEqual(written.slice(3).map(metafield => metafield.value), ['Meta', 'Meta', '120200000000000001']);
 });
 
 test('checkout metafields carry only consent when no purpose is permitted', async () => {
@@ -683,7 +685,7 @@ test('checkout metafields carry only consent when no purpose is permitted', asyn
   assert.deepEqual(Object.keys(attribution.snapshot).sort(), ['captured_at', 'consent', 'schema_version']);
   assert.equal(attribution.utm, undefined);
   assert.equal(attribution.internal, false);
-  assert.equal(written[2].value, 'Ukjent (uten samtykke)');
+  assert.ok(written.slice(2).every(metafield => metafield.value === 'Ukjent (uten samtykke)'));
 });
 
 test('a failed metafield write removes the cart attribution metafield, and refuses only if that fails too', async () => {
@@ -731,7 +733,12 @@ test('a metafield readback that differs from what was written counts as a failed
 test('the staff source summary names the first touch only when it was another visit', () => {
   const { orderSourceSummary } = loadTypeScript('lib/cart/checkoutMetafields.ts');
   const snapshot = { schema_version: 1, captured_at: '2026-12-10T10:00:00.000Z', consent: { analytics: 'granted', marketing: 'granted', preferences: 'granted', source: 'cookiebot', version: '1' } };
-  assert.equal(orderSourceSummary(snapshot, {}, false), 'Direkte');
+  assert.equal(orderSourceSummary(snapshot, {}, false), 'Ukjent');
+  // Our own pages are never the source, whichever host or path they have.
+  for (const referrer_url of ['https://utekos.no/produkter/utekos-techdown', 'https://www.utekos.no/', 'https://kasse.utekos.no/checkouts/cn/x', 'https://backend.utekos.no/']) {
+    assert.equal(orderSourceSummary({ ...snapshot, referrer_url }, {}, false), 'Ukjent');
+  }
+  assert.equal(orderSourceSummary({ ...snapshot, referrer_url: 'https://ikkeutekos.no/' }, {}, false), 'ikkeutekos.no');
   assert.equal(orderSourceSummary({ ...snapshot, referrer_url: 'https://www.google.com/' }, {}, false), 'google.com');
   assert.equal(orderSourceSummary({ ...snapshot, click_id: { gclid: 'x' } }, { utm_campaign: 'Jul' }, false), 'Google · kampanje Jul');
   assert.equal(orderSourceSummary(snapshot, {
@@ -740,4 +747,19 @@ test('the staff source summary names the first touch only when it was another vi
   }, false), 'nbcc · første facebook 02.12.2026');
   assert.equal(orderSourceSummary(snapshot, { utm_source: 'nbcc', first_utm_source: 'nbcc' }, false), 'nbcc');
   assert.ok(orderSourceSummary(snapshot, { utm_campaign: 'x'.repeat(400) }, false).length <= 250);
+});
+
+test('the report values are short, group spellings of a channel and never guess the first one', () => {
+  const { orderReportValues } = loadTypeScript('lib/cart/checkoutMetafields.ts');
+  const snapshot = { schema_version: 1, captured_at: '2026-12-10T10:00:00.000Z', consent: { analytics: 'granted', marketing: 'granted', preferences: 'granted', source: 'cookiebot', version: '1' } };
+  const values = (extra, utm) => ({ ...orderReportValues({ ...snapshot, ...extra }, utm) });
+  assert.deepEqual(values({ referrer_url: 'https://utekos.no/handlekurv' }, {}), { channel: 'Ukjent', firstChannel: 'Ukjent', campaign: 'Ingen kjent kampanje' });
+  assert.deepEqual(values({}, { utm_source: 'Instagram', first_utm_source: 'fb', utm_campaign: 'Jul' }), { channel: 'Meta', firstChannel: 'Meta', campaign: 'Jul' });
+  assert.deepEqual(values({}, { utm_source: 'NBCC', first_utm_source: 'resend' }), { channel: 'nbcc', firstChannel: 'E-post', campaign: 'Ingen kjent kampanje' });
+  // A click ID names the latest channel, and is never itself a value.
+  const clicked = values({ click_id: { gclid: 'secret-click-id' } }, {});
+  assert.deepEqual(clicked, { channel: 'Google', firstChannel: 'Ukjent', campaign: 'Ingen kjent kampanje' });
+  assert.equal(values({}, { utm_source: 'constructor' }).channel, 'constructor');
+  assert.equal(values({ campaign: { campaign_name: 'kunde@example.no' } }, {}).campaign, 'Ingen kjent kampanje');
+  assert.equal(values({}, { utm_campaign: 'x'.repeat(400) }).campaign.length, 100);
 });
