@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
       paymentCartId = existingId;
     } else {
       const result = await mutateCart(
-        { action: "add", ...parsed.data, quantity: 1 }, existingId, buyerIp(request),
+        { action: "add", ...parsed.data }, existingId, buyerIp(request),
         cartAbuseGuard(buyerIp(request), request.headers.get("user-agent")),
       );
       cartId = result.id;

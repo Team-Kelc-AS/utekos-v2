@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { changeCart, useCartState } from "@/lib/cart/client";
 
+import { useProductQuantity } from "./ProductQuantity";
 import styles from "./commerce.module.css";
 export function AddToCart({
   handle,
@@ -21,6 +22,7 @@ export function AddToCart({
 }) {
   const { pending } = useCartState();
   const [adding, setAdding] = useState(false);
+  const { quantity, setQuantity } = useProductQuantity();
   const unavailableLabel =
     customUnavailableLabel ??
     (handle === "utekos-dun" ? "Kommer snart" : "Utsolgt");
@@ -28,7 +30,8 @@ export function AddToCart({
     if (pending || adding) return;
     setAdding(true);
     try {
-      await changeCart({ action: "add", handle, variantId, quantity: 1 });
+      if (await changeCart({ action: "add", handle, variantId, quantity }))
+        setQuantity(1);
     } finally {
       setAdding(false);
     }

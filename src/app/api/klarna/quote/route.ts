@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     if (product.isGiftCard) return json({ checkoutMethod: 'shopify' });
     const lines = current?.order_lines ?? [];
     const line = lines.find(item => item.reference === variantId);
-    const quantity = (line?.quantity ?? 0) + 1;
+    const quantity = (line?.quantity ?? 0) + selection.data.quantity;
     if (quantity > MAX_QUANTITY_PER_VARIANT) return json({ error: QUANTITY_LIMIT_MESSAGE }, 422);
     if (!variant.availableForSale || variant.currentlyNotInStock ||
         (variant.quantityAvailable !== null && quantity > variant.quantityAvailable)) {

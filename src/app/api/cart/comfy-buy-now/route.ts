@@ -5,11 +5,15 @@ import {
   COMFY_BUY_NOW_CART_COOKIE,
   comfyBuyNowVariants,
 } from "@/lib/cart/comfyBuyNow";
+import { MAX_QUANTITY_PER_VARIANT } from "@/lib/cart/limits";
 import { mutateCart } from "@/lib/cart/mutations";
 import { CartError, cartView, readCart } from "@/lib/cart/server";
 import { buyerIp, privateHeaders, sameOrigin } from "@/lib/cart/request";
 
-const inputSchema = z.strictObject({ size: z.enum(["xs", "xl"]) });
+const inputSchema = z.strictObject({
+  size: z.enum(["xs", "xl"]),
+  quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_VARIANT).default(1),
+});
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) {
@@ -42,13 +46,13 @@ export async function POST(request: NextRequest) {
   try {
     const variantId = comfyBuyNowVariants[parsed.data.size];
     const result = await mutateCart(
-      { action: "add", handle: "comfyrobe", variantId, quantity: 1 },
+      { action: "add", handle: "comfyrobe", variantId, quantity: parsed.data.quantity },
       undefined,
       buyerIp(request),
     );
     const cart = await cartView(await readCart(result.id, buyerIp(request)), buyerIp(request));
     if (
-      cart.totalQuantity !== 1 ||
+      cart.totalQuantity !== parsed.data.quantity ||
       cart.lines.length !== 1 ||
       cart.lines[0].variantId !== variantId ||
       !cart.lines[0].available ||

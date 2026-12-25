@@ -96,7 +96,6 @@ export async function POST(request: NextRequest) {
     if (parsed.data.buyNowSize) {
       const variantId = comfyBuyNowVariants[parsed.data.buyNowSize];
       if (
-        view.totalQuantity !== 1 ||
         view.lines.length !== 1 ||
         view.lines[0].variantId !== variantId ||
         !view.lines[0].available

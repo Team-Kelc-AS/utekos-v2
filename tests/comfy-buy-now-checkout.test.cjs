@@ -99,3 +99,21 @@ test('checkout preparation reads the isolated buy-now cart and rejects another v
   assert.match((await retired.json()).error, /utgått modell/);
   assert.equal(calls.filter(call => call[0] === 'attributes').length, 1);
 });
+
+test('buy-now passes on the chosen quantity and refuses a cart Shopify reduced', async () => {
+  const cart = cartFor('xs');
+  const quantities = [];
+  const api = loadTypeScript('app/api/cart/comfy-buy-now/route.ts', { globals: { TextEncoder }, mocks: {
+    'next/server': { NextResponse },
+    '@/lib/cart/mutations': { mutateCart: async operation => { quantities.push(operation.quantity); return { id: fullId, warnings: [] }; } },
+    '@/lib/cart/server': { CartError, readCart: async () => cart, cartView: async raw => raw },
+  } });
+  const send = quantity => api.POST(new NextRequest('https://utekos.no/api/cart/comfy-buy-now', {
+    method: 'POST', headers: { origin: 'https://utekos.no' }, body: JSON.stringify({ size: 'xs', quantity }),
+  }));
+  cart.totalQuantity = 2;
+  assert.equal((await send(2)).status, 200);
+  assert.equal((await send(3)).status, 409);
+  assert.equal((await send(11)).status, 400);
+  assert.deepEqual(quantities, [2, 3]);
+});

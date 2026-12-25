@@ -122,3 +122,11 @@ test('denied storage still deduplicates within the page', () => {
   assert.equal(claim('add_to_cart', 'cart', variantId, 1000), true);
   assert.equal(claim('add_to_cart', 'cart', variantId, 1001), false);
 });
+
+test('Klarna and buy now accept a chosen quantity within the limit and default to one', () => {
+  const { prepareSchema } = loadTypeScript('lib/klarna/contracts.ts');
+  const selection = { handle: 'utekos-techdown', variantId };
+  assert.equal(prepareSchema.parse(selection).quantity, 1);
+  assert.equal(prepareSchema.parse({ ...selection, quantity: 10 }).quantity, 10);
+  for (const quantity of [0, 1.5, 11]) assert.equal(prepareSchema.safeParse({ ...selection, quantity }).success, false);
+});

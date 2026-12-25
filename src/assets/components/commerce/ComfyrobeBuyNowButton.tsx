@@ -7,6 +7,7 @@ import {
   persistCheckoutPreparation,
   reportCartMutation,
 } from "@/lib/cart/tracking";
+import { useProductQuantity } from "./ProductQuantity";
 
 export function ComfyrobeBuyNowButton({
   size,
@@ -17,6 +18,7 @@ export function ComfyrobeBuyNowButton({
   className: string;
   children: ReactNode;
 }) {
+  const { quantity } = useProductQuantity();
   const inFlight = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export function ComfyrobeBuyNowButton({
       const response = await fetch("/api/cart/comfy-buy-now", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ size }),
+        body: JSON.stringify({ size, quantity }),
       });
       const result = (await response.json()) as CartResult & { error?: string };
       if (!response.ok) {

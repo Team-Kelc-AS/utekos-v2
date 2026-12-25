@@ -31,6 +31,11 @@ import { ProductGallery } from "./ProductGallery";
 import { VariantOptions } from "./VariantOptions";
 import { OsCaravanSizeGuideDialog } from "@/components/size-guide/os-caravan/OsCaravanSizeGuideDialog";
 import { getProductSizeGuideDialogContent } from "@/lib/products/getProductSizeGuideContent";
+import {
+  ProductQuantityProvider,
+  ProductQuantitySelector,
+  ProductQuantitySuffix,
+} from "@/components/commerce/ProductQuantity";
 import { AddToCart } from "@/components/commerce/AddToCart";
 import { Waitlist } from "@/components/waitlist/Waitlist";
 import { getWaitlistProduct } from "@/lib/waitlist/products";
@@ -131,7 +136,14 @@ export async function SelectedProduct({
     />
   );
   return (
-    <>
+    <ProductQuantityProvider
+      key={product.id}
+      variantId={variant.id}
+      // Gift cards and backorders can be sold without units in stock.
+      stock={!isGiftCard && variant.quantityAvailable && variant.quantityAvailable > 0
+        ? variant.quantityAvailable : null}
+      separateCart={!!comfyCheckoutButton}
+    >
       <div
         className={`${styles.grid} ${isTechDown ? styles.techDown : ""} ${giftLayout ? giftStyles.gift : ""}`}
         data-product-variant={variant.id}
@@ -250,6 +262,7 @@ export async function SelectedProduct({
             </p>
           )}
           {isTechDown && variant.availableForSale && <GavebevisChoice />}
+          {variant.availableForSale && <ProductQuantitySelector />}
           <div className={styles.purchaseActions}>
             {comingSoon ? (
               <>
@@ -359,6 +372,7 @@ export async function SelectedProduct({
                   {formatMoney(variant.price)}
                 </>
               )}
+              <ProductQuantitySuffix />
             </span>
           </div>
           <div>
@@ -373,6 +387,6 @@ export async function SelectedProduct({
           </div>
         </PurchaseBar>
       )}
-    </>
+    </ProductQuantityProvider>
   );
 }

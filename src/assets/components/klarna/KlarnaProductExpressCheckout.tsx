@@ -8,13 +8,14 @@ import { matchesAuthorization, type ExpressQuote } from '@/lib/klarna/quote';
 import { completeKlarnaExpressCheckout, KlarnaCompletionError } from './completeKlarnaExpressCheckout';
 import { loadKlarnaExpressCheckoutSdk, loadKlarnaPublicConfig } from './loadKlarna';
 import type { KlarnaAuthorizationResult, KlarnaAuthorize, KlarnaButtonShape } from './types';
+import { useProductQuantity } from '@/components/commerce/ProductQuantity';
 import styles from './KlarnaExpressCheckoutButton.module.css';
 
 type Prepared = CartResult & (
   | { checkoutMethod: 'shopify' }
   | { checkoutMethod?: 'klarna'; orderPayload: KlarnaExpressOrderPayload; shopifyCartId: string }
 );
-type Selection = { handle: string; variantId: string; scope?: never } | { scope: 'cart'; handle?: never; variantId?: never };
+type Selection = { handle: string; variantId: string; quantity?: number; scope?: never } | { scope: 'cart'; handle?: never; variantId?: never };
 type Props = ((Selection & { onSelectSize?: never }) | {
   scope: 'select-size'; handle?: never; variantId?: never; onSelectSize: () => void;
 }) & {
@@ -50,7 +51,8 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
   const slotRef = useRef<HTMLDivElement>(null);
   const generation = useRef(0);
   const { pending } = useCartState();
-  const current = useRef({ handle, variantId, scope, disabled, pending, quote, onPrepared, onPurchaseStart, onSelectSize });
+  const { quantity } = useProductQuantity();
+  const current = useRef({ handle, variantId, quantity, scope, disabled, pending, quote, onPrepared, onPurchaseStart, onSelectSize });
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -58,8 +60,8 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    current.current = { handle, variantId, scope, disabled, pending, quote, onPrepared, onPurchaseStart, onSelectSize };
-  }, [handle, variantId, scope, disabled, pending, quote, onPrepared, onPurchaseStart, onSelectSize]);
+    current.current = { handle, variantId, quantity, scope, disabled, pending, quote, onPrepared, onPurchaseStart, onSelectSize };
+  }, [handle, variantId, quantity, scope, disabled, pending, quote, onPrepared, onPurchaseStart, onSelectSize]);
   const standardCheckout = quote?.checkoutMethod === 'shopify';
   const fallbackRef = useRef<HTMLButtonElement>(null);
 
@@ -94,7 +96,7 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
           authorize({ auto_finalize: true, collect_shipping_address: true }, offer.orderPayload, receive);
         }
         const target: Selection = selection.scope === 'cart'
-          ? { scope: 'cart' } : { handle: selection.handle!, variantId: selection.variantId! };
+          ? { scope: 'cart' } : { handle: selection.handle!, variantId: selection.variantId!, quantity: selection.quantity };
         const prepared = await prepareExpressCheckout(
           () => prepare(target, selection.onPrepared),
           result => offer?.checkoutMethod === 'shopify' ? 'shopify' : result.checkoutMethod ?? 'klarna',

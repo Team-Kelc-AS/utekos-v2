@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_QUANTITY_PER_VARIANT } from '../cart/limits';
 import { isKlarnaPublicConfig } from './publicConfig';
 
 const minorAmount = z.number().int().min(0).max(200_000_000);
@@ -45,6 +46,8 @@ export const prepareSchema = z.union([
   z.strictObject({
     handle: z.string().regex(/^[a-z0-9-]{1,100}$/),
     variantId: z.string().regex(/^gid:\/\/shopify\/ProductVariant\/\d+$/),
+    // Pages opened before the quantity selector was published send no quantity.
+    quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_VARIANT).default(1),
   }),
   z.strictObject({ scope: z.literal('cart') }),
 ]);

@@ -8,7 +8,7 @@ const { loadTypeScript } = require('./load-typescript.cjs');
 
 // Execute the actual Express component callbacks with a fake SDK, HTTP and hooks.
 // This never loads a browser SDK, submits an order or contacts Shopify/Klarna.
-async function harness({ disabled = false, prepareError = false, scope, quote, orderPayload = {} } = {}) {
+async function harness({ disabled = false, prepareError = false, scope, quote, quantity = 1, orderPayload = {} } = {}) {
   const calls = [], effects = [], refs = [];
   let click, ready, completed = 0;
   const react = {
@@ -32,6 +32,7 @@ async function harness({ disabled = false, prepareError = false, scope, quote, o
   const mocks = {
     react, 'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
     '@/lib/cart/client': cartApi,
+    '@/components/commerce/ProductQuantity': { useProductQuantity: () => ({ quantity }) },
     '@/lib/klarna/quote': loadTypeScript('lib/klarna/quote.ts'),
     './completeKlarnaExpressCheckout': { completeKlarnaExpressCheckout: async () => { completed++; }, KlarnaCompletionError: class extends Error {} },
     './loadKlarna': { loadKlarnaPublicConfig: async () => ({ client_id: 'test' }), loadKlarnaExpressCheckoutSdk: async () => {} },
@@ -55,13 +56,13 @@ async function harness({ disabled = false, prepareError = false, scope, quote, o
 }
 
 test('the actual Klarna callback prepares the exact selected variant once on double click and releases on cancellation', async () => {
-  const h = await harness();
+  const h = await harness({ quantity: 3 });
   let cancel;
   const authorize = (_options, _payload, callback) => { cancel = callback; };
   h.click()(authorize); h.click()(authorize);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(h.calls.length, 1);
-  assert.deepEqual(h.calls[0].body, { handle: 'utekos-mikrofiber', variantId: 'gid://shopify/ProductVariant/42903231037688' });
+  assert.deepEqual(h.calls[0].body, { handle: 'utekos-mikrofiber', variantId: 'gid://shopify/ProductVariant/42903231037688', quantity: 3 });
   assert.equal(h.cartApi.useCartState().pending, true);
   cancel({ approved: false });
   assert.equal(h.cartApi.useCartState().pending, false);
