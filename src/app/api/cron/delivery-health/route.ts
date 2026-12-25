@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto'
-import { metric } from '@vercel/functions'
 import { z } from 'zod'
 import { catalogClient } from '@/lib/ai-catalog/catalogClient'
+import { productionMetric } from '@/lib/observability/productionMetric'
 
 const transitions = z.array(z.object({
   platform: z.string().regex(/^[a-z0-9_]+$/),
@@ -28,15 +28,16 @@ export async function GET(request: Request) {
       const { state, platform, issue } = change
       if (state === 'open') console.error('delivery.alert.open', change)
       else console.info('delivery.alert.resolved', change)
-      metric('delivery.alert.count', 1, { state, platform, issue })
+      productionMetric('delivery.alert.count', 1, { state, platform, issue })
     }
-    metric('delivery.health.check.count', 1, { status: 'ok' })
+    productionMetric('delivery.health.check.count', 1, { status: 'ok' })
     // Vercel Alerts observes 207 while incidents are open and 5xx on monitor errors.
     return Response.json({ changes, openCount }, {
       status: openCount ? 207 : 200, headers: { 'Cache-Control': 'no-store' }
     })
   } catch {
     console.error('delivery.health.check.failed')
+    productionMetric('delivery.health.check.count', 1, { status: 'error' })
     return Response.json({ error: 'check_failed' }, { status: 503 })
   }
 }

@@ -1,5 +1,5 @@
 import 'server-only';
-import { metric } from '@vercel/functions';
+import { productionMetric } from '@/lib/observability/productionMetric';
 import {
   isObject, logStorageFailure, metaWebhookEvents, readSignedJson, storeMetaWebhookEvents, verifyMetaWebhook,
   webhookResponse, type StoreMetaWebhookEvents,
@@ -69,7 +69,7 @@ export function reportCatalogEvents(events: CatalogWebhookEvent[]) {
     // Meta documents "Finished", but delivered payloads use "finished"; treat both as success.
     const log = event.status.toLowerCase() === 'finished' ? console.info : console.warn;
     log('meta_catalog_webhook', event);
-    metric('meta_catalog.webhook_event', 1, { field: event.field, status: event.status });
+    productionMetric('meta_catalog.webhook_event', 1, { field: event.field, status: event.status });
   }
 }
 

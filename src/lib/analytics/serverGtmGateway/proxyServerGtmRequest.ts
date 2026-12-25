@@ -1,4 +1,5 @@
-import { metric } from '@vercel/functions'
+import type { metric } from '@vercel/functions'
+import { productionMetric } from '@/lib/observability/productionMetric'
 import { inboundEvent, issueReceipt, receiptHeader, type TraceLink } from './deliveryReceipt'
 import {
   buildServerGtmRequestHeaders,
@@ -25,6 +26,10 @@ const gatewayFailureHeaders = {
 
 type RecordMetric = typeof metric
 
+// Same rule as `isAutomatedUserAgent` in utekos-tracking-backend.
+const AUTOMATED_USER_AGENT =
+  /bot|spider|crawler|headless|lighthouse|synthetic|facebookexternalhit|meta-(?:external|webindexer)|google-inspectiontool|googleother|google-agent|feedfetcher|mediapartners-google|google-read-aloud|google-site-verification|playwright|curl\/|wget\//i
+
 // Low-cardinality route label: never the raw path, which carries IDs.
 function serverGtmRoute(pathname: string | undefined) {
   if (!pathname) return 'invalid'
@@ -40,13 +45,15 @@ function recordServerGtmRequest(
     client_ip: ServerGtmClientIpFamily
     route: string
     status: number
+    traffic: 'bot' | 'visitor'
   }
 ) {
   try {
     recordMetric('sgtm.proxy.request.count', 1, {
       client_ip: attributes.client_ip,
       route: attributes.route,
-      status: String(attributes.status)
+      status: String(attributes.status),
+      traffic: attributes.traffic
     })
   } catch {
     // Observability must never break the visitor's tracking request.
@@ -72,7 +79,8 @@ function recordGatewayObservability(
   recordServerGtmRequest(recordMetric, {
     client_ip: params.clientIp,
     route: params.route,
-    status: params.status
+    status: params.status,
+    traffic: AUTOMATED_USER_AGENT.test(params.request.headers.get('user-agent') ?? '') ? 'bot' : 'visitor'
   })
   try {
     scheduleObservation(
@@ -96,7 +104,7 @@ export async function proxyServerGtmRequest(
   request: Request,
   context: ServerGtmRouteContext,
   fetchImpl: typeof fetch = fetch,
-  recordMetric: RecordMetric = metric,
+  recordMetric: RecordMetric = productionMetric,
   scheduleObservation: ScheduleSgtmEdgeObservation = scheduleSgtmEdgeObservation
 ) {
   const startedAt = performance.now()

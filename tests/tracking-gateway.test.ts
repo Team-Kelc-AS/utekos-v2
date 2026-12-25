@@ -108,9 +108,14 @@ test('Stape gateway records one request metric with the IP family, never the IP'
       return new Response(null, { status: fixture.upstream })
     }, record)
     assert.equal(String(response.status), fixture.tags.status)
-    assert.deepEqual(recorded, [['sgtm.proxy.request.count', 1, fixture.tags]])
+    assert.deepEqual(recorded, [['sgtm.proxy.request.count', 1, { ...fixture.tags, traffic: 'visitor' }]])
     assert.ok(!JSON.stringify(recorded).includes(fixture.ip ?? 'no-ip'))
   }
+  recorded.length = 0
+  await proxyServerGtmRequest(new Request('https://utekos.no/__sgtm/data', {
+    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Usercentricsbot/1.0)' },
+  }), { params: Promise.resolve({ path: ['data'] }) }, async () => new Response(null, { status: 200 }), record)
+  assert.deepEqual(recorded[0]?.[2], { client_ip: 'missing', route: 'other', status: '200', traffic: 'bot' })
   // A failing metric sink must not break the visitor request.
   const response = await proxyServerGtmRequest(new Request('https://utekos.no/__sgtm/data'),
     { params: Promise.resolve({ path: ['data'] }) },
