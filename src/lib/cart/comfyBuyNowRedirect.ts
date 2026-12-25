@@ -21,6 +21,7 @@ import { privateHeaders } from "./request";
 import { resolveCampaignAttribution } from "@/lib/analytics/campaignAttributionSessionStore";
 import { resolveTrackingAuthorization } from "@/lib/consent/resolveTrackingAuthorization";
 
+const MAX_CHECKOUT_LINK_LENGTH = 8000;
 const clickParameters = [
   "ctwa_clid",
   "dclid",
@@ -87,7 +88,7 @@ export function GET(request: NextRequest) {
     });
   }
   if (
-    request.url.length > 8000 ||
+    request.url.length > MAX_CHECKOUT_LINK_LENGTH ||
     [
       ...request.nextUrl.searchParams.values(),
       ...Object.values(browserCookies).map(
@@ -185,7 +186,15 @@ export function GET(request: NextRequest) {
   if (isInternalTrafficCookieValue(request.cookies.get(INTERNAL_TRAFFIC_COOKIE)?.value)) {
     checkout.searchParams.set(`attributes[${INTERNAL_TRAFFIC_COOKIE}]`, "1");
   }
-  if (checkout.href.length > 8000) return oversizedLink();
+  if (checkout.href.length > MAX_CHECKOUT_LINK_LENGTH) {
+    // The page address repeats the whole incoming link. Shorten that copy before
+    // turning a buyer away; the IDs and labels are still passed on their own.
+    checkout.searchParams.set(
+      "attributes[utekos_page_url]",
+      `${request.nextUrl.origin}${request.nextUrl.pathname}`,
+    );
+  }
+  if (checkout.href.length > MAX_CHECKOUT_LINK_LENGTH) return oversizedLink();
   const response = NextResponse.redirect(checkout, 307);
   response.headers.set("Cache-Control", privateHeaders["Cache-Control"]);
   response.headers.set("CDN-Cache-Control", "no-store");

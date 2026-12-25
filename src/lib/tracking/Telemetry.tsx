@@ -2,21 +2,13 @@
 
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
-import { withoutTrackingQuery } from '@/lib/analytics/withoutTrackingQuery'
-import { withUtmQueryOnly } from '@/lib/analytics/utmTouch'
 import { isTrackingOrigin, productionTrackingEnabled } from './environment'
 import { useBrowserTrackingEnabled } from './useBrowserTrackingEnabled'
 
+// The address is sent as observed: UTM labels, click IDs and other parameters.
 function beforeSend<T extends { url: string }>(event: T): T | null {
   if (!productionTrackingEnabled() || !isTrackingOrigin(event.url)) return null
-  return { ...event, url: withoutTrackingQuery(event.url) }
-}
-
-// Web Analytics derives its UTM dimensions from the page URL. Campaign labels
-// are kept; click IDs, discount codes and other parameters are still removed.
-function analyticsBeforeSend<T extends { url: string }>(event: T): T | null {
-  if (!productionTrackingEnabled() || !isTrackingOrigin(event.url)) return null
-  return { ...event, url: withUtmQueryOnly(event.url) }
+  return event
 }
 
 export function Telemetry() {
@@ -27,7 +19,7 @@ export function Telemetry() {
     <>
       <Analytics
         mode="production"
-        beforeSend={analyticsBeforeSend}
+        beforeSend={beforeSend}
       />
       <SpeedInsights
         beforeSend={beforeSend}

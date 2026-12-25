@@ -140,6 +140,7 @@ test('marketing denial does not pass cookie or URL Meta identity to checkout', (
   assert.equal(url.searchParams.get('attributes[_fbc]'), null);
   assert.equal(url.searchParams.get('attributes[fbclid]'), null);
   assert.equal(url.searchParams.get('fbclid'), null);
+  assert.equal(url.searchParams.get('attributes[utekos_page_url]'), 'https://utekos.no/comfyrobe-xs');
   assert.equal(deniedLogs.at(-1)?.[1]?.has_fbclid, false);
   assert.equal(deniedLogs.at(-1)?.[1]?.click_fingerprint, undefined);
   assert.equal(deniedLogs.at(-1)?.[1]?.has_checkout_fbclid, false);
@@ -221,6 +222,21 @@ test('oversized marketing parameters fail explicitly instead of silently disappe
   const response = GET(new NextRequest(`https://utekos.no/comfy-xs?utm_campaign=${'x'.repeat(3001)}`));
   assert.equal(response.status, 414);
   assert.equal(response.headers.get('location'), null);
+});
+
+test('the order keeps the whole link, and a long link still reaches checkout', () => {
+  const short = 'https://utekos.no/comfy-xs?utm_source=facebook&fbclid=ObservedClick&ref=a%20b';
+  const shortUrl = new URL(GET(new NextRequest(short)).headers.get('location'));
+  assert.equal(shortUrl.searchParams.get('attributes[utekos_page_url]'), short);
+
+  const long = `https://utekos.no/comfy-xs?fbclid=ObservedClick&utm_campaign=${'x'.repeat(2000)}&ref=${'%C3%B8'.repeat(150)}`;
+  const response = GET(new NextRequest(long));
+  assert.equal(response.status, 307);
+  const url = new URL(response.headers.get('location'));
+  assert.ok(url.href.length <= 8000);
+  assert.equal(url.searchParams.get('attributes[utekos_page_url]'), 'https://utekos.no/comfy-xs');
+  assert.equal(url.searchParams.get('attributes[fbclid]'), 'ObservedClick');
+  assert.equal(url.searchParams.get('utm_campaign'), 'x'.repeat(2000));
 });
 
 test('switching Comfyrobe size keeps campaign parameters and never retains the old variant selection', () => {

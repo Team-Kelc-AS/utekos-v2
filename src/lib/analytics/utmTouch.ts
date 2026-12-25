@@ -286,17 +286,3 @@ export function campaignFunnelProperties(
     ...(campaign ? { utm_campaign: campaign } : {})
   }
 }
-
-// Web Analytics reads campaign labels from the page URL. Keep only validated
-// UTM labels; click IDs, discount codes and other parameters stay removed.
-export function withUtmQueryOnly(value: string): string {
-  if (!value) return value
-  try {
-    const url = new URL(value)
-    const touch = readUtmTouch(url.searchParams)
-    const query = touch ? serializeUtmTouch(touch) : undefined
-    return `${url.origin}${url.pathname}${query ? `?${query}` : ''}`
-  } catch {
-    return ''
-  }
-}

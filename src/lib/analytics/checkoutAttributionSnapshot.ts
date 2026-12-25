@@ -84,9 +84,10 @@ const identifierMapSchema = z.record(
   z.string().check(z.minLength(1)),
   identifierValueSchema
 )
+const MAX_ATTRIBUTION_URL_LENGTH = 4096
 const attributionUrlSchema = z
   .string()
-  .check(z.url(), z.maxLength(4096))
+  .check(z.url(), z.maxLength(MAX_ATTRIBUTION_URL_LENGTH))
 const capturedAtSchema = z
   .string()
   .check(z.iso.datetime({ offset: true }))
@@ -134,13 +135,21 @@ type CheckoutAttributionSource = {
 
 type OrderNoteAttribute = { name: string; value: string }
 
-function sanitizeAttributionUrl(value: string | undefined) {
+// Keeps the address exactly as observed, including IDs and other parameters.
+// Without marketing consent the address is origin and path, as on every event.
+// So is an address the snapshot schema cannot hold: a long URL never blocks the
+// checkout.
+function attributionUrlForSnapshot(
+  value: string | undefined,
+  hasMarketingConsent: boolean
+) {
   if (!value) return undefined
+  if (hasMarketingConsent && value.length <= MAX_ATTRIBUTION_URL_LENGTH) {
+    return value
+  }
 
   const url = new URL(value)
-  url.hash = ''
-  url.search = ''
-  return url.href
+  return `${url.origin}${url.pathname}`
 }
 
 function compactRecord(input: Record<string, string>) {
@@ -237,11 +246,19 @@ export function createCheckoutAttributionSnapshot(
       { user_data: source.user_data }
     : {}),
     ...(hasPermittedPurpose && source.page_url ?
-      { page_url: sanitizeAttributionUrl(source.page_url) }
+      {
+        page_url: attributionUrlForSnapshot(
+          source.page_url,
+          hasMarketingConsent
+        )
+      }
     : {}),
     ...(hasPermittedPurpose && source.referrer_url ?
       {
-        referrer_url: sanitizeAttributionUrl(source.referrer_url)
+        referrer_url: attributionUrlForSnapshot(
+          source.referrer_url,
+          hasMarketingConsent
+        )
       }
     : {})
   })
