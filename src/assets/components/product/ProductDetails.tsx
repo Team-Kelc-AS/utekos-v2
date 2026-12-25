@@ -96,7 +96,12 @@ export function ProductDetails({
           </Accordion>
         </section>
       )}
-      <div className={styles.reviewColumn}>
+      {/* The reviews sit outside the purchase section that names the route, so
+          they name it here. Without it their section view is never recorded. */}
+      <div
+        className={styles.reviewColumn}
+        data-tracking-route={`/produkter/${handle}`}
+      >
         <Suspense fallback={null}>
           {handle === "comfyrobe" ? <StoreReviewList /> : <ProductReviewList productId={productId} />}
         </Suspense>

@@ -368,6 +368,40 @@ test('the product page marks its visible title row as the product view target', 
   assert.match(source, /<div className=\{styles\.titleRow\} data-tracking-view-target>/);
 });
 
+test('reviews below the purchase section report one section view only when they name the route', async t => {
+  for (const marked of [false, true]) {
+    const api = await fixture(t);
+    await api.waitFor('page_view');
+    // Same structure as the product page: the reviews are a later sibling of the
+    // element that carries the product route, and they stream in after hydration.
+    await api.page.evaluate(marked => {
+      const column = document.createElement('div');
+      if (marked) column.setAttribute('data-tracking-route', location.pathname);
+      column.style.marginTop = '1500px';
+      document.body.append(column);
+      setTimeout(() => {
+        column.innerHTML = '<section id="produktomtaler" data-journey-section="reviews" style="height:300px">Reviews</section>';
+      }, 50);
+    }, marked);
+    await api.page.waitForSelector('#produktomtaler');
+    const reviews = () => api.journey('section_view').filter(event => event.data.section_id === 'reviews');
+    await api.page.waitForTimeout(1300);
+    assert.equal(reviews().length, 0, 'reviews below the fold are not viewed');
+    await api.page.locator('#produktomtaler').scrollIntoViewIfNeeded();
+    await api.page.waitForTimeout(1500);
+    await api.page.evaluate(() => window.scrollTo(0, 0));
+    await api.page.waitForTimeout(100);
+    await api.page.locator('#produktomtaler').scrollIntoViewIfNeeded();
+    await api.page.waitForTimeout(1500);
+    assert.equal(reviews().length, marked ? 1 : 0);
+  }
+});
+
+test('the product page names the route around its reviews', () => {
+  const source = fs.readFileSync(path.join(root, 'src/assets/components/product/ProductDetails.tsx'), 'utf8');
+  assert.match(source, /className=\{styles\.reviewColumn\}\s+data-tracking-route=\{`\/produkter\/\$\{handle\}`\}/);
+});
+
 test('size guide dialog reports each opening without counting closing or other dialogs as accordion interactions', async t => {
   const api = await fixture(t);
   await api.waitFor('view_item');
