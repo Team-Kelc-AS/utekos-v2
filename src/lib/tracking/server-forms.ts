@@ -12,6 +12,7 @@ import { canonicalGenerateLeadSchema, buildGenerateLeadDataLayerEvent, type Gene
 import { BRIDGE_URL } from './bridge-contract';
 import { identityCookieHeader, verifiedFacebookLoginId } from './backend';
 import { productionTrackingEnabled, isTrackingOrigin } from './environment';
+import { acceptedVercelInteractionEvent, scheduleVercelInteractionEvent } from './vercelCommerceEvents';
 
 /** The same accepted Resend receipt keeps the same lead ID across lost responses. */
 export function submissionIdFromReceipt(receiptId: string) {
@@ -60,14 +61,20 @@ export async function recordAcceptedForm(form: FormData, formId: string, submiss
     const context = await formRequest(form); if (!context) return;
     const tracking = context.trackingContext;
     const browserIds = extractBrowserIds(tracking.cookie_header, tracking.consent);
-    await submitOperation(context.request, '/api/events/form-submit', {
+    const event = {
       schema_version: 1, event_name: 'form_submit', source: 'server', environment: 'production',
       event_id: submissionId, event_time: new Date().toISOString(), consent: resolveTrackingAuthorization(),
       page_url: tracking.page_url, ...(tracking.page_view_id ? { page_view_id: tracking.page_view_id } : {}),
       ...(tracking.journey_id ? { journey_id: tracking.journey_id } : {}),
       ...(browserIds ? { browser_id: browserIds } : {}),
       custom_data: { submission_id: submissionId, form_id: formId, form_name: formId, result: 'accepted' },
-    });
+    };
+    const result = await submitOperation(context.request, '/api/events/form-submit', event);
+    scheduleVercelInteractionEvent(
+      acceptedVercelInteractionEvent('/api/events/form-submit', result.httpStatus,
+        Buffer.from(JSON.stringify(event))),
+      context.request.headers.get('user-agent'), ipAddress(context.request),
+    );
   } catch { console.error('form_tracking_unverified', { formId }); }
 }
 export async function recordAcceptedWaitlist(form: FormData, input: { receiptId: string; email: string; phone: string; firstName: string }): Promise<GenerateLeadDataLayerEvent | undefined> {

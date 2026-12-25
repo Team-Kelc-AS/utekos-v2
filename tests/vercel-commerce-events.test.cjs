@@ -10,15 +10,19 @@ function harness() {
     mocks: {
       '@vercel/analytics/server': { track: async (...args) => tracked.push(args) },
       'next/server': { after: callback => callbacks.push(callback) },
+      'node:net': require('node:net'),
     },
     globals: { Buffer, TextEncoder },
   });
   return { ...subject, callbacks, tracked };
 }
 
+const EVENT_ID = 'f347309b-4727-4826-866b-e5584105527a';
+
 function body(name, analytics = 'granted') {
   return Buffer.from(JSON.stringify({
     event_name: name,
+    event_id: EVENT_ID,
     consent: { analytics },
     custom_data: { currency: 'NOK', value: 845, customer_email: 'private@example.test' },
   }));
@@ -70,7 +74,7 @@ test('accepted add_to_cart and begin_checkout create only consented, minimal Ver
   for (const callback of subject.callbacks) await callback();
   assert.deepEqual(subject.tracked.map(call => call[0]), ['add_to_cart', 'begin_checkout']);
   for (const call of subject.tracked) {
-    assert.deepEqual(JSON.parse(JSON.stringify(call[1])), { currency: 'NOK', value: 845 });
+    assert.deepEqual(JSON.parse(JSON.stringify(call[1])), { currency: 'NOK', value: 845, event_id: EVENT_ID });
     assert.equal(call[2].headers.cookie, undefined);
     assert.equal(call[2].headers['x-forwarded-for'], '192.0.2.10');
     assert.equal(JSON.stringify(call).includes('private@example.test'), false);

@@ -15,7 +15,7 @@ function harness({ validToken = true, enabled = true } = {}) {
         checks.push(args);
         if (!validToken) throw new Error('invalid signature');
       } },
-      '@/lib/tracking/environment': {
+      './environment': {
         productionTrackingEnabled: () => enabled,
         isTrackingOrigin: url => new URL(url).origin === 'https://utekos.no',
       },
@@ -33,7 +33,7 @@ function request(body = { event_id: EVENT_ID, currency: 'NOK', value: 845 }, tok
   });
 }
 
-test('purchase route verifies backend identity and submits only purchase value and currency', async () => {
+test('purchase route verifies backend identity and submits only purchase ID, value and currency', async () => {
   const subject = harness();
   const result = await subject.POST(request({ event_id: EVENT_ID, currency: 'NOK', value: 845 }));
   assert.equal(result.status, 202);
@@ -44,7 +44,7 @@ test('purchase route verifies backend identity and submits only purchase value a
   assert.equal(subject.checks[0][1].audience, ENDPOINT);
   assert.equal(subject.tracked.length, 1);
   assert.equal(subject.tracked[0][0], 'purchase');
-  assert.deepEqual(JSON.parse(JSON.stringify(subject.tracked[0][1])), { currency: 'NOK', value: 845 });
+  assert.deepEqual(JSON.parse(JSON.stringify(subject.tracked[0][1])), { event_id: EVENT_ID, currency: 'NOK', value: 845 });
 });
 
 test('purchase route rejects missing or invalid identity, invalid body and disabled tracking', async () => {
@@ -72,7 +72,7 @@ test('a paid order with first-party UTM labels adds one campaign_purchase step',
     ['campaign_purchase', { utm_source: 'fb', utm_campaign: '1202' }],
     ['campaign_first_purchase', { utm_source: source, utm_campaign: campaign }],
   ]);
-  assert.deepEqual(JSON.parse(JSON.stringify(subject.tracked[0][1])), { currency: 'NOK', value: 845 });
+  assert.deepEqual(JSON.parse(JSON.stringify(subject.tracked[0][1])), { event_id: EVENT_ID, currency: 'NOK', value: 845 });
   assert.deepEqual(JSON.parse(JSON.stringify(subject.tracked[1][1])), { utm_source: source, utm_campaign: campaign });
   // The live backend still sends only utm_campaign until it is upgraded.
   const campaignOnly = harness();
