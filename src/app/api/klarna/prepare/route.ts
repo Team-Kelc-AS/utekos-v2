@@ -6,6 +6,7 @@ import {
 } from "@/lib/klarna/server";
 import { buyerIp, privateHeaders, sameOrigin } from "@/lib/cart/request";
 
+import { cartAbuseGuard } from "@/lib/cart/abuseGuard";
 import type { CartResult } from "@/lib/cart/types";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/dist/server/web/spec-extension/response";
@@ -43,6 +44,7 @@ export async function POST(request: NextRequest) {
     } else {
       const result = await mutateCart(
         { action: "add", ...parsed.data, quantity: 1 }, existingId, buyerIp(request),
+        cartAbuseGuard(buyerIp(request), request.headers.get("user-agent")),
       );
       cartId = result.id;
       paymentCartId = result.id;

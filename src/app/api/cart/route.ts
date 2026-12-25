@@ -1,4 +1,6 @@
 import { mutateCart } from '@/lib/cart/mutations';
+import { cartAbuseGuard } from '@/lib/cart/abuseGuard';
+import { CartBlockedError } from '@/lib/cart/error';
 import { after, type NextRequest } from 'next/server';
 import { NextResponse } from 'next/dist/server/web/spec-extension/response';
 import { z } from 'zod';
@@ -13,6 +15,9 @@ const operationSchema = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('remove'), lineId: z.string().min(1).max(1024) }),
 ]);
 function errorResponse(error: unknown) {
+  if (error instanceof CartBlockedError) {
+    return NextResponse.json({ error: error.message, blockedUntil: error.blockedUntil }, { status: error.status, headers: privateHeaders });
+  }
   return NextResponse.json({ error: error instanceof CartError ? error.message : 'Handlekurven er midlertidig utilgjengelig. Prøv igjen.' }, { status: error instanceof CartError ? error.status : 502, headers: privateHeaders });
 }
 export async function GET(request: NextRequest) {
@@ -29,7 +34,8 @@ export async function POST(request: NextRequest) {
   const parsed = operationSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Kontroller variant og antall.' }, { status: 400, headers: privateHeaders });
   try {
-    const result = await mutateCart(parsed.data, request.cookies.get(CART_COOKIE)?.value, buyerIp(request));
+    const result = await mutateCart(parsed.data, request.cookies.get(CART_COOKIE)?.value, buyerIp(request),
+      cartAbuseGuard(buyerIp(request), request.headers.get('user-agent')));
     let klarnaSession = null;
     try { klarnaSession = readKlarnaSession(request.cookies.get(KLARNA_IDENTITY_SESSION_COOKIE)?.value); }
     catch { console.error('klarna_cart_identity_unavailable'); }

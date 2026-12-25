@@ -16,8 +16,12 @@ const CartDrawer = dynamic(() => import("./CartDrawer"), {
   ssr: false,
 });
 
+const CartBlockedDialog = dynamic(() => import("./CartBlockedDialog"), {
+  ssr: false,
+});
+
 export function CartHost() {
-  const { cart, open } = useCartState();
+  const { cart, open, blockedUntil } = useCartState();
 
   useEffect(() => {
     void initializeCart();
@@ -68,6 +72,7 @@ export function CartHost() {
       </button>
 
       {open && <CartDrawer />}
+      {blockedUntil && <CartBlockedDialog until={blockedUntil} />}
     </div>
   );
 }

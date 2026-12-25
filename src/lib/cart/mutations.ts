@@ -4,15 +4,40 @@ import { randomUUID } from "node:crypto";
 import { getProduct } from "@/lib/shopify/getProduct";
 import { publicVariants } from "@/lib/products/variants";
 import { confirmedCartMutation } from "./commerce";
+import type { CartAbuseGuard } from "./abuseGuard";
 import { CartError } from "./error";
 import { CART_FIELDS, cartRequest, type RawCart } from "./graphql";
+import {
+  MAX_QUANTITY_PER_VARIANT,
+  QUANTITY_LIMIT_MESSAGE,
+  variantQuantity,
+} from "./limits";
 import { cartView, readCart } from "./server";
-import { emptyCart, type CartOperation, type CartResult } from "./types";
+import { emptyCart, type Cart, type CartOperation, type CartResult } from "./types";
+
+// The variant an operation adds to, and the quantity it would end up with.
+// Reductions return null, so an older cart above the limit can be corrected.
+function requestedIncrease(before: Cart, operation: CartOperation) {
+  if (operation.action === "remove") return null;
+  if (operation.action === "add")
+    return {
+      variantId: operation.variantId,
+      total: variantQuantity(before, operation.variantId) + operation.quantity,
+    };
+  const line = before.lines.find((item) => item.id === operation.lineId);
+  if (!line || operation.quantity <= line.quantity) return null;
+  return {
+    variantId: line.variantId,
+    total:
+      variantQuantity(before, line.variantId) - line.quantity + operation.quantity,
+  };
+}
 
 export async function mutateCart(
   operation: CartOperation,
   id: string | undefined,
   buyerIp?: string,
+  guard?: CartAbuseGuard,
 ): Promise<CartResult & { id: string }> {
   if (operation.action === "add") {
     const product = await getProduct(operation.handle);
@@ -28,6 +53,14 @@ export async function mutateCart(
     : emptyCart;
   if (!existingId && operation.action !== "add")
     throw new CartError("Handlekurven er utløpt. Åpne den på nytt.", 409);
+  const increase = requestedIncrease(before, operation);
+  if (increase) {
+    await guard?.assertAllowed();
+    if (increase.total > MAX_QUANTITY_PER_VARIANT) {
+      await guard?.recordRejected();
+      throw new CartError(QUANTITY_LIMIT_MESSAGE);
+    }
+  }
   let name: string,
     declaration: string,
     args: string,
@@ -97,13 +130,14 @@ export async function mutateCart(
     payload.userErrors.length &&
     !(await readCart(existingId, buyerIp))
   ) {
-    return mutateCart(operation, undefined, buyerIp);
+    return mutateCart(operation, undefined, buyerIp, guard);
   }
   if (payload.userErrors.length)
     throw new CartError(payload.userErrors.map((e) => e.message).join(" "));
   if (!payload.cart)
     throw new CartError("Handlekurven kunne ikke oppdateres. Prøv igjen.", 409);
   const cart = await cartView(payload.cart, buyerIp);
+  if (increase) await guard?.recordIncrease(increase.variantId);
   return {
     id: payload.cart.id,
     cart,

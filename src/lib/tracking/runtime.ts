@@ -22,6 +22,7 @@ import { track } from "@vercel/analytics";
 import { journeyStep, sourceSignals } from "./sourceJourney";
 import { recordJourney } from "./journey";
 import { buildDataLayer } from "./data-layer";
+import { claimCartEvent } from "./cartEventGate";
 import { mirrorToClarity } from "./clarityBridge";
 import {
   subscribeStorefrontActions,
@@ -346,7 +347,12 @@ export function attachCommerceTracking() {
     } else if (name === "utekos:cart-mutation-confirmed") {
       const mutation = detail as CartMutation;
       if (!mutation || !claimAction(`cart-mutation:${mutation.id}`)) return;
-      mutation.changes.forEach((change) =>
+      mutation.changes.forEach((change) => {
+        const variantId = change.commerce.items[0]?.variant_id;
+        if (
+          browserTrackingEnabled() && variantId &&
+          !claimCartEvent(change.event_name, mutation.cart_id, variantId)
+        ) return;
         reportInteraction(
           change.event_name,
           {
@@ -355,8 +361,8 @@ export function attachCommerceTracking() {
             cart_mutation_id: mutation.id,
           },
           { event_time: mutation.event_time, context },
-        ),
-      );
+        );
+      });
     } else if (name === "utekos:variant-selection-confirmed") {
       const selection =
         detail as import("@/lib/analytics/variantSelectEvent").CanonicalVariantSelectCustomData;

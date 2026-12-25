@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { CART_COOKIE, cartView, readCart } from '@/lib/cart/server';
 import { buyerIp, privateHeaders, sameOrigin } from '@/lib/cart/request';
 import { authorizationPayloadSchema, prepareSchema } from '@/lib/klarna/contracts';
+import { MAX_QUANTITY_PER_VARIANT, QUANTITY_LIMIT_MESSAGE } from '@/lib/cart/limits';
 import type { ExpressQuote } from '@/lib/klarna/quote';
 import { cartOrderPayload, expressMerchantUrls, headlessOrigin, KlarnaBridgeError, physicalOrderLine } from '@/lib/klarna/server';
 import { getProduct } from '@/lib/shopify/getProduct';
@@ -33,6 +34,7 @@ export async function POST(request: NextRequest) {
     const lines = current?.order_lines ?? [];
     const line = lines.find(item => item.reference === variantId);
     const quantity = (line?.quantity ?? 0) + 1;
+    if (quantity > MAX_QUANTITY_PER_VARIANT) return json({ error: QUANTITY_LIMIT_MESSAGE }, 422);
     if (!variant.availableForSale || variant.currentlyNotInStock ||
         (variant.quantityAvailable !== null && quantity > variant.quantityAvailable)) {
       return json({ error: 'Denne størrelsen er ikke på lager.' }, 409);

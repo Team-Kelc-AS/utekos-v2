@@ -12,6 +12,8 @@ export function setProof(proof?: Design) { publish({ proof }); }
 
 type State = {
   proof?: Design;
+  /** ISO time when additions reopen; set only while the explanation is shown. */
+  blockedUntil: string | null;
   cart: Cart | null;
   open: boolean;
   pending: boolean;
@@ -19,6 +21,7 @@ type State = {
   warnings: string[];
 };
 const initial: State = {
+  blockedUntil: null,
   cart: null,
   open: false,
   pending: false,
@@ -48,14 +51,27 @@ function subscribe(listener: () => void) {
     listeners.delete(listener);
   };
 }
+class CartBlocked extends Error {
+  constructor(
+    message: string,
+    readonly until: string,
+  ) {
+    super(message);
+  }
+}
 async function responseData(response: Response): Promise<CartResult> {
   const data = await response.json();
+  if (!response.ok && typeof data.blockedUntil === "string")
+    throw new CartBlocked(data.error, data.blockedUntil);
   if (!response.ok)
     throw new Error(data.error || "Handlekurven kunne ikke oppdateres.");
   return data;
 }
 export function closeCart() {
   publish({ open: false });
+}
+export function dismissCartBlock() {
+  publish({ blockedUntil: null });
 }
 // A page restored from the back-forward cache keeps module state, including a
 // checkout's navigation lock. Refresh the cart before accepting more changes.
@@ -105,6 +121,11 @@ export async function changeCart(operation: CartOperation, options: { openOnSucc
     reportCartMutation(result);
     return true;
   } catch (error) {
+    if (error instanceof CartBlocked) {
+      // One dialog at a time: the explanation replaces the cart drawer.
+      publish({ blockedUntil: error.until, open: false });
+      return false;
+    }
     publish({
       error: error instanceof Error ? error.message : "Prøv igjen.",
       open: true,

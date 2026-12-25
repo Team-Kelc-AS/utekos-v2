@@ -18,6 +18,10 @@ import Link from "next/link";
 import { MinusIcon } from "@/components/utekos-icons/MinusIcon";
 import { PlusIcon } from "@/components/utekos-icons/PlusIcon";
 import { formatMoney } from "@/lib/products/money";
+import {
+  MAX_QUANTITY_PER_VARIANT,
+  variantQuantity,
+} from "@/lib/cart/limits";
 import { reportCartView } from "@/lib/cart/tracking";
 import styles from "./commerce.module.css";
 
@@ -85,6 +89,14 @@ export default function CartDrawer() {
                     <p className={styles.muted}>{line.variantTitle}</p>
                     <strong>{formatMoney(line.total)}</strong>
                     {!line.available && <p>Ikke tilgjengelig</p>}
+                    {variantQuantity(cart, line.variantId) >= MAX_QUANTITY_PER_VARIANT && (
+                      <p className={styles.muted}>
+                        Maks {MAX_QUANTITY_PER_VARIANT} av samme vare.{" "}
+                        <Link href="/kontaktskjema" onClick={closeCart}>
+                          Kontakt oss hvis du trenger flere
+                        </Link>
+                      </p>
+                    )}
                     <div className={styles.lineActions}>
                       <div
                         className={styles.quantityControl}
@@ -120,7 +132,7 @@ export default function CartDrawer() {
                         </span>
                         <button
                           type="button"
-                          disabled={pending || line.quantity >= 99}
+                          disabled={pending || variantQuantity(cart, line.variantId) >= MAX_QUANTITY_PER_VARIANT}
                           aria-label={`Øk antall for ${line.title}`}
                           onClick={() => {
                             void changeCart({

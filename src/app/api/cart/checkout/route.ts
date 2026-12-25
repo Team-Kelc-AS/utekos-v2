@@ -1,5 +1,6 @@
 import { isPublicProduct } from '@/lib/products/publicProduct';
 import { CART_COOKIE, CartError, cartView, readCart } from "@/lib/cart/server";
+import { exceedsQuantityLimit, QUANTITY_LIMIT_MESSAGE } from "@/lib/cart/limits";
 import {
   FACEBOOK_SESSION_COOKIE,
   readSession,
@@ -87,6 +88,10 @@ export async function POST(request: NextRequest) {
     const view = await cartView(cart, buyerIp(request));
     if (view.lines.some(line => !isPublicProduct(line.handle))) {
       throw new CartError("Handlekurven inneholder en utgått modell. Fjern den før du går til kassen.", 409);
+    }
+    // Covers carts from before the limit and additions racing in two tabs.
+    if (exceedsQuantityLimit(view)) {
+      throw new CartError(`${QUANTITY_LIMIT_MESSAGE} Reduser antallet før du går til kassen.`);
     }
     if (parsed.data.buyNowSize) {
       const variantId = comfyBuyNowVariants[parsed.data.buyNowSize];
