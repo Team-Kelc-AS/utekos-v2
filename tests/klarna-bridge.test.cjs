@@ -119,6 +119,8 @@ test('Klarna provider redirects are preserved after authenticated order creation
   for (const redirect of [
     'https://payments.klarna.com/redirect/fixture?token=fixture',
     'https://credit.klarna.com/v1/sessions/fixture/redirect',
+    'https://pay.klarna.com/eu/requests/fixture/start',
+    'https://payments-eu.klarna.com/redirect/fixture',
   ]) {
     let sent = 0;
     const api = server({ fetch: async () => {
@@ -131,27 +133,67 @@ test('Klarna provider redirects are preserved after authenticated order creation
   }
 });
 
-test('unsafe redirects and uncertain transport outcomes are not retried', async () => {
-  for (const redirect of [
-    'https://evil.example/kjop/fullfort?klarna_order_id=test',
+test('a confirmed order with an unusable redirect ends on our confirmation page, never as an error', async t => {
+  const logged = [];
+  t.mock.method(console, 'warn', (...args) => logged.push(args));
+  const confirmation = `${storefront}/kjop/fullfort?klarna_order_id=test`;
+  const redirects = [
+    undefined, '', 'not a url', 'javascript:alert(1)',
+    'https://evil.example/kjop/fullfort?klarna_order_id=test&token=private-token',
     `${backend}/kjop/fullfort?klarna_order_id=test`,
     `${storefront}/evil?klarna_order_id=test`,
     `${storefront}/kjop/fullfort?klarna_order_id=other`,
+    `${storefront}/kjop/fullfort?klarna_order_id={order.id}`,
     `${storefront}/kjop/fullfort?klarna_order_id=test&klarna_order_id=other`,
+    'https://klarna.com.evil.example/redirect/fixture',
+    'https://evilklarna.com/redirect/fixture',
     'https://payments.klarna.com.evil.example/redirect/fixture',
     'https://payments.klarna.com@evil.example/redirect/fixture',
     'https://user:pass@payments.klarna.com/redirect/fixture',
     'http://payments.klarna.com/redirect/fixture',
     'https://payments.klarna.com:8443/redirect/fixture',
     'https://payments.klarna.com/redirect/fixture#fragment',
+  ];
+  for (const redirect of redirects) {
+    let sent = 0;
+    const api = server({ fetch: async () => { sent++; return { ok: true, json: async () => ({ klarna_order_id: 'test', redirect_url: redirect, shopify_order_id: 'gid://shopify/Order/test' }) }; } });
+    const result = await api.forwardOrder(await validInput(api), fullId, backend);
+    assert.equal(result.redirect_url, confirmation, String(redirect));
+    assert.equal(sent, 1);
+  }
+  assert.equal(logged.length, redirects.length);
+  // The log names the host, so the cause is visible, but no path, query or credentials.
+  assert.match(JSON.stringify(logged), /evil\.example/);
+  assert.doesNotMatch(JSON.stringify(logged), /private-token|redirect\/fixture|user:pass|klarna_order_id/);
+});
+
+test('an order the backend has not confirmed stays uncertain and is not retried', async t => {
+  const logged = [];
+  t.mock.method(console, 'error', (...args) => logged.push(args));
+  for (const answer of [
+    { ok: false, status: 422, json: async () => ({ error: 'private-detail' }) },
+    { ok: true, status: 200, json: async () => ({ klarna_order_id: 'test', redirect_url: 'https://payments.klarna.com/redirect/fixture' }) },
+    { ok: true, status: 200, json: async () => { throw new SyntaxError('private-detail'); } },
   ]) {
-    const api = server({ fetch: async () => ({ ok: true, json: async () => ({ klarna_order_id: 'test', redirect_url: redirect, shopify_order_id: 'gid://shopify/Order/test' }) }) });
-    await assert.rejects(api.forwardOrder(await validInput(api), fullId, backend), /bekreftelsessiden/);
+    const api = server({ fetch: async () => answer });
+    await assert.rejects(api.forwardOrder(await validInput(api), fullId, backend), error => error.status === 502 && error.paymentStatus === 'unknown');
   }
   let sends = 0;
   const api = server({ fetch: async () => { sends++; throw new Error('connection interrupted'); } });
   await assert.rejects(api.forwardOrder(await validInput(api), fullId, backend), error => error.paymentStatus === 'unknown' && error.message.includes('Kontroller hos Klarna'));
   assert.equal(sends, 1);
+  assert.equal(logged.length, 4);
+  assert.match(JSON.stringify(logged), /upstream_status_422.*invalid_response/);
+  assert.doesNotMatch(JSON.stringify(logged), /private-detail|connection interrupted|fixture-authorization/);
+});
+
+test('the cart is cleared when a confirmed order has an unknown redirect host', async t => {
+  t.mock.method(console, 'warn', () => {});
+  const bridge = server({ fetch: async () => ({ ok: true, json: async () => ({ klarna_order_id: 'test', redirect_url: 'https://unknown.example/x', shopify_order_id: 'gid://shopify/Order/test' }) }) });
+  const response = await routes({ '@/lib/klarna/server': bridge }).orders(request(await validInput(bridge)));
+  assert.equal(response.status, 200);
+  assert.equal(response.data.redirect_url, `${storefront}/kjop/fullfort?klarna_order_id=test`);
+  assert.deepEqual(Array.from(response.cookieWrites[0]).slice(0, 2), ['delete', 'utekos_cart']);
 });
 
 test('public button configuration works locally without backend access or private credentials', () => {

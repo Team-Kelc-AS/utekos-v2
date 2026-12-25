@@ -63,7 +63,8 @@ export const publicConfigSchema = z.object({
 }).refine(isKlarnaPublicConfig);
 export const completedOrderSchema = z.object({
   klarna_order_id: z.string().min(1),
-  redirect_url: z.url(),
+  // Checked in confirmedOrderRedirect: a bad address must not hide a placed order.
+  redirect_url: z.string().optional(),
   fraud_status: z.enum(['ACCEPTED', 'PENDING', 'REJECTED']).optional(),
   shopify_order_id: z.string().min(1),
   shopify_order_name: z.string().optional(),

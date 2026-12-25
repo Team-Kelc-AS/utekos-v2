@@ -138,6 +138,31 @@ export function readPublicConfig() {
   return parsed.data;
 }
 
+class UnconfirmedOrderError extends Error {}
+
+/**
+ * Klarna's create-order redirect can first set a Klarna cookie, then send the
+ * buyer to merchant_urls.confirmation, so a genuine Klarna address is kept
+ * unchanged. Every other address is replaced with our own confirmation page.
+ */
+export function confirmedOrderRedirect(value: string | undefined, klarnaOrderId: string): string {
+  const own = new URL('/kjop/fullfort', SITE_ORIGIN);
+  own.searchParams.set('klarna_order_id', klarnaOrderId);
+  const redirect = value && URL.canParse(value) ? new URL(value) : null;
+  if (value && redirect && !redirect.username && !redirect.password && !redirect.hash) {
+    // The leading dot keeps look-alike hosts out; an empty port means the default.
+    if (redirect.protocol === 'https:' && !redirect.port && redirect.hostname.endsWith('.klarna.com')) return value;
+    const orderIds = redirect.searchParams.getAll('klarna_order_id');
+    if (redirect.origin === own.origin && redirect.pathname === own.pathname && orderIds.length === 1 && orderIds[0] === klarnaOrderId) return value;
+  }
+  // Host and shape only. The path and query can hold a private Klarna capability.
+  console.warn('klarna_order_redirect_replaced', {
+    protocol: redirect?.protocol ?? 'invalid', host: redirect?.host ?? 'invalid',
+    has_fragment: Boolean(redirect?.hash), has_credentials: Boolean(redirect?.username || redirect?.password),
+  });
+  return own.href;
+}
+
 export async function forwardOrder(input: KlarnaCreateOrderRequest, fullId: string, backendOrigin: string, buyerIp?: string, attribution?: KlarnaOrderAttribution, request?: NextRequest) {
   try {
     const identity = cartIdentity(fullId);
@@ -165,24 +190,16 @@ export async function forwardOrder(input: KlarnaCreateOrderRequest, fullId: stri
   // No retries: an interrupted response does not prove the payment failed.
   try {
     const response = await send(body);
-    if (!response.ok) throw new Error('Unconfirmed upstream order');
+    if (!response.ok) throw new UnconfirmedOrderError(`upstream_status_${response.status}`);
     const result = completedOrderSchema.safeParse(await response.json());
-    if (!result.success) throw new Error('Unconfirmed upstream response');
-    const redirect = new URL(result.data.redirect_url);
-    // Klarna's create-order redirect can first set a Klarna cookie, then send the
-    // buyer to merchant_urls.confirmation. Keep that provider URL unchanged.
-    // Only accept authenticated backend responses on the documented Klarna hosts
-    // or the exact public confirmation route; the backend has no customer UI.
-    const klarnaRedirect = ['https://payments.klarna.com', 'https://credit.klarna.com'].includes(redirect.origin);
-    const confirmationRedirect = redirect.origin === SITE_ORIGIN && redirect.pathname === '/kjop/fullfort'
-      && redirect.searchParams.getAll('klarna_order_id').length === 1
-      && redirect.searchParams.get('klarna_order_id') === result.data.klarna_order_id;
-    if (redirect.username || redirect.password || redirect.hash || (!klarnaRedirect && !confirmationRedirect)) {
-      throw new KlarnaBridgeError('Ordren er opprettet, men bekreftelsessiden kunne ikke åpnes. Kontroller hos Klarna.', 502, 'unknown');
-    }
-    return result.data;
+    if (!result.success) throw new UnconfirmedOrderError('invalid_response');
+    // Klarna and Shopify have both accepted the order here. A redirect address we
+    // do not recognise must never be reported as an uncertain payment, because the
+    // buyer then keeps the cart and may pay twice.
+    return { ...result.data, redirect_url: confirmedOrderRedirect(result.data.redirect_url, result.data.klarna_order_id) };
   } catch (error) {
-    if (error instanceof KlarnaBridgeError) throw error;
+    // Fixed texts and error class names only; never the response or the token.
+    console.error('klarna_order_unconfirmed', { reason: error instanceof UnconfirmedOrderError ? error.message : error instanceof Error ? error.name : 'unknown' });
     throw new KlarnaBridgeError('Betalingsstatus kunne ikke bekreftes. Kontroller hos Klarna før du prøver igjen.', 502, 'unknown');
   }
 }
