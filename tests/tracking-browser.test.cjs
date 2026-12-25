@@ -2264,6 +2264,24 @@ test('delayed RSC variant commits only the selected merchandise after navigation
   assert.equal(variantCalls[0][3].item_variant, api.events('variant_select')[0].custom_data.item_variant);
 });
 
+test('choosing the previewed size counts as a selection when no size was chosen before', async t => {
+  const api = await fixture(t);
+  await api.waitFor('view_item');
+  await api.page.evaluate(() => {
+    const id = JSON.parse(document.querySelector('[data-tracking-product]').getAttribute('data-tracking-commerce')).items[0].variant_id;
+    window.__previewId = id;
+    // VariantOptions has no selected variant to report on TechDown before the first choice.
+    UtekosTrackingHarness.recordVariantIntent('/produkter/test-product?storrelse=stor', '', 'storrelse');
+    history.pushState({}, '', '/produkter/test-product?storrelse=stor');
+    UtekosTrackingHarness.reportNavigation();
+    document.querySelector('[data-tracking-product]').setAttribute('data-tracking-selection', 'storrelse=stor');
+  });
+  await api.waitFor('variant_select');
+  assert.equal(api.events('variant_select').length, 1);
+  assert.equal(api.events('variant_select')[0].custom_data.variant_id, await api.page.evaluate(() => window.__previewId));
+  assert.equal(api.events('view_item').length, 1);
+});
+
 test('video milestones reach Meta Pixel as VideoProgress with the collector event ID', async t => {
   const api = await fixture(t);
   await api.waitFor('page_view');

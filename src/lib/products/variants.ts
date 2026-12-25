@@ -33,6 +33,10 @@ export function resolveVariant<T extends VariantSelection>(product: { handle: st
     : undefined) ?? preferred(variants);
   return matches.find(v => v.id === defaultVariant?.id) ?? preferred(matches);
 }
+/** TechDown has no preselected size: the resolved variant is only a preview until the URL names one. */
+export function awaitsSizeChoice(product: { handle: string }, variant: Pick<ProductVariant, 'availableForSale'>, params: ProductSearchParams) {
+  return product.handle === 'utekos-techdown' && variant.availableForSale && !params.variant && !params.storrelse;
+}
 export function variantHref(handle: string, variant: ProductVariant, siblings?: ProductVariant[], sourceParams?: ProductSearchParams) {
   const params = new URLSearchParams();
   // Keep the public URL order stable regardless of Shopify's option order.

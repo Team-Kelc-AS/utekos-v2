@@ -70,6 +70,16 @@ test("default selection prefers an available Stor; falls back to available then 
   );
 });
 
+test("TechDown awaits a size unless the link names one or everything is sold out", () => {
+  const preview = variants.resolveVariant(techdown);
+  for (const params of [{}, { farge: "fjellbla" }, { utm_source: "facebook", fbclid: "x" }])
+    assert.equal(variants.awaitsSizeChoice(techdown, preview, params), true);
+  for (const params of [{ storrelse: "stor" }, { variant: "3" }])
+    assert.equal(variants.awaitsSizeChoice(techdown, preview, params), false);
+  assert.equal(variants.awaitsSizeChoice(techdown, { availableForSale: false }, {}), false);
+  assert.equal(variants.awaitsSizeChoice({ handle: "comfyrobe" }, preview, {}), false);
+});
+
 test("Comfyrobe defaults to XL while explicit size and variant links retain their selection", () => {
   const comfyrobe = product([variant(21, "M"), variant(22, "XS"), variant(23, "XL")], "comfyrobe");
   assert.equal(variants.resolveVariant(comfyrobe).id, "gid://shopify/ProductVariant/23");

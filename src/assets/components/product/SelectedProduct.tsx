@@ -13,7 +13,10 @@ import { productGallery } from "@/lib/products/gallery";
 import { productVariantVideo } from "@/lib/products/variantVideos";
 import { formatMoney } from "@/lib/products/money";
 import { productAvailability } from "@/lib/products/availability";
+import { SizePopularityBadge } from "./SizePopularityBadge";
+import { TECH_DOWN_BESTSELLING_SIZE } from "@/lib/products/techDownSizes";
 import {
+  awaitsSizeChoice,
   optionParam,
   publicVariants,
   resolveVariant,
@@ -28,6 +31,7 @@ import { GiftCardBenefits, GiftCardHeader, GiftCardOption } from "./GiftCardMobi
 import giftStyles from "./GiftCardMobile.module.css";
 import { PurchaseBar } from "./PurchaseBar";
 import { ProductGallery } from "./ProductGallery";
+import { ChooseSizeButton, KlarnaChooseSize } from "./ChooseSize";
 import { VariantOptions } from "./VariantOptions";
 import { OsCaravanSizeGuideDialog } from "@/components/size-guide/os-caravan/OsCaravanSizeGuideDialog";
 import { getProductSizeGuideDialogContent } from "@/lib/products/getProductSizeGuideContent";
@@ -61,6 +65,7 @@ export async function SelectedProduct({
   const variant = resolveVariant(product, params);
   if (!variant) notFound();
   const isTechDown = product.handle === "utekos-techdown";
+  const chooseSize = awaitsSizeChoice(product, variant, params);
   const isComfyrobe = product.handle === "comfyrobe";
   const isGiftCard = isGiftCardProduct(product);
   const giftLayout = isGiftCard && product.handle === "gavekort" && product.options.length === 1;
@@ -106,6 +111,10 @@ export async function SelectedProduct({
       ? variant.compareAtPrice
       : null;
   const availability = productAvailability(variant);
+  // Before a size is chosen, only state a stock status that holds for every size.
+  const showAvailability = !chooseSize || publicVariants(product).every(
+    (item) => productAvailability(item).schema === availability.schema,
+  );
   // A single denomination option maps each value to exactly one gift card variant.
   const giftCardVariants = isGiftCard && product.options.length === 1
     ? new Map(publicVariants(product).flatMap((item) =>
@@ -117,7 +126,7 @@ export async function SelectedProduct({
     return gift ? giftCardValueLabel(gift) : value;
   };
   const label = variant.selectedOptions
-    .filter((o) => o.value !== "Default Title")
+    .filter((o) => o.value !== "Default Title" && !(chooseSize && optionParam(o.name) === "storrelse"))
     .map((o) => optionValueLabel(o.value))
     .join(" / ");
   const wishlist = (
@@ -126,7 +135,7 @@ export async function SelectedProduct({
       handle={product.handle}
       variantId={variant.id}
       title={title}
-      returnTo={variantHref(
+      returnTo={chooseSize ? `/produkter/${product.handle}` : variantHref(
         product.handle,
         variant,
         product.variants.nodes,
@@ -138,9 +147,10 @@ export async function SelectedProduct({
   return (
     <ProductQuantityProvider
       key={product.id}
-      variantId={variant.id}
+      // Stock and cart contents belong to a size, so before the choice only the general limit applies.
+      variantId={chooseSize ? "" : variant.id}
       // Gift cards and backorders can be sold without units in stock.
-      stock={!isGiftCard && variant.quantityAvailable && variant.quantityAvailable > 0
+      stock={!chooseSize && !isGiftCard && variant.quantityAvailable && variant.quantityAvailable > 0
         ? variant.quantityAvailable : null}
       separateCart={!!comfyCheckoutButton}
     >
@@ -198,34 +208,43 @@ export async function SelectedProduct({
             {compare && <del>{formatMoney(compare)}</del>}
           </div>
           {options.length > 0 && (
-            <VariantOptions selectedId={variant.id}>
+            <VariantOptions selectedId={chooseSize ? "" : variant.id}>
               {options.filter(option => !singleHavdyp || optionParam(option.name) !== "farge").map((option) => (
                   <Fragment key={option.name}>
                     <fieldset>
                       <legend>{option.name}</legend>
                       <div className={`${styles.optionValues} ${giftLayout ? giftStyles.denominations : ""}`}>
-                        {option.values.map(
-                          (value) =>
-                            value.href && (
-                              <Link
-                                key={value.value}
-                                href={value.href}
-                                scroll={false}
-                                data-variant
-                                data-variant-option={optionParam(option.name)}
-                                aria-current={value.selected ? "true" : undefined}
-                                data-available={value.available}
-                                className={`${styles.option} rounded-lg`}
-                              >
-                                {giftLayout ? (
-                                  <GiftCardOption variant={giftCardVariants?.get(value.value)} value={value.value} />
-                                ) : optionValueLabel(value.value)}
-                                {!value.available && (
-                                  <span className="sr-only"> – utsolgt</span>
-                                )}
-                              </Link>
-                            ),
-                        )}
+                        {option.values.map((value) => {
+                          if (!value.href) return null;
+                          const isSize = optionParam(option.name) === "storrelse";
+                          const popular = isTechDown && isSize && value.available && value.value === TECH_DOWN_BESTSELLING_SIZE;
+                          const link = (
+                            <Link
+                              key={value.value}
+                              href={value.href}
+                              scroll={false}
+                              data-variant
+                              data-variant-option={optionParam(option.name)}
+                              aria-current={value.selected && !(chooseSize && isSize) ? "true" : undefined}
+                              aria-describedby={popular ? "size-popularity" : undefined}
+                              data-available={value.available}
+                              className={`${styles.option} rounded-lg`}
+                            >
+                              {giftLayout ? (
+                                <GiftCardOption variant={giftCardVariants?.get(value.value)} value={value.value} />
+                              ) : optionValueLabel(value.value)}
+                              {!value.available && (
+                                <span className="sr-only"> – utsolgt</span>
+                              )}
+                            </Link>
+                          );
+                          return isTechDown ? (
+                            <div key={value.value} className={styles.optionSlot} data-popular={popular || undefined}>
+                              {link}
+                              {popular && <SizePopularityBadge id="size-popularity" />}
+                            </div>
+                          ) : link;
+                        })}
                       </div>
                     </fieldset>
                     {!isComfyrobe && optionParam(option.name) === "storrelse" && (
@@ -255,10 +274,10 @@ export async function SelectedProduct({
           {!comingSoon && (!isGiftCard || !variant.availableForSale) && (
             <p className={styles.stock}>
               {singleHavdyp && <span className={styles.havdyp}><span className="sr-only">Farge </span>Havdyp</span>}
-              {availability.schema === "https://schema.org/InStock" && (
+              {showAvailability && availability.schema === "https://schema.org/InStock" && (
                 <CheckMarkIcon />
               )}
-              {availability.label}
+              {showAvailability && availability.label}
             </p>
           )}
           {isTechDown && variant.availableForSale && <GavebevisChoice />}
@@ -269,7 +288,7 @@ export async function SelectedProduct({
                 <button type="button" className={commerceStyles.primary} disabled>Kommer snart</button>
                 <Waitlist product={waitlistProduct} />
               </>
-            ) : comfyCheckoutButton ?? (
+            ) : chooseSize ? <ChooseSizeButton /> : comfyCheckoutButton ?? (
               <AddToCart
                 handle={product.handle}
                 variantId={variant.id}
@@ -278,12 +297,12 @@ export async function SelectedProduct({
             )}
             {/* Shopify Checkout issues gift cards; the Klarna Express order bridge is for physical goods. */}
             {!isGiftCard && variant.availableForSale && (isComfyrobe || variant.currentlyNotInStock === false) && (
-              <WithoutProof enabled={isTechDown}><KlarnaProductExpressCheckout
+              <WithoutProof enabled={isTechDown}>{chooseSize ? <KlarnaChooseSize /> : <KlarnaProductExpressCheckout
                 key={variant.id}
                 handle={product.handle}
                 variantId={variant.id}
                 shape="pill"
-              /></WithoutProof>
+              />}</WithoutProof>
             )}
           </div>
           {isGiftCard ? (
@@ -376,7 +395,7 @@ export async function SelectedProduct({
             </span>
           </div>
           <div>
-            {comfyCheckoutButton ?? (
+            {chooseSize ? <ChooseSizeButton /> : comfyCheckoutButton ?? (
               <AddToCart
                 handle={product.handle}
                 variantId={variant.id}

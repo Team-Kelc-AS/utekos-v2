@@ -82,6 +82,10 @@ export const TECH_DOWN_SIZES = [
   }
 ] as const
 
+// 419 av 837 solgte plagg etter returer, oktober 2025 til 25. desember 2026 (ShopifyQL, net_items_sold).
+// Også mest solgt de siste 90 dagene: 79 mot 67 for Stor.
+export const TECH_DOWN_BESTSELLING_SIZE = 'Middels'
+
 export type TechDownSize =
   (typeof TECH_DOWN_SIZES)[number]['size']
 

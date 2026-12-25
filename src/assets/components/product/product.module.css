@@ -921,9 +921,11 @@ main[data-product-theme="comfyrobe"] .purchaseActions {
 .page .techDown .sizeHelp .sizeHelpTrigger:focus-visible { outline: 2px solid #f0eee9; outline-offset: 3px; }
 .techDown .optionValues {
   gap: 0.35rem;
+  /* Clears the badge, which rises above the buttons, from the review link's tap area. */
+  margin-top: 0.7rem;
 }
 .page[data-product-theme] .techDown .options .option {
-  flex: 1 0 4rem;
+  flex: 1;
   padding: 0.5rem 0.35rem;
   font-weight: 700;
   border-radius: 0.8rem;
@@ -933,6 +935,31 @@ main[data-product-theme="comfyrobe"] .purchaseActions {
   background: #f6ede0;
   color: #101323;
   box-shadow: none;
+}
+/* The badge is painted outside the button, so the slot must never clip it. */
+.optionSlot {
+  position: relative;
+  display: flex;
+  flex: 1 0 4rem;
+  overflow: visible;
+}
+.page[data-product-theme] .techDown .options .optionSlot[data-popular] .option {
+  /* The padding gives back what the thicker border takes, so the button keeps its size. */
+  padding: calc(0.5rem - 1px) calc(0.35rem - 1px);
+  border: 2px solid #b94700;
+}
+/* Touch browsers move a tap on the badge to the nearest link. Keep it on this size. */
+.optionSlot[data-popular] .option::after {
+  position: absolute;
+  inset: -0.8rem -0.4rem auto;
+  height: 0.8rem;
+  content: "";
+}
+.page[data-product-theme] .techDown .options .optionSlot[data-popular] .option:not([aria-current="true"]) {
+  background: rgb(185 71 0 / 0.14);
+}
+.techDown .pending:not(:empty) {
+  margin-top: 0.6rem !important;
 }
 .techDown .pending:empty {
   min-height: 0;
@@ -1044,8 +1071,10 @@ main[data-product-theme="comfyrobe"] .purchaseActions {
 }
 
 @media (max-width: 359px) {
-  .techDown .options .option {
+  .optionSlot {
     flex-basis: 3.6rem;
+  }
+  .techDown .options .option {
     font-size: 0.875rem;
   }
 }
