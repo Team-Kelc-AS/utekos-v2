@@ -3,10 +3,8 @@ import { buildWebsiteSocialMetadata } from "@/lib/seo/siteMetadata";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/dist/client/components/not-found";
-import { Suspense } from "react";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { RetailerActions, RetailerContact, RetailerJsonLd, RetailerLogo } from "@/components/retailers/RetailerContent";
-import RetailerOpeningHours, { OpeningHoursFallback } from "@/components/retailers/RetailerOpeningHours";
 import { getRetailer, retailers, retailerAvailability, retailerPath } from "@/lib/retailers";
 import { retailerStructuredData } from "@/lib/retailers/structured-data";
 import { googleSansFlex } from "@/lib/fonts";
@@ -62,9 +60,7 @@ export default async function RetailerPage({ params }: Props) {
             </section>
             <section aria-labelledby="hours-heading" className={styles.section}>
               <h2 id="hours-heading">Åpningstider</h2>
-              <Suspense fallback={<OpeningHoursFallback retailer={retailer} />}>
-                <RetailerOpeningHours retailer={retailer} />
-              </Suspense>
+              <p>Ring <a href={`tel:${retailer.telephone}`}>{retailer.phone}</a> før besøket.</p>
               <p><a href={retailer.hoursUrl}>Se oppdaterte åpningstider hos butikken</a></p>
             </section>
           </div>

@@ -47,6 +47,6 @@ Oppdatering samme kveld: Google tilbyr kun videoverifisering («Submit a Busines
 
 ## Midlertidig spor: offentlig profildata via Place ID
 
-Offentlige data (adresse, rating, antall omtaler, åpningstider, nettside) kan hentes uten GBP-godkjenning via Places API (New) og Place ID – samme mønster som `src/lib/retailers/opening-hours.ts` allerede bruker for forhandlere. `place-lookup.mjs` i denne mappa slår opp Place ID og profilinfo med `GOOGLE_PLACES_API_KEY` fra `.env.local` (nøkkel opprettet i `utekos-business`, avgrenset til Places API).
+Offentlige data (adresse, rating, antall omtaler, åpningstider, nettside) kan hentes uten GBP-godkjenning via Places API (New) og Place ID. `place-lookup.mjs` i denne mappa slår opp Place ID og profilinfo med `GOOGLE_PLACES_API_KEY` fra `.env.local` (nøkkel opprettet i `utekos-business`, avgrenset til Places API).
 
 Status 2026-12-19: Places-kall fra `utekos-business` avvises foreløpig med generisk 403 `PERMISSION_DENIED` både med API-nøkkel og OAuth, selv om `places.googleapis.com` er ENABLED og fakturering er på. Sjekk Google Maps Platform-siden for prosjektet (console.cloud.google.com/google/maps-apis/api-list?project=utekos-business) for eventuell vilkårs-/onboarding-blokk før skriptet tas i bruk. Place ID kan uansett slås opp manuelt på sekunder i Googles Place ID Finder. Merk at Place ID-sporet kun gir lesing av offentlige data – det erstatter ikke GBP API for administrasjon, innlegg, Q&A eller ytelsesindeks.

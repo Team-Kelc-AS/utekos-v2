@@ -16,13 +16,7 @@ Besøksadressene i registeret overstyres ikke av Google. Intersports besøksadre
 
 ## Åpningstider
 
-Kun `GOOGLE_MAPS_KEY` ble kopiert fra headless til den ignorerte lokale miljøfilen. Eksisterende verdier ble bevart. Produksjonsmiljø er ikke endret.
-
-`src/lib/retailers/opening-hours.ts` bruker Places API (New), med feltutvalget `businessStatus,currentOpeningHours.weekdayDescriptions,attributions`, norsk språk, `cache: "no-store"` og fire sekunders tidsavbrudd. Nøkkelen sendes i serverens forespørselsheader. Serverkomponenten ligger bak `Suspense` og bruker `connection()` for henting ved forespørselen. Resten av siden kan vises straks.
-
-Ved manglende nøkkel, timer, ugyldig svar, API-feil, tidsavbrudd eller stengt virksomhet vises lenke til butikkens åpningstider og telefon. Ingen status for «åpent nå» beregnes. Uten JavaScript er hovedinnholdet og denne reserveløsningen tilgjengelig. Google Maps-kildemerking og eventuelle leverandørattribusjoner vises sammen med Google-data. Kart og veibeskrivelse åpnes med eksterne Maps-lenker; ingen kart bygges inn.
-
-Kilde: https://developers.google.com/maps/documentation/places/web-service/policies
+Butikksidene viser telefonnummer og lenke til butikkens egne åpningstider (`hoursUrl`). Automatisk henting fra Google Places ble fjernet 25. desember 2026: Google avviste alle kall med 403, og alle tilgjengelige faktureringskontoer var stengt. Place-ID-ene er beholdt fordi veibeskrivelse og strukturert data bruker dem. Kart og veibeskrivelse åpnes med eksterne Maps-lenker; ingen kart bygges inn.
 
 ## Forhandlerhenvendelser
 
@@ -36,7 +30,7 @@ Bekreftelse gis bare etter en gyldig Resend-kvittering. Feil beholder verdiene. 
 - Avgrenset ESLint: ingen feil eller advarsler. `pnpm lint`: ingen feil, 623 eksisterende advarsler i prosjektet.
 - `pnpm exec tsc --noEmit` og `pnpm build`: bestått.
 - Lokal produksjonsserver: alle fem sider returnerte 200 med selvrefererende canonical og brødsmuler. Ukjent butikkslug returnerte 404. Sitemap inkluderte alle fem URL-er, inngangsbildene og eksisterende NBCC-URL.
-- Reelle Places-svar: alle tre Place-ID-er returnerte 200, operativ virksomhet og syv dagsbeskrivelser. Disse ble vist på butikksidene.
+- Reelle Places-svar (før hentingen ble fjernet): alle tre Place-ID-er returnerte 200, operativ virksomhet og syv dagsbeskrivelser. Disse ble vist på butikksidene.
 - Google-nøkkelen var fraværende i de fem HTML-svarene og 121 filer i nettleserbygget.
 - Nettleserkontroll: desktop, mobil ned til 320 px uten horisontal overflyt, originale bilder/logoer, lenker, tastaturfokus og feilvisning. Ugyldig skjema uten JavaScript ga servervalidering og bevarte butikknavn; ingen e-post ble sendt. Hovedinnhold og åpningstidslenker var lesbare uten JavaScript. Forhandleroversikten viste ingen konsollfeil.
 - Laveste kontrollerte tekstkontrast i den nye paletten var 4,71:1 på handlingsknappene.

@@ -4,7 +4,6 @@ const assert = require('node:assert/strict');
 const { loadTypeScript } = require('./load-typescript.cjs');
 
 const { retailers, retailerDirectionsUrl, getRetailer } = loadTypeScript('lib/retailers.ts');
-const retailer = retailers[0];
 
 test('each retailer resolves to its exact Google place, with unknown slugs rejected', () => {
   assert.equal(new Set(retailers.map(r => r.placeId)).size, 3);
@@ -15,45 +14,6 @@ test('each retailer resolves to its exact Google place, with unknown slugs rejec
     assert.equal(getRetailer(r.slug), r);
   }
   assert.equal(getRetailer('does-not-exist'), undefined);
-});
-
-function openingHoursSetup(response, env = { GOOGLE_MAPS_KEY: 'test-only-secret' }) {
-  const calls = [];
-  const { getRetailerOpeningHours } = loadTypeScript('lib/retailers/opening-hours.ts', {
-    env, fetch: async (url, options) => {
-      calls.push({ url, ...options });
-      if (response instanceof Error) throw response;
-      return response;
-    },
-  });
-  return { get: () => getRetailerOpeningHours(retailer), calls };
-}
-
-test('opening hours use current Google descriptions without persisting data or exposing the key', async () => {
-  const days = ['mandag: 10:00–20:00', 'tirsdag: Stengt'];
-  const { get, calls } = openingHoursSetup({ ok: true, json: async () => ({ businessStatus: 'OPERATIONAL', currentOpeningHours: { weekdayDescriptions: days } }) });
-  const result = await get();
-  assert.deepEqual(Array.from(result.days), days);
-  assert.equal(calls[0].cache, 'no-store');
-  assert.ok(calls[0].signal instanceof AbortSignal);
-  assert.equal(calls[0].headers['X-Goog-Api-Key'], 'test-only-secret');
-  assert.ok(calls[0].headers['X-Goog-FieldMask'].includes('attributions'));
-  assert.ok(!calls[0].url.includes('test-only-secret'));
-  assert.ok(!JSON.stringify(result).includes('test-only-secret'));
-});
-
-for (const [name, response] of [
-  ['API failure', { ok: false }],
-  ['timeout', new DOMException('Timed out', 'TimeoutError')],
-  ['missing hours', { ok: true, json: async () => ({ businessStatus: 'OPERATIONAL' }) }],
-  ['invalid body', { ok: true, json: async () => ({ currentOpeningHours: { weekdayDescriptions: 123 } }) }],
-  ['closed business', { ok: true, json: async () => ({ businessStatus: 'CLOSED_PERMANENTLY', currentOpeningHours: { weekdayDescriptions: ['Monday: 09–17'] } }) }],
-]) test(`${name} falls back instead of inventing opening hours`, async () => assert.equal(await openingHoursSetup(response).get(), null));
-
-test('missing credentials do not make a Google request', async () => {
-  const { get, calls } = openingHoursSetup(null, {});
-  assert.equal(await get(), null);
-  assert.equal(calls.length, 0);
 });
 
 test('Store markup identifies independent retailers without invented offers or reviews', () => {
