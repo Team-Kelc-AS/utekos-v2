@@ -8,6 +8,7 @@ import {
 } from './buildServerGtmRequestHeaders'
 import { buildServerGtmResponseHeaders } from './buildServerGtmResponseHeaders'
 import { buildServerGtmUpstreamUrl } from './buildServerGtmUpstreamUrl'
+import { isAutomatedVisit, isMeasurementRequest } from './automatedMeasurement'
 import {
   buildSgtmEdgeObservation,
   scheduleSgtmEdgeObservation,
@@ -25,10 +26,6 @@ const gatewayFailureHeaders = {
 } satisfies HeadersInit
 
 type RecordMetric = typeof metric
-
-// Same rule as `isAutomatedUserAgent` in utekos-tracking-backend.
-const AUTOMATED_USER_AGENT =
-  /bot|spider|crawler|headless|lighthouse|synthetic|facebookexternalhit|meta-(?:external|webindexer)|google-inspectiontool|googleother|google-agent|feedfetcher|mediapartners-google|google-read-aloud|google-site-verification|playwright|curl\/|wget\//i
 
 // Low-cardinality route label: never the raw path, which carries IDs.
 function serverGtmRoute(pathname: string | undefined) {
@@ -67,6 +64,7 @@ function recordGatewayObservability(
   params: {
     request: Request
     clientIp: ServerGtmClientIpFamily
+    automated: boolean
     route: string
     status: number
     startedAt: number
@@ -80,7 +78,7 @@ function recordGatewayObservability(
     client_ip: params.clientIp,
     route: params.route,
     status: params.status,
-    traffic: AUTOMATED_USER_AGENT.test(params.request.headers.get('user-agent') ?? '') ? 'bot' : 'visitor'
+    traffic: params.automated ? 'bot' : 'visitor'
   })
   try {
     scheduleObservation(
@@ -109,6 +107,7 @@ export async function proxyServerGtmRequest(
 ) {
   const startedAt = performance.now()
   const clientIp = resolveServerGtmClientIp(request)
+  const automated = isAutomatedVisit(request.headers.get('user-agent'), clientIp.address)
   let route = 'invalid'
   let upstreamPathname: string | undefined
   try {
@@ -122,6 +121,7 @@ export async function proxyServerGtmRequest(
       recordGatewayObservability(recordMetric, scheduleObservation, {
         request,
         clientIp: clientIp.family,
+        automated,
         route,
         status: 400,
         startedAt
@@ -133,6 +133,21 @@ export async function proxyServerGtmRequest(
     }
     upstreamPathname = upstreamUrl.pathname
     route = serverGtmRoute(upstreamPathname)
+
+    // Robots still get every script, so a tag check finds the tags. Their hits
+    // stop here and are never counted as visitors.
+    if (automated && isMeasurementRequest(request.method, upstreamPathname)) {
+      recordGatewayObservability(recordMetric, scheduleObservation, {
+        request,
+        clientIp: clientIp.family,
+        automated,
+        route,
+        status: 204,
+        startedAt,
+        upstreamPathname
+      })
+      return new Response(null, { status: 204, headers: gatewayFailureHeaders })
+    }
 
     const headers = buildServerGtmRequestHeaders(request, clientIp.address)
     const requestInit: RequestInit = {
@@ -187,6 +202,7 @@ export async function proxyServerGtmRequest(
     recordGatewayObservability(recordMetric, scheduleObservation, {
       request,
       clientIp: clientIp.family,
+      automated,
       route,
       status: upstreamResponse.status,
       startedAt,
@@ -199,6 +215,7 @@ export async function proxyServerGtmRequest(
     recordGatewayObservability(recordMetric, scheduleObservation, {
       request,
       clientIp: clientIp.family,
+      automated,
       route,
       status: 502,
       startedAt,
