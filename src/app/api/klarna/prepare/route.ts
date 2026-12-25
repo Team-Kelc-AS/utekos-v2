@@ -10,7 +10,8 @@ import { cartAbuseGuard } from "@/lib/cart/abuseGuard";
 import type { CartResult } from "@/lib/cart/types";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/dist/server/web/spec-extension/response";
-import { mutateCart } from "@/lib/cart/mutations";
+import { applyExpressSelection } from "@/lib/klarna/expressSelection";
+import { readExpressHold, writeExpressHold, type ExpressHold } from "@/lib/klarna/expressHold";
 import { prepareSchema } from "@/lib/klarna/contracts";
 
 export async function POST(request: NextRequest) {
@@ -28,6 +29,7 @@ export async function POST(request: NextRequest) {
       { status: 400, headers: privateHeaders },
     );
   let cartId: string | undefined;
+  let hold: ExpressHold | undefined;
   let preparedCart: CartResult | undefined;
   let response: NextResponse;
   try {
@@ -42,13 +44,20 @@ export async function POST(request: NextRequest) {
       // Cart Express checks out the existing cart without adding another item.
       paymentCartId = existingId;
     } else {
-      const result = await mutateCart(
-        { action: "add", ...parsed.data }, existingId, buyerIp(request),
-        cartAbuseGuard(buyerIp(request), request.headers.get("user-agent")),
-      );
-      cartId = result.id;
-      paymentCartId = result.id;
-      preparedCart = { cart: result.cart, warnings: result.warnings, mutation: result.mutation };
+      await applyExpressSelection({
+        selection: parsed.data,
+        existingId,
+        hold: readExpressHold(request, existingId),
+        buyerIp: buyerIp(request),
+        guard: cartAbuseGuard(buyerIp(request), request.headers.get("user-agent")),
+        confirmed: (update) => {
+          cartId = update.id;
+          preparedCart = update.result;
+          hold = update.hold;
+        },
+      });
+      if (!cartId || !preparedCart) throw new Error("Unconfirmed Express cart");
+      paymentCartId = cartId;
     }
     if (preparedCart.warnings.length)
       throw new KlarnaBridgeError(
@@ -91,7 +100,7 @@ export async function POST(request: NextRequest) {
     );
   }
   // Keep a successfully created cart even if payment preparation subsequently fails.
-  if (cartId)
+  if (cartId) {
     response.cookies.set(CART_COOKIE, cartId, {
       httpOnly: true,
       secure: request.nextUrl.protocol === "https:",
@@ -99,5 +108,7 @@ export async function POST(request: NextRequest) {
       path: "/",
       maxAge: 60 * 60 * 24 * 10,
     });
+    writeExpressHold(request, response, cartId, hold ?? {});
+  }
   return response;
 }

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { CART_COOKIE, CartError, readCart, cartView } from '@/lib/cart/server';
 import { sameOrigin, buyerIp, privateHeaders } from '@/lib/cart/request';
 import { KLARNA_IDENTITY_SESSION_COOKIE, readKlarnaSession } from '@/lib/klarna/identity';
+import { clampExpressHold, readExpressHold, writeExpressHold } from '@/lib/klarna/expressHold';
 import { forwardKlarnaProspect, prospectCartSnapshot } from '@/lib/klarna/prospect';
 const quantity = z.number().int().min(1).max(99);
 const operationSchema = z.discriminatedUnion('action', [
@@ -50,6 +51,9 @@ export async function POST(request: NextRequest) {
     }
     const response = NextResponse.json({ cart: result.cart, warnings: result.warnings, mutation: result.mutation }, { headers: privateHeaders });
     response.cookies.set(CART_COOKIE, result.id, { httpOnly: true, secure: request.nextUrl.protocol === 'https:', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 10 });
+    // Lines the customer reduces or removes no longer belong to an earlier Klarna click.
+    const hold = readExpressHold(request, result.id);
+    if (Object.keys(hold).length) writeExpressHold(request, response, result.id, clampExpressHold(hold, result.cart));
     return response;
   } catch (error) { return errorResponse(error); }
 }

@@ -5,6 +5,7 @@ import { authorizationPayloadSchema, prepareSchema } from '@/lib/klarna/contract
 import { MAX_QUANTITY_PER_VARIANT, QUANTITY_LIMIT_MESSAGE } from '@/lib/cart/limits';
 import type { ExpressQuote } from '@/lib/klarna/quote';
 import { cartOrderPayload, expressMerchantUrls, headlessOrigin, KlarnaBridgeError, physicalOrderLine } from '@/lib/klarna/server';
+import { planExpressSelection, readExpressHold } from '@/lib/klarna/expressHold';
 import { getProduct } from '@/lib/shopify/getProduct';
 
 // Size selection is read-only. A click commits the actual Shopify cart, whose
@@ -20,7 +21,8 @@ export async function POST(request: NextRequest) {
     const ip = buyerIp(request);
     const id = request.cookies.get(CART_COOKIE)?.value;
     const cart = id ? await readCart(id, ip) : null;
-    if (cart && (await cartView(cart, ip)).requiresStandardCheckout) return json({ checkoutMethod: 'shopify' });
+    const view = cart ? await cartView(cart, ip) : null;
+    if (view?.requiresStandardCheckout) return json({ checkoutMethod: 'shopify' });
     const current = cart?.totalQuantity ? await cartOrderPayload(cart.id, origin, ip) : null;
     if ('scope' in selection.data) {
       if (!current) return json({ error: 'Handlekurven er tom.' }, 409);
@@ -31,9 +33,14 @@ export async function POST(request: NextRequest) {
     const variant = product?.variants.nodes.find(item => item.id === variantId);
     if (!product || !variant) return json({ error: 'Produktvarianten finnes ikke.' }, 404);
     if (product.isGiftCard) return json({ checkoutMethod: 'shopify' });
-    const lines = current?.order_lines ?? [];
+    // Same rule as the click itself, or the quote would not match the order.
+    const plan = planExpressSelection(view ?? { lines: [] }, readExpressHold(request, cart?.id), selection.data);
+    const lines = (current?.order_lines ?? []).flatMap(item => {
+      const quantity = item.quantity - (plan.release.get(item.reference) ?? 0);
+      return quantity > 0 ? [{ ...item, quantity, total_amount: quantity * item.unit_price }] : [];
+    });
     const line = lines.find(item => item.reference === variantId);
-    const quantity = (line?.quantity ?? 0) + selection.data.quantity;
+    const quantity = plan.target;
     if (quantity > MAX_QUANTITY_PER_VARIANT) return json({ error: QUANTITY_LIMIT_MESSAGE }, 422);
     if (!variant.availableForSale || variant.currentlyNotInStock ||
         (variant.quantityAvailable !== null && quantity > variant.quantityAvailable)) {
