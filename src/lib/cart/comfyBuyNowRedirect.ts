@@ -16,6 +16,7 @@ import { extractBrowserIds } from "@/lib/analytics/pageViewClientContext";
 import {
   extractMicrosoftUetCookieToken,
   parseMicrosoftUetMsclkidCookie,
+  readMicrosoftClickFromUrl,
 } from "@/lib/analytics/microsoftUetIdentity";
 import { privateHeaders } from "./request";
 import { resolveCampaignAttribution } from "@/lib/analytics/campaignAttributionSessionStore";
@@ -28,7 +29,6 @@ const clickParameters = [
   "epik",
   "gbraid",
   "gclid",
-  "msclkid",
   "sc_click_id",
   "ttclid",
   "twclid",
@@ -120,14 +120,9 @@ export function GET(request: NextRequest) {
   if (fbclid && consent.marketing === "granted") clickIds.fbclid = fbclid;
   const snapchatClickId = request.nextUrl.searchParams.get("ScCid");
   if (snapchatClickId) clickIds.sc_click_id = snapchatClickId;
-  const backupMicrosoftClick =
-    request.nextUrl.searchParams.get("backup_msclkid");
-  if (
-    !clickIds.msclkid &&
-    backupMicrosoftClick &&
-    /^[a-fA-F0-9]{32}$/.test(backupMicrosoftClick.replace(/-/g, ""))
-  ) {
-    clickIds.msclkid = backupMicrosoftClick;
+  const microsoftClick = readMicrosoftClickFromUrl(request.nextUrl.searchParams);
+  if (microsoftClick && consent.marketing === "granted") {
+    clickIds.msclkid = microsoftClick;
   }
   if (!clickIds.msclkid && consent.marketing === "granted") {
     const cookieMsclkid = parseMicrosoftUetMsclkidCookie(

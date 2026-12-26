@@ -1,3 +1,4 @@
+import { MICROSOFT_GUID_OR_HEX32_PATTERN, readMicrosoftClickFromUrl } from './microsoftUetIdentity'
 import { isValidMetaFbclid, readObservedMetaFbclid } from './metaFbclid'
 
 const CLICK_ID_SESSION_KEY = 'utekos_click_ids'
@@ -39,17 +40,14 @@ function readClickIdsFromSearchParams(
 
   for (const parameter of CLICK_ID_PARAMETERS) {
     if (parameter === 'sc_click_id') continue
+    if (parameter === 'msclkid') continue
     if (parameter === 'fbclid') continue
     const value = searchParams.get(parameter)?.trim()
     if (value) identifiers[parameter] = value
   }
 
-  if (!identifiers.msclkid) {
-    const backup = searchParams.get('backup_msclkid')?.trim()
-    if (backup && /^[a-fA-F0-9]{32}$/.test(backup.replace(/-/g, ''))) {
-      identifiers.msclkid = backup
-    }
-  }
+  const microsoftClick = readMicrosoftClickFromUrl(searchParams)
+  if (microsoftClick) identifiers.msclkid = microsoftClick
 
   const snapchatClickId = searchParams.get(
     SNAPCHAT_CLICK_ID_QUERY_PARAMETER
@@ -79,6 +77,7 @@ function sanitizeClickIds(
   for (const parameter of CLICK_ID_PARAMETERS) {
     const value = (parsed as Record<string, unknown>)[parameter]
     if (typeof value !== 'string') continue
+    if (parameter === 'msclkid' && !MICROSOFT_GUID_OR_HEX32_PATTERN.test(value.trim())) continue
     if (parameter === 'fbclid') {
       if (isValidMetaFbclid(value)) identifiers[parameter] = value
       continue

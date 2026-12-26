@@ -89,3 +89,13 @@ export function findMicrosoftUetExternalId(
 
   return externalId
 }
+
+export function readMicrosoftClickFromUrl(params: URLSearchParams) {
+  for (const key of ['msclkid', 'backup_msclkid']) {
+    const values = params.getAll(key)
+    if (values.length !== 1) continue
+    const id = parseMicrosoftGuidOrHex32(values[0])
+    if (id) return id
+  }
+  return undefined
+}

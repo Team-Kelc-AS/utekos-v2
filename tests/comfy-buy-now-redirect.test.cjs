@@ -260,3 +260,13 @@ test('an internal browser carries the utekos_internal marker to the Shopify orde
   const plain = GET(new NextRequest('https://utekos.no/comfyrobe-xl'));
   assert.equal(new URL(plain.headers.get('location')).searchParams.get('attributes[utekos_internal]'), null);
 });
+
+test('invalid or ambiguous Microsoft click IDs cannot overwrite valid checkout attribution', () => {
+  const id = 'aa0011223344556677889900aabbccdd'
+  for (const query of ['msclkid=short', 'msclkid=bad&msclkid=bad', 'backup_msclkid=-'+id]) {
+    const url = new URL(GET(new NextRequest('https://utekos.no/comfy-xl?'+query, {
+      headers: {cookie: '_uetmsclkid=_uet'+id+'|1'}
+    })).headers.get('location'))
+    assert.equal(url.searchParams.get('attributes[msclkid]'),id)
+  }
+})
