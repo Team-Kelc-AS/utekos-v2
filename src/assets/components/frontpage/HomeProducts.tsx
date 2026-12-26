@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { StockedProducts } from '@/components/ProductCard/StockedProducts';
-import { GiftCardCarousel } from './GiftCardCarousel';
 import { googleSansFlex } from '@/lib/fonts';
 import styles from '@/components/ProductCard/ProductCarousel.module.css';
 
@@ -19,6 +18,5 @@ export function HomeProducts() {
     headingId="home-products-heading"
     listId="home-products"
     route="/"
-    renderBeforeProducts={cards => <GiftCardCarousel cards={cards.filter(card => card.product.handle === 'gavekort')} />}
   />;
 }
