@@ -229,6 +229,7 @@ for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]]) {
       const send = (name, data) => uut.measureOpenAiAdsEvent(makeEvent(name, { custom_data: data }))
       send('interact_with_accordion', { interaction_type: 'open', accordion_id: 'storrelser' })
       send('size_guide_view', { guide_id: 'product-size-guide' })
+      send('size_guide_to_variant', { guide_id: 'product-size-guide' })
       send('interact_with_accordion', { interaction_type: 'close', accordion_id: 'info' })
       uut.recordVariantIntent(location.href, 'a', 'farge')
       send('variant_select', { interaction_id: uut.getVariantIntent().interactionId })
@@ -236,7 +237,7 @@ for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]]) {
       send('size_guide_view', { guide_id: 'storrelsesguide' })
     })
     const measured = () => page.evaluate(() => calls.filter(x => x[0] === 'measure'))
-    assert.deepEqual((await measured()).map(x => x[3].custom_event_name), ['size_guide_view', 'size_guide_view'])
+    assert.deepEqual((await measured()).map(x => x[3].custom_event_name), ['size_guide_view', 'size_guide_to_variant', 'size_guide_view'])
     await page.goto(landing)
     await page.evaluate(() => {
       window.calls = []

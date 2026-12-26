@@ -37,6 +37,7 @@
     interact_with_accordion: 'InteractWithAccordion',
     open_quick_view: 'OpenQuickView',
     size_guide_view: 'SizeGuideView',
+    size_guide_to_variant: 'SizeGuideToVariant',
     variant_select: 'VariantSelect',
     video_progress: 'VideoProgress'
   }
@@ -51,6 +52,7 @@
     interact_with_accordion: true,
     open_quick_view: true,
     size_guide_view: true,
+    size_guide_to_variant: true,
     variant_select: true,
     video_progress: true
   }
@@ -748,7 +750,7 @@
     }
 
     // Same custom data as the CAPI mappers in the tracking backend.
-    if (eventName === 'size_guide_view') {
+    if (eventName === 'size_guide_view' || eventName === 'size_guide_to_variant') {
       var guide = {}
 
       if (customData.guide_id) {

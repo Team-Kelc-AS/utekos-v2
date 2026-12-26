@@ -3,7 +3,7 @@ export const COLLECTOR_TARGETS = [
   'page_view_capture', 'page_view', 'view_item', 'view_item_list', 'select_item',
   'variant_select', 'add_to_cart', 'remove_from_cart', 'view_cart', 'add_to_wishlist',
   'begin_checkout', 'view_promotion', 'select_promotion', 'view_category',
-  'scroll_depth', 'hero_interact', 'interact_with_accordion', 'size_guide_view',
+  'scroll_depth', 'hero_interact', 'interact_with_accordion', 'size_guide_view', 'size_guide_to_variant',
   'form_start', 'form_error', 'video_progress', 'other'
 ] as const
 export const COLLECTOR_NATIVE_REASONS = [

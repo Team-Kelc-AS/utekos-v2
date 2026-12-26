@@ -24,6 +24,7 @@ import { canonicalFilterApplySchema } from './filterApplyEvent'
 import { canonicalSortApplySchema } from './sortApplyEvent'
 import { canonicalVariantSelectSchema } from './variantSelectEvent'
 import { canonicalSizeGuideViewSchema } from './sizeGuideViewEvent'
+import { canonicalSizeGuideToVariantSchema } from './sizeGuideToVariantEvent'
 import { canonicalScrollDepthSchema } from './scrollDepthEvent'
 import { canonicalViewCategorySchema } from './viewCategoryEvent'
 import { canonicalHeroInteractSchema } from './heroInteractEvent'
@@ -63,6 +64,7 @@ export const canonicalEventSchema = z.discriminatedUnion(
     canonicalSortApplySchema,
     canonicalVariantSelectSchema,
     canonicalSizeGuideViewSchema,
+    canonicalSizeGuideToVariantSchema,
     canonicalScrollDepthSchema,
     canonicalViewCategorySchema,
     canonicalHeroInteractSchema,

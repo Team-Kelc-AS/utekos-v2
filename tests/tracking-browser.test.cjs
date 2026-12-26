@@ -2234,6 +2234,50 @@ test('the Christmas campaign reports its purchase module, size choice, size guid
   assert.ok(!pixelNames.includes('ViewContent'));
 });
 
+test('a confirmed guide to variant on a product page reaches the collector and Pixel once with the same ID', async t => {
+  const api = await fixture(t);
+  await api.waitFor('view_item');
+  await api.page.evaluate(() => {
+    const wrapper = document.createElement('div');
+    wrapper.setAttribute('data-tracking-size-guide', '');
+    // Same markup as OsCaravanSizeGuideDialog on the product page.
+    wrapper.innerHTML = '<button id="size-guide" type="button" data-slot="button" aria-haspopup="dialog" aria-expanded="false" data-track="OsCaravanSizeGuideOpen">Størrelsesguide</button>';
+    document.querySelector('[data-tracking-product]').append(wrapper);
+    document.getElementById('size-guide').onclick = event => {
+      const trigger = event.currentTarget;
+      trigger.setAttribute('aria-expanded', String(trigger.getAttribute('aria-expanded') !== 'true'));
+    };
+  });
+  await api.page.locator('#size-guide').click();
+  await api.waitFor('size_guide_view');
+  await api.page.evaluate(() => {
+    UtekosTrackingHarness.recordVariantIntent('/produkter/test-product?variant=2', 'gid://shopify/ProductVariant/1');
+    history.pushState({}, '', '/produkter/test-product?variant=2');
+    UtekosTrackingHarness.reportNavigation();
+    window.__stopObservers(); window.__stopObservers=UtekosTrackingHarness.observeStorefront();
+  });
+  await api.page.waitForTimeout(600);
+  assert.equal(api.events('variant_select').length, 0);
+  assert.equal(api.events('view_item').length, 1);
+  await api.page.evaluate(value => {
+    const product = document.querySelector('[data-tracking-product]');
+    product.setAttribute('data-tracking-commerce', JSON.stringify(value));
+    product.setAttribute('data-tracking-selection', 'variant=2');
+  }, commerce('2'));
+  await api.waitFor('variant_select'); await api.waitFor('view_item', 2);
+  await api.waitFor('size_guide_to_variant');
+  const [event] = api.events('size_guide_to_variant');
+  assert.equal(event.page_view_id, api.events('size_guide_view')[0].page_view_id);
+  assert.notEqual(event.event_id, api.events('variant_select')[0].event_id);
+  assert.deepEqual(event.custom_data, { guide_id: 'product-size-guide' });
+  await api.page.waitForFunction(() => window.__pixelCalls.some(c => c[2] === 'SizeGuideToVariant'));
+  const hits = await api.page.evaluate(() => window.__pixelCalls.filter(c => c[2] === 'SizeGuideToVariant'));
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0][0], 'trackSingleCustom');
+  assert.equal(hits[0][4].eventID, event.event_id);
+  assert.deepEqual(hits[0][3], { guide_id: 'product-size-guide', content_name: 'product-size-guide' });
+});
+
 test('delayed RSC variant commits only the selected merchandise after navigation', async t => {
   const api = await fixture(t);
   await api.waitFor('view_item');

@@ -60,6 +60,10 @@ const projections = {
     availability: custom.availability,
     product_handle: productHandleFromUrl(event.page_url)
   }),
+  size_guide_to_variant: (custom, event) => ({
+    guide_id: custom.guide_id,
+    product_handle: productHandleFromUrl(event.page_url)
+  }),
   size_guide_view: (custom, event) => ({
     guide_id: custom.guide_id,
     open_sequence: custom.open_sequence,

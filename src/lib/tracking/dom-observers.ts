@@ -424,7 +424,7 @@ export function observeStorefront() {
         reportInteraction("size_guide_view", {
           guide_id: "product-size-guide",
           open_sequence: sequence,
-        });
+        }, { guideProduct: currentProduct()?.items[0]?.product_id });
       }
       // Only a trusted activation followed by a closed-to-open transition counts.
       if (!element.matches(accordionSelector) || record.oldValue !== "false" ||
@@ -456,7 +456,7 @@ export function observeStorefront() {
         reportInteraction("size_guide_view", {
           guide_id: "product-size-guide",
           open_sequence: sequence,
-        });
+        }, { guideProduct: value.items[0]?.product_id });
     }
   });
   const click = (event: MouseEvent) => {

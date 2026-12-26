@@ -48,6 +48,8 @@ type StorefrontEvent = Exclude<
     event_name: "purchase" | "refund" | "meta_app_event" | "meta_offline_event";
   }
 >;
+import { guideSequence } from "./guideSequence";
+const qualifiesAfterGuide = guideSequence();
 const deliveries = new Map<string, Promise<StorefrontEvent>>();
 const once = new Set<string>();
 const acceptedActions = new Set<string>();
@@ -233,15 +235,27 @@ export async function dispatchEvent(event: StorefrontEvent, prepared = false, la
 export function reportInteraction(
   eventName: WebEventName,
   customData: unknown,
-  overrides?: Parameters<typeof createBrowserEvent>[2],
+  overrides?: Parameters<typeof createBrowserEvent>[2] & { guideProduct?: string | undefined },
 ) {
   if (!browserTrackingEnabled()) return;
   try {
-    void dispatchEvent(
-      createBrowserEvent(eventName, customData, overrides),
-    ).catch(() =>
+    const event = createBrowserEvent(eventName, customData, overrides);
+    const product = event.event_name === "variant_select" ? event.custom_data.product_id : overrides?.guideProduct;
+    const qualified = qualifiesAfterGuide(event, product);
+    void dispatchEvent(event).catch(() =>
       reportClientCaughtError(new Error("dispatch_failed"), eventName),
     );
+    if (qualified && event.event_name === "variant_select") {
+      // Keep the selection's attribution, consent and time. Pixel and CAPI
+      // share a fresh ID distinct from the original VariantSelect event.
+      const signal = browserEventSchema.parse({
+        ...event, event_name: "size_guide_to_variant", event_id: crypto.randomUUID(),
+        custom_data: { guide_id: "product-size-guide" },
+      });
+      void dispatchEvent(signal).catch(() =>
+        reportClientCaughtError(new Error("dispatch_failed"), "size_guide_to_variant"),
+      );
+    }
   } catch {
     reportClientCaughtError(new Error("event_contract_invalid"), eventName);
   }
@@ -335,6 +349,7 @@ export async function prepareCanonicalCheckout(
   return { ...enriched, browser_id: { ...enriched.browser_id, ...googleIds(identified) } } as CanonicalBeginCheckout;
 }
 export async function confirmCheckoutTracking(event: CanonicalBeginCheckout) {
+  qualifiesAfterGuide(event);
   return dispatchEvent(event, true);
 }
 export function attachCommerceTracking() {

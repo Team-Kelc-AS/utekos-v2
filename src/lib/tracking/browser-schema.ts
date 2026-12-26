@@ -15,10 +15,11 @@ import { canonicalViewCategorySchema } from '@/lib/analytics/viewCategoryEvent';
 import { canonicalScrollDepthSchema } from '@/lib/analytics/scrollDepthEvent';
 import { canonicalHeroInteractSchema } from '@/lib/analytics/heroInteractEvent';
 import { canonicalInteractWithAccordionSchema } from '@/lib/analytics/interactWithAccordionEvent';
+import { canonicalSizeGuideToVariantSchema } from '@/lib/analytics/sizeGuideToVariantEvent';
 import { canonicalSizeGuideViewSchema } from '@/lib/analytics/sizeGuideViewEvent';
 import { canonicalFormStartSchema } from '@/lib/analytics/formStartEvent';
 import { canonicalFormErrorSchema } from '@/lib/analytics/formErrorEvent';
 import { canonicalVideoProgressSchema } from '@/lib/analytics/videoProgressEvent';
 
 // Full pinned union includes server crypto for Purchase/refunds. Client imports only real v2 browser producers.
-export const browserEventSchema = z.discriminatedUnion('event_name', [canonicalPageViewSchema, canonicalViewItemSchema, canonicalViewItemListSchema, canonicalSelectItemSchema, canonicalVariantSelectSchema, canonicalAddToCartSchema, canonicalRemoveFromCartSchema, canonicalViewCartSchema, canonicalAddToWishlistSchema, canonicalBeginCheckoutSchema, canonicalViewPromotionSchema, canonicalSelectPromotionSchema, canonicalViewCategorySchema, canonicalScrollDepthSchema, canonicalHeroInteractSchema, canonicalInteractWithAccordionSchema, canonicalSizeGuideViewSchema, canonicalFormStartSchema, canonicalFormErrorSchema, canonicalVideoProgressSchema]);
+export const browserEventSchema = z.discriminatedUnion('event_name', [canonicalPageViewSchema, canonicalViewItemSchema, canonicalViewItemListSchema, canonicalSelectItemSchema, canonicalVariantSelectSchema, canonicalAddToCartSchema, canonicalRemoveFromCartSchema, canonicalViewCartSchema, canonicalAddToWishlistSchema, canonicalBeginCheckoutSchema, canonicalViewPromotionSchema, canonicalSelectPromotionSchema, canonicalViewCategorySchema, canonicalScrollDepthSchema, canonicalHeroInteractSchema, canonicalInteractWithAccordionSchema, canonicalSizeGuideViewSchema, canonicalSizeGuideToVariantSchema, canonicalFormStartSchema, canonicalFormErrorSchema, canonicalVideoProgressSchema]);

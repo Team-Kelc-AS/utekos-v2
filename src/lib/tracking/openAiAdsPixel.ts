@@ -5,6 +5,7 @@ import { browserHasInternalTrafficCookie } from './internalTrafficCookie'
 import { choiceChange, completeAction, ensurePixelGrant, pixelConfigured, type ProductAction } from './openAiAdsGrant'
 import { hasSizeIntent } from './variant-selection'
 
+type MeasurementAction = ProductAction | 'size_guide_to_variant'
 const eventNames = {
   page_view: 'page_viewed',
   view_item: 'contents_viewed',
@@ -20,14 +21,14 @@ type Measurement = {
   id: string
   name: EventName
   data: { type: 'contents'; amount?: number; currency?: 'NOK'; contents?: Content[] } | { type: 'custom' | 'customer_action' }
-  action?: ProductAction
+  action?: MeasurementAction
 }
 type Pixel = {
   (command: 'consent', allowed: boolean): void
   (command: 'init', options: { pixelId: string } | {
     user: Pick<Match, 'email_sha256' | 'external_id_sha256'> | Record<string, never>
   }): void
-  (command: 'measure', name: EventName, data: Measurement['data'], options: { event_id: string; opt_out: true; custom_event_name?: ProductAction }): void
+  (command: 'measure', name: EventName, data: Measurement['data'], options: { event_id: string; opt_out: true; custom_event_name?: MeasurementAction }): void
 }
 type PixelWindow = Window & {
   oaiq?: Pixel
@@ -89,7 +90,9 @@ export function projectOpenAiAdsPixelEvent(event: CanonicalPixelInput): Measurem
     return { id: event.event_id, name: eventNames[name], data: { type: 'contents' } }
   }
   if (name !== 'view_item' && name !== 'add_to_cart' && name !== 'begin_checkout') {
-    const action = productAction(event)
+    const action = name === 'size_guide_to_variant' && event.page_url &&
+      isTrackingOrigin(event.page_url) && new URL(event.page_url).pathname.startsWith('/produkter/') ?
+      'size_guide_to_variant' : productAction(event)
     if (action) return { id: event.event_id, name: 'custom', data: { type: 'custom' }, action }
     return
   }
@@ -203,7 +206,7 @@ function flush(window: PixelWindow, pixelId: string) {
       event_id: event.id, opt_out: true, ...(event.action ? { custom_event_name: event.action } : {})
     })
     sent.add(key)
-    const lead = event.action && completeAction(event.action)
+    const lead = event.action && event.action !== 'size_guide_to_variant' && completeAction(event.action)
     if (lead) pixel('measure', 'lead_created', { type: 'customer_action' }, { event_id: lead, opt_out: true })
     if (sent.size > MAX_TRACKED_EVENTS) {
       const oldest = sent.values().next().value

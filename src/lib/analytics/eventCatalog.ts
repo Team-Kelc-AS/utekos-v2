@@ -2137,6 +2137,30 @@ const eventCatalogBase = {
       firstPartyRequired: ["page_view_id", "guide_id"],
     }),
   },
+  size_guide_to_variant: {
+    version: 1,
+    name: "size_guide_to_variant",
+    lifecycle: "active",
+    owner: "storefront_size_guide",
+    trigger: {
+      description:
+        "First confirmed variant after opening the guide for the same product, before cart or checkout.",
+      sources: ["browser"],
+      repeatability: "Once per page view.",
+      eventTime: "The confirmed selection timestamp.",
+      prerequisites: ["page_view_id", "guide_id"],
+    },
+    dedupe: dedupe(
+      "page_view_id",
+      "Repeated choices on the same page do not qualify.",
+      retain30Days,
+    ),
+    consent: behaviorConsent,
+    providers: activeEventProviders("size_guide_to_variant", {
+      googleRequired: ["guide_id"],
+      firstPartyRequired: ["page_view_id", "guide_id"],
+    }),
+  },
   checkout_error: {
     version: 1,
     name: "checkout_error",
@@ -2556,6 +2580,7 @@ export const eventSignalProfiles = {
   sort_apply: "website",
   variant_select: "website",
   size_guide_view: "website",
+  size_guide_to_variant: "website",
   checkout_error: "blocked_mixed",
   payment_error: "blocked_mixed",
   scroll_depth: "website",
