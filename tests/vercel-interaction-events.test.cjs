@@ -116,3 +116,12 @@ test('page type never reveals the address', async () => {
   assert.equal(productHandleFromUrl('https://utekos.no/produkter/utekos-techdown?variant=1'), 'utekos-techdown');
   assert.equal(productHandleFromUrl('https://utekos.no/produkter/camping-og-bobil'), undefined);
 });
+
+test('cart opening reason is bounded and never projects a mutation identity', () => {
+  const { acceptedVercelInteractionEvent } = harness();
+  const read = open_reason => acceptedVercelInteractionEvent('/api/events/view-cart', 202,
+    Buffer.from(JSON.stringify(event('view_cart', { ...amount, items:[item], open_reason, opening_mutation_id:'private' }))));
+  assert.equal(read('manual').data.open_reason,'manual');
+  assert.equal(read('private').data.open_reason,undefined);
+  assert.ok(!JSON.stringify(read('after_add')).includes('private'));
+});

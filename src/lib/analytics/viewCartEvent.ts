@@ -11,6 +11,8 @@ export const canonicalViewCartCustomDataSchema = z.extend(
   canonicalCommerceValueSchema,
   {
     cart_id: z.string().check(z.minLength(1)),
+    open_reason: z.optional(z.enum(['manual', 'after_add', 'after_change', 'unknown'])),
+    opening_mutation_id: z.optional(z.string().check(z.uuid())),
     view_sequence: z.number().check(z.int(), z.gt(0))
   }
 )

@@ -1,5 +1,6 @@
 'use client';
 import type { CanonicalBeginCheckout } from '@/lib/analytics/beginCheckoutEvent';
+import { getConsentSnapshot } from '@/lib/analytics/pageViewClientContext';
 import type { Cart, CartResult } from './types';
 import { productionTrackingEnabled, isTrackingOrigin } from '@/lib/tracking/environment';
 import { emitStorefrontAction } from '@/lib/tracking/browser-events';
@@ -24,8 +25,29 @@ export async function prepareCheckoutTracking(cart: Cart, method: CheckoutTracki
 export function reportCartMutation(result: CartResult) {
   if (result.mutation?.changes.length) emitStorefrontAction('utekos:cart-mutation-confirmed', result.mutation);
 }
-export function reportCartView(cart: Cart) {
-  if (cart.commerce) emitStorefrontAction('utekos:cart-view', cart);
+export type CartOpening = {
+  open_reason: NonNullable<import('@/lib/analytics/viewCartEvent').CanonicalViewCartCustomData['open_reason']>;
+  opening_mutation_id?: string;
+};
+
+export function reportCartView(cart: Cart, opening?: CartOpening) {
+  if (!cart.commerce) return;
+  const eventId = crypto.randomUUID();
+  const viewedAt = performance.now();
+  const analytics = getConsentSnapshot().analytics === 'granted';
+  emitStorefrontAction('utekos:cart-view', { ...cart, eventId, opening: analytics ? opening : undefined });
+  if (!analytics) return;
+  let closed = false;
+  return () => {
+    if (closed) return;
+    closed = true;
+    if (getConsentSnapshot().analytics !== 'granted') return;
+    emitStorefrontAction('utekos:cart-dismissed', {
+      opening_event_id: eventId,
+      open_reason: opening?.open_reason ?? 'unknown',
+      duration_s: Math.min(86400, Math.floor((performance.now() - viewedAt) / 1000)),
+    });
+  };
 }
 
 export async function persistCheckoutPreparation(

@@ -65,7 +65,11 @@ const projections = {
     open_sequence: custom.open_sequence,
     product_handle: productHandleFromUrl(event.page_url)
   }),
-  view_cart: custom => ({ ...amount(custom), item_count: itemCount(custom) }),
+  view_cart: custom => ({
+    ...amount(custom), item_count: itemCount(custom),
+    open_reason: ['manual', 'after_add', 'after_change', 'unknown'].includes(String(custom.open_reason))
+      ? custom.open_reason : undefined
+  }),
   select_promotion: custom => ({
     promotion_id: custom.promotion_id,
     creative_name: custom.creative_name,

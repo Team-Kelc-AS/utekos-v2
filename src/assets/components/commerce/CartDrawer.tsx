@@ -26,18 +26,19 @@ import { reportCartView } from "@/lib/cart/tracking";
 import styles from "./commerce.module.css";
 
 export default function CartDrawer() {
-  const { cart, pending, error, warnings } = useCartState();
+  const dismissed = useRef<(() => void) | undefined>(undefined);
+  const { cart, pending, error, warnings, opening } = useCartState();
   const observed = useRef(false);
   useEffect(() => {
     if (!cart?.commerce || observed.current) return;
     const frame = requestAnimationFrame(() => {
       observed.current = true;
-      reportCartView(cart);
+      dismissed.current = reportCartView(cart, opening);
     });
     return () => cancelAnimationFrame(frame);
-  }, [cart]);
+  }, [cart, opening]);
   return (
-    <Dialog title="Handlekurven din" onClose={closeCart} drawer className={styles.cartDrawer}>
+    <Dialog title="Handlekurven din" onClose={() => { closeCart(); dismissed.current?.(); }} drawer className={styles.cartDrawer}>
       <div aria-live="polite" className={styles.cartNotices}>
         {error && (
           <p role="alert" className={styles.message}>

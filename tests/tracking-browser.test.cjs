@@ -2688,3 +2688,20 @@ test('Vercel separates a paid visit with no campaign from a later app-only landi
   assert.equal(app.unresolved, 'none');
   assert.equal(Object.keys(app).length, 8);
 });
+
+test('cart opening context reaches only the collector with the original click', async t => {
+  const api = await fixture(t, 'https://utekos.no/?fbclid=CartOpening');
+  await api.waitFor('page_view');
+  const id = 'b2753c8f-e045-47b4-b40e-4cd6f6c33cd7';
+  const mutation = '65249b1d-2637-48c6-8450-38d2058725ce';
+  await api.page.evaluate(cart => UtekosTrackingHarness.emitStorefrontAction('utekos:cart-view', cart),
+    { id: 'cart', commerce: commerce(), eventId: id, opening: { open_reason: 'after_add', opening_mutation_id: mutation } });
+  await api.waitFor('view_cart');
+  const [view] = api.events('view_cart');
+  assert.equal(view.event_id, id);
+  assert.equal(view.custom_data.open_reason, 'after_add');
+  assert.equal(view.custom_data.opening_mutation_id, mutation);
+  assert.equal(view.browser_id.fbc, api.events('page_view')[0].browser_id.fbc);
+  const layer = await api.page.evaluate(() => JSON.stringify(dataLayer.find(entry => entry?.event === 'view_cart')));
+  assert.ok(!layer.includes('open_reason') && !layer.includes(mutation));
+});

@@ -218,6 +218,13 @@
       "reason": "Reviewed 2026-12-18: unescape Meta Pixel __DOT__ tokens in extractFbclidFromFbc and escape literal dots with a 500-char cap and [A-Za-z0-9_.~-] pattern in ensureFbcFromFbclid, matching utekos-tracking-backend and Parameter Builder patches.",
       "implementationRepository": "utekos-v2",
       "implementationPath": "src/lib/analytics/extractFbclidFromFbc.ts"
+    },
+    "src/lib/analytics/viewCartEvent.ts": {
+      "baseSha256": "fe795a5f8cb99f133cb64c8450138dfb35c9aca69a5ae79a599a359331edf872",
+      "sha256": "4c0293cfbe2a107c35e6943119a63753b8ebba06a7e97583be6fc5511e346b95",
+      "reason": "Optional cart drawer opening cause and confirmed mutation UUID, mirrored in backend. Removed before browser ad dispatch.",
+      "implementationRepository": "utekos-v2",
+      "implementationPath": "src/lib/analytics/viewCartEvent.ts"
     }
   }
 }

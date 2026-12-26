@@ -16,6 +16,7 @@ type State = {
   blockedUntil: string | null;
   cart: Cart | null;
   open: boolean;
+  opening?: import('./tracking').CartOpening;
   pending: boolean;
   error: string | null;
   warnings: string[];
@@ -35,7 +36,10 @@ const listeners = new Set<() => void>();
 function publish(patch: Partial<State>) {
   if (patch.cart && state.cart?.lines.some(line => line.handle === "utekos-techdown") &&
       !patch.cart.lines.some(line => line.handle === "utekos-techdown")) patch.proof = undefined;
-  state = { ...state, ...patch };
+  const opening = patch.open === false ? undefined
+    : patch.open && !state.open ? patch.opening ?? { open_reason: 'unknown' as const }
+    : state.opening;
+  state = { ...state, ...patch, opening };
   listeners.forEach((l) => l());
 }
 export function useCartState() {
@@ -101,7 +105,7 @@ export function initializeCart() {
   if (state.cart === null) return refreshCart();
 }
 export function openCart() {
-  publish({ open: true });
+  publish({ open: true, opening: { open_reason: 'manual' } });
   if (!state.cart) void refreshCart();
 }
 export async function changeCart(operation: CartOperation, options: { openOnSuccess?: boolean } = {}): Promise<boolean> {
@@ -117,7 +121,13 @@ export async function changeCart(operation: CartOperation, options: { openOnSucc
         body: JSON.stringify(operation),
       }),
     );
-    publish({ ...result, open: options.openOnSuccess ?? true });
+    publish({
+      ...result, open: options.openOnSuccess ?? true,
+      opening: result.mutation?.changes.length ? {
+        open_reason: operation.action === 'add' ? 'after_add' : 'after_change',
+        opening_mutation_id: result.mutation.id,
+      } : { open_reason: 'unknown' },
+    });
     reportCartMutation(result);
     return true;
   } catch (error) {

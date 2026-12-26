@@ -165,7 +165,14 @@ export async function dispatchEvent(event: StorefrontEvent, prepared = false, la
       // Clarity gets what Meta gets: after collector acceptance. begin_checkout is the
       // exception, mirrored before any await because the checkout redirect can follow quickly.
       if (checked.event_name === "begin_checkout") mirrorToClarity(checked);
-      const data = buildDataLayer(checked);
+      // Only the collector receives internal cart context.
+      const forBrowser = checked.event_name === 'view_cart'
+        ? { ...checked, custom_data: { ...checked.custom_data } } : checked;
+      if (forBrowser.event_name === 'view_cart') {
+        delete forBrowser.custom_data.open_reason;
+        delete forBrowser.custom_data.opening_mutation_id;
+      }
+      const data = buildDataLayer(forBrowser);
       if (!(await collectBeforeBrowserDispatch(checked)) || !stillAllowed(checked)) return;
       if (checked.event_name !== "begin_checkout") mirrorToClarity(checked);
       if (landing && checked.event_name === "page_view" && checked.consent.analytics === "granted" &&
@@ -369,13 +376,24 @@ export function attachCommerceTracking() {
       if (selection?.interaction_id && claimAction(`variant:${selection.interaction_id}`))
         reportInteraction("variant_select", selection, { context });
     } else if (name === "utekos:cart-view") {
-      const cart = detail as Cart;
+      const cart = detail as Cart & { eventId?: string; opening?: import('@/lib/cart/tracking').CartOpening };
       if (cart?.id && cart.commerce)
         reportInteraction(
           "view_cart",
-          { ...cart.commerce, cart_id: cart.id, view_sequence: ++cartViewSequence },
-          { context },
+          { ...cart.commerce, cart_id: cart.id, view_sequence: ++cartViewSequence,
+            ...(getConsentSnapshot().analytics === 'granted' ? cart.opening : {}) },
+          { context, event_id: cart.eventId },
         );
+    } else if (name === "utekos:cart-dismissed") {
+      if (!browserTrackingEnabled() || getConsentSnapshot().analytics !== "granted") return;
+      const { opening_event_id, open_reason, duration_s } = detail as {
+        opening_event_id: string; open_reason: string; duration_s: number;
+      };
+      try {
+        track("cart_closed", { opening_event_id, open_reason, duration_s });
+      } catch {
+        reportClientCaughtError(new Error("cart_closed_unavailable"), "view_cart.dismiss");
+      }
     } else if (name === "utekos:accepted-lead") {
       const entry =
         detail as import("@/lib/analytics/generateLeadEvent").GenerateLeadDataLayerEvent;
