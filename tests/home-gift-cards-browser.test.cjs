@@ -19,7 +19,7 @@ for (const [engine, width] of [[chromium, 1440], [webkit, 390]]) {
       const background = el => getComputedStyle(el).backgroundImage;
       const copper = await page.getByRole('link', { name: 'Se julegaver', exact: true }).evaluate(background);
       assert.match(copper, /linear-gradient/);
-      assert.match(copper, /rgb\(218, 111, 45\)/);
+      assert.match(copper, /rgb\(201, 84, 12\)/);
 
       // Entering the viewport swaps the static product cards for the carousel.
       await products.scrollIntoViewIfNeeded();
