@@ -732,4 +732,10 @@ html {
   body:not(:has(#julestue-live[data-in-view])) #google-merchantwidget-iframe-wrapper {
     bottom: calc(88px + env(safe-area-inset-bottom)) !important;
   }
+
+  /* On product pages the badge covers the price, the sizes and the quantity. */
+  body:has([data-product-variant]) #google-merchantwidget-iframe-wrapper {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
 }
