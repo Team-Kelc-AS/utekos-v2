@@ -23,3 +23,13 @@ export const productSocialImages: Readonly<Record<string, Readonly<Record<string
     },
   },
 };
+
+// Approved landscape images for products sold in one color, used on every URL
+// without a color image of its own. The page itself keeps its gallery images.
+export const productFamilySocialImages: Readonly<Record<string, SocialImage>> = {
+  'utekos-techdown': {
+    url: '/images/kunnskap/og-utekos-techdown-havdyp.jpg',
+    width: 1200, height: 630, type: 'image/jpeg',
+    alt: 'To personer i mørkeblå Utekos TechDown™ sitter i en hengekøye i skogen med hver sin kopp.',
+  },
+};

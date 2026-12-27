@@ -85,7 +85,7 @@ for (const [handle, color, ids, filename] of [
 });
 
 test('general, size-only and unmapped selections preserve family metadata as stock changes', () => {
-  for (const handle of ['utekos-mikrofiber', 'utekos-dun', 'comfyrobe', 'utekos-techdown', 'utekos-stapper']) {
+  for (const handle of ['utekos-mikrofiber', 'utekos-dun', 'comfyrobe', 'utekos-stapper']) {
     const product = colorFixture(handle);
     for (const params of [{}, { utm_source: 'test' }, { storrelse: 'large' }, { farge: 'annen-farge' }, { variant: '104' }]) {
       const data = buildProductMetadata(product, params);
@@ -100,6 +100,18 @@ test('general, size-only and unmapped selections preserve family metadata as sto
       assert.equal(data.openGraph.url, data.alternates.canonical);
       assert.equal(data.openGraph.images[0].url, 'https://utekos.no/fixture-1.webp');
     }
+  }
+});
+
+test('TechDown shares its approved landscape image on every URL and keeps the family URL', () => {
+  const product = colorFixture('utekos-techdown');
+  for (const params of [{}, { utm_source: 'test', fbclid: 'test-only' }, { storrelse: 'large' }, { farge: 'annen-farge' }, { variant: '104' }]) {
+    const data = buildProductMetadata(product, params);
+    assert.equal(data.openGraph.url, data.alternates.canonical);
+    assert.equal(data.openGraph.images[0].url, 'https://utekos.no/images/kunnskap/og-utekos-techdown-havdyp.jpg');
+    assert.equal(data.openGraph.images[0].type, 'image/jpeg');
+    assert.equal(data.twitter.images[0].url, data.openGraph.images[0].url);
+    assert.equal(data.twitter.images[0].alt, data.openGraph.images[0].alt);
   }
 });
 
@@ -120,8 +132,8 @@ test('supplied image files match declared type and native dimensions', async () 
   const fs = require('node:fs');
   const { createRequire } = require('node:module');
   const sharp = createRequire(require.resolve('next/package.json'))('sharp');
-  const { productSocialImages } = loadTypeScript('lib/seo/productSocialImages.ts');
-  for (const colors of Object.values(productSocialImages)) for (const image of Object.values(colors)) {
+  const { productFamilySocialImages, productSocialImages } = loadTypeScript('lib/seo/productSocialImages.ts');
+  for (const colors of [...Object.values(productSocialImages), productFamilySocialImages]) for (const image of Object.values(colors)) {
     const file = path.resolve(__dirname, '../public', image.url.slice(1));
     const actual = await sharp(file).metadata();
     assert.equal(actual.width, image.width);

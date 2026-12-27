@@ -8,7 +8,7 @@ import { productGallery } from '@/lib/products/gallery';
 import { optionParam, resolveVariant, type ProductSearchParams } from '@/lib/products/variants';
 import { slugifyVariantOption } from '@/lib/products/slugifyVariantOption';
 import { absoluteUrl, productPath } from './site';
-import { productSocialImages } from './productSocialImages';
+import { productFamilySocialImages, productSocialImages } from './productSocialImages';
 
 /** Google keeps the family canonical; supplied color images have their own OG identity. */
 export function buildProductMetadata(product: ShopifyProduct, params: ProductSearchParams = {}): Metadata {
@@ -28,7 +28,8 @@ export function buildProductMetadata(product: ShopifyProduct, params: ProductSea
   const colorSlug = color ? slugifyVariantOption(color) : undefined;
   const colorImage = colorSlug ? productSocialImages[product.handle]?.[colorSlug] : undefined;
   const sharingUrl = colorImage && colorSlug ? `${canonical}?farge=${encodeURIComponent(colorSlug)}` : canonical;
-  const image = colorImage ? { ...colorImage, url: absoluteUrl(colorImage.url) } : primaryImage ? {
+  const suppliedImage = colorImage ?? productFamilySocialImages[product.handle];
+  const image = suppliedImage ? { ...suppliedImage, url: absoluteUrl(suppliedImage.url) } : primaryImage ? {
     url: absoluteUrl(primaryImage.url),
     alt: primaryImage.altText?.trim() || productTitle(product),
     ...(primaryImage.width > 0 && { width: primaryImage.width }),
