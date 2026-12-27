@@ -100,7 +100,7 @@ async function readWidget(domain: string, externalId: string, token: string, per
 
 /** One bounded request, retaining the real total; no full review pagination on listings. */
 export async function getJudgeMePreview(productId: string, limit: 3 | 40 = 3): Promise<JudgeMeReviews | null> {
-  'use cache';
+  'use cache: remote';
   cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
   cacheTag(`judgeme:product:${productId}`);
   const externalId = /^gid:\/\/shopify\/Product\/(\d+)$/.exec(productId)?.[1];
@@ -118,7 +118,7 @@ export async function getJudgeMePreview(productId: string, limit: 3 | 40 = 3): P
 
 /** The public widget endpoint respects Judge.me's storefront publication settings. */
 export async function getJudgeMeReviews(productId: string): Promise<JudgeMeReviews | null> {
-  'use cache';
+  'use cache: remote';
   cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
   cacheTag(`judgeme:product:${productId}`);
   const externalId = /^gid:\/\/shopify\/Product\/(\d+)$/.exec(productId)?.[1];
@@ -148,7 +148,7 @@ export async function getJudgeMeReviews(productId: string): Promise<JudgeMeRevie
 }
 
 export async function getJudgeMeStoreReviews(): Promise<JudgeMeStoreReviews | null> {
-  'use cache';
+  'use cache: remote';
   cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
   cacheTag('judgeme:store');
   const token = process.env.JUDGE_ME_PUBLIC_API_TOKEN;
