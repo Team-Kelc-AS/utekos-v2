@@ -620,6 +620,9 @@ main[data-homepage] > :not(:first-child) {
 }
 
 html {
+  /* The design is already dark. Keep Chrome's automatic dark mode from inverting
+     the light parts, such as the selected size, so they read as unselected. */
+  color-scheme: only light;
   container-type: scroll-state;
   scroll-padding-top: calc(var(--site-header-height) + 12px);
 }
