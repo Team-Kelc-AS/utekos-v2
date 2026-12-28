@@ -116,6 +116,7 @@ export function KlarnaIdentityButton({ returnTo, showDisconnect = true, fullWidt
         event.stopPropagation();
       }}
     >{customButton.children}</button> : <div ref={container} className={status === 'loading' || status === 'ready' ? 'min-h-11 w-full [&>*]:w-full!' : 'hidden'} />}
+    {(status === 'loading' || status === 'ready') && <a className="mt-1 block text-center text-xs underline underline-offset-2" href="/personvern#klarna-lagring">Slik bruker Klarna nettleserlagring</a>}
     {status === 'loading' && <p role="status">Laster Klarna-innlogging …</p>}
     {status === 'pending' && <p role="status">Bekrefter Klarna-innlogging …</p>}
     {status === 'connected' && showDisconnect && <KlarnaDisconnectButton />}

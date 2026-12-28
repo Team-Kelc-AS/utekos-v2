@@ -50,7 +50,7 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
   const hostRef = useRef<HTMLDivElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
   const generation = useRef(0);
-  const { pending } = useCartState();
+  const { cart, pending } = useCartState();
   const { quantity } = useProductQuantity();
   const current = useRef({ handle, variantId, quantity, scope, disabled, pending, quote, onPrepared, onPurchaseStart, onSelectSize });
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +62,25 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
   useEffect(() => {
     current.current = { handle, variantId, quantity, scope, disabled, pending, quote, onPrepared, onPurchaseStart, onSelectSize };
   }, [handle, variantId, quantity, scope, disabled, pending, quote, onPrepared, onPurchaseStart, onSelectSize]);
-  const standardCheckout = quote?.checkoutMethod === 'shopify';
+  // Freeze the displayed offer while the click itself updates the Shopify cart.
+  const [network, setNetwork] = useState(false);
+  const [useNetworkButton, setUseNetworkButton] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [standardOffer, setStandardOffer] = useState<string>();
+  const nextKey = JSON.stringify([scope, handle, variantId, quantity, cart?.id, cart?.total?.amount,
+    cart?.lines.map(line => [line.variantId, line.quantity, line.total.amount]), cart?.requiresStandardCheckout,
+    quote?.checkoutMethod === 'klarna' && quote.orderPayload.order_amount]);
+  const [offerKey, setOfferKey] = useState(nextKey);
+  if (network && !pending && !processing && offerKey !== nextKey) {
+    setOfferKey(nextKey);
+    setHidden(false);
+    setReady(false);
+    if (loadFailed) setError(null);
+    setLoadFailed(false);
+    setStandardOffer(undefined);
+  }
+  const standardCheckout = quote?.checkoutMethod === 'shopify' || standardOffer === offerKey;
+  const chooseSize = network && scope === 'select-size';
   const fallbackRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -71,8 +89,9 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
     let disposed = false;
     let inFlight = false;
     let dismiss: (() => void) | undefined;
+    let classicOffer: ExpressQuote | undefined;
 
-    async function authorizePurchase(authorize?: KlarnaAuthorize, network = false) {
+    async function authorizePurchase(authorize?: KlarnaAuthorize, networkOffer?: ExpressQuote) {
       if (disposed || inFlight || current.current.disabled || current.current.pending) return;
       if (current.current.scope === 'select-size') {
         current.current.onSelectSize?.();
@@ -84,7 +103,7 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
       setError(null);
       try {
         const selection = current.current;
-        const offer = selection.quote;
+        const offer = networkOffer ?? classicOffer ?? selection.quote;
         let authorization: Promise<KlarnaAuthorizationResult> | undefined;
         function openQuotedCheckout() {
           selection.onPurchaseStart?.();
@@ -104,7 +123,7 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
         );
         ownsCartLock = true;
         if (disposed) { finishExpressCheckout(); return; }
-        if ((authorization || network) && offer?.checkoutMethod === 'klarna' &&
+        if ((authorization || networkOffer) && offer?.checkoutMethod === 'klarna' &&
             (prepared.checkoutMethod === 'shopify' || !matchesAuthorization(offer.orderPayload, prepared.orderPayload))) {
           throw new Error('Handlekurven ble endret. Kontroller beløpet og start betalingen på nytt.');
         }
@@ -112,7 +131,7 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
           window.location.assign(prepared.checkoutUrl);
           return;
         }
-        if (network) return prepared.orderPayload;
+        if (networkOffer) return prepared.orderPayload;
         let handled = false;
         const handleResult = (result: KlarnaAuthorizationResult) => {
           if (handled) return;
@@ -154,6 +173,7 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
       }
     }
 
+    if (chooseSize) return;
     if (standardCheckout) {
       const fallback = fallbackRef.current;
       const proceed = () => { void authorizePurchase(); };
@@ -174,23 +194,56 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
       try {
         const config = await loadKlarnaPublicConfig();
         if (config.network) {
-          const { mountNetworkButton } = await import('./networkButton');
           if (disposed) return;
-          unmount = await mountNetworkButton(container, config.client_id, shape,
-            () => authorizePurchase(undefined, true), message => {
-              inFlight = false;
-              if (disposed) return;
-              setError(message);
-              setProcessing(false);
-            });
-          if (disposed) unmount?.();
-          else setReady(true);
-          return;
+          setNetwork(true);
+          setUseNetworkButton(config.networkPayments === true);
+          const selection = current.current;
+          if (selection.scope === 'select-size') return;
+          const response = await fetch('/api/klarna/quote', {
+            method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(selection.scope === 'cart' ? { scope: 'cart' }
+              : { handle: selection.handle, variantId: selection.variantId, quantity: selection.quantity }),
+            signal: AbortSignal.timeout(10000),
+          });
+          if (!response.ok) throw new Error('Prisen kunne ikke hentes.');
+          const offer: ExpressQuote = await response.json();
+          if (disposed) return;
+          if (offer.checkoutMethod === 'shopify') { setStandardOffer(offerKey); return; }
+          const amount = offer.orderPayload.order_amount;
+          if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error('Ugyldig beløp.');
+          const { mountNetworkButton, networkPresentation, visibleOptions } = await import('./networkButton');
+          if (disposed) return;
+          if (config.networkPayments !== true) {
+            // Start v1 in the original user gesture. Validate the prepared cart
+            // against this quote again before passing the result to the server.
+            classicOffer = offer;
+            const { view } = await networkPresentation(config.client_id, amount);
+            if (disposed) return;
+            if (!view || !visibleOptions(view).length) {
+              setHidden(true);
+              setReady(true);
+              return;
+            }
+          } else {
+            unmount = await mountNetworkButton(container, config.client_id, shape, amount,
+              () => authorizePurchase(undefined, offer), message => {
+                inFlight = false;
+                if (disposed) return;
+                setError(message);
+                setProcessing(false);
+              });
+            if (disposed) unmount?.();
+            else {
+              setHidden(!unmount);
+              setReady(true);
+            }
+            return;
+          }
         }
         await loadKlarnaExpressCheckoutSdk();
         if (disposed || !window.Klarna?.Payments.Buttons) return;
         window.Klarna.Payments.Buttons.init({ client_id: config.client_id }).load({
-          container: `#${container.id}`, theme: 'light', shape, locale: 'nb-NO',
+          container: `#${container.id}`, theme: 'default', shape, locale: 'nb-NO',
           on_click: authorize => { void authorizePurchase(authorize); },
         }, result => {
           if (disposed) return;
@@ -221,15 +274,22 @@ export function KlarnaProductExpressCheckout({ handle, variantId, scope, shape =
       observer.disconnect();
       container.remove();
     };
-  }, [suffix, standardCheckout, retry, shape]);
+  }, [suffix, standardCheckout, retry, shape, offerKey, chooseSize]);
 
   return (
-    <div className="w-full min-w-0 font-sans">
-      <div ref={hostRef} inert={disabled || pending} aria-busy={processing || (!standardCheckout && !ready && !error)}>
-        {standardCheckout
+    <div hidden={hidden} className="w-full min-w-0 font-sans">
+      <div ref={hostRef} inert={disabled || pending} aria-busy={processing || (!chooseSize && !standardCheckout && !ready && !error)}>
+        {chooseSize
+          ? <button type="button" className={styles.standard} onClick={onSelectSize}>Velg størrelse</button>
+          : standardCheckout
           ? <button type="button" ref={fallbackRef} disabled={disabled || pending} className={styles.standard}>Fortsett til kassen</button>
-          : <div ref={slotRef} className={styles.host} />}
+          : <div ref={slotRef} className={useNetworkButton ? styles.network : styles.host} />}
       </div>
+      {scope !== 'select-size' && !standardCheckout && !loadFailed && (
+        <p className="mt-1 text-center text-xs leading-snug font-normal">
+          <a href="/personvern#klarna-lagring" className="underline underline-offset-2">Slik bruker Klarna nettleserlagring</a>
+        </p>
+      )}
       {processing && !error && <p role="status" className="mt-2 text-sm leading-snug">Åpner betaling …</p>}
       {error && <p role="alert" className="mt-2 text-sm leading-snug">{error}</p>}
       {loadFailed && !standardCheckout && <button type="button" onClick={() => {

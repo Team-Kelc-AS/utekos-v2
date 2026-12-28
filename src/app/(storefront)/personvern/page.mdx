@@ -7,7 +7,7 @@ import styles from './privacy.module.css'
 
 # Personvern
 
-<p>Sist oppdatert: <time dateTime="2026-10-28">28. oktober 2026</time></p>
+<p>Sist oppdatert <time dateTime="2026-12-28">28. desember 2026</time></p>
 
 </header>
 
@@ -19,6 +19,7 @@ import styles from './privacy.module.css'
   { id: 'formal-grunnlag', label: 'Formål, behandlingsgrunnlag og nødvendighet' },
   { id: 'leverandorer', label: 'Leverandører og mottakere' },
   { id: 'cookies', label: 'Informasjonskapsler og sporing' },
+  { id: 'klarna-lagring', label: 'Nettleserlagring hos Klarna' },
   { id: 'lagring', label: 'Hvor lenge opplysningene lagres' },
   { id: 'overforinger', label: 'Behandling utenfor EØS' },
   { id: 'rettigheter', label: 'Dine rettigheter og valg' },
@@ -160,6 +161,31 @@ Nødvendige teknologier støtter blant annet sikkerhet, handlekurv, checkout. An
 Nettstedet sender den aktive sporingspolicyen til Shopify Customer Privacy API. Nettstedet svarer ikke særskilt på den eldre nettleserinnstillingen «Do Not Track», fordi den ikke har en entydig standard. Der leverandøren støtter Global Privacy Control, kan dette signalet bli håndtert av leverandørens personvernmekanisme.
 
 Du kan slette eller blokkere informasjonskapsler i nettleseren. Nødvendige funksjoner som handlekurv og checkout kan da slutte å virke.
+
+</section>
+
+<section id="klarna-lagring" aria-labelledby="klarna-lagring-heading">
+
+<h2 id="klarna-lagring-heading">Nettleserlagring hos Klarna</h2>
+
+Når vi viser Klarna for betaling eller innlogging, bruker Klarna nødvendig lagring i nettleseren. Dette hjelper Klarna med å holde tjenesten tilgjengelig, sikre kontoen din og forebygge svindel. Klarna kan også gjenkjenne enheten ved hjelp av blant annet nettlesernavn, IP-adresse, tidssone og språkinnstillinger.
+
+Klarna leverer teknologien. Førstepart betyr at opplysningen ligger på utekos.no. Tredjepart betyr at den ligger i en ramme fra Klarna. Vedvarende lagring har ingen fast utløpstid. Du kan fjerne den i nettleseren.
+
+<div className={styles.tableScroll} role="region" aria-label="Klarna Web SDK og lagringstid" tabIndex={0}>
+<table>
+<thead><tr><th scope="col">Navn</th><th scope="col">Formål</th><th scope="col">Lagring og varighet</th></tr></thead>
+<tbody>
+<tr><td><code>__klarna_sdk_shopping-session</code></td><td>Identifiserer handleøkten for å sikre tjenesten og forebygge svindel.</td><td>Tredjepart på js.klarna.com. Vedvarende lokal lagring.</td></tr>
+<tr><td><code>__klarna_sdk_shopping-session</code></td><td>Viser om en handleøkt finnes, slik at Klarna bare åpner den sikre rammen ved behov.</td><td>Førstepart. Vedvarende lokal lagring.</td></tr>
+<tr><td><code>__klarna_sdk_config</code></td><td>Bidrar til stabil drift, sikker kontotilgang og feilsøking.</td><td>Førstepart. Øktlagring til du lukker fanen.</td></tr>
+<tr><td><code>__klarna_sdk_version</code></td><td>Sørger for at nettleseren bruker samme versjon av Klarna på tvers av sider.</td><td>Førstepart. Lokal lagring i 24 timer.</td></tr>
+<tr><td><code>__klarna_sdk_payment-api</code></td><td>Identifiserer den gjeldende betalingsforespørselen.</td><td>Førstepart. Øktlagring til du lukker fanen.</td></tr>
+</tbody>
+</table>
+</div>
+
+Les mer om hvordan [Klarna behandler personopplysninger](https://www.klarna.com/no/personvern/).
 
 </section>
 

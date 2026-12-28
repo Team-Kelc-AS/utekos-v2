@@ -6,7 +6,11 @@ import { readPublicConfig } from "@/lib/klarna/server";
 export async function GET() {
   await connection();
   try {
-    return NextResponse.json({ ...readPublicConfig(), ...(process.env.KLARNA_NETWORK_ENABLED === 'true' ? { network: true } : {}) }, { headers: privateHeaders });
+    const config = readPublicConfig();
+    const networkPayments = process.env.VERCEL_ENV === 'production' && config.environment === 'production'
+      && process.env.KLARNA_WEB_EXPRESS_V2_ENABLED === 'true';
+    return NextResponse.json({ ...config, ...(process.env.KLARNA_NETWORK_ENABLED === 'true'
+      ? { network: true, networkPayments } : {}) }, { headers: privateHeaders });
   } catch {
     return NextResponse.json(
       { error: "Klarna er midlertidig utilgjengelig." },

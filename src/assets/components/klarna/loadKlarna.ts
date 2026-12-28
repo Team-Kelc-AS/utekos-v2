@@ -27,7 +27,8 @@ export function loadKlarnaExpressCheckoutSdk(): Promise<void> {
   sdkPromise = new Promise<void>((resolve, reject) => {
     const priorCallback = window.klarnaAsyncCallback;
     let settled = false;
-    const script = document.createElement('script');
+    const existing = document.querySelector<HTMLScriptElement>('script[src="https://x.klarnacdn.net/kp/lib/v1/api.js"]');
+    const script = existing ?? document.createElement('script');
     const finish = (error?: Error) => {
       if (settled) return;
       settled = true;
@@ -35,7 +36,7 @@ export function loadKlarnaExpressCheckoutSdk(): Promise<void> {
       script.removeEventListener('load', ready);
       script.removeEventListener('error', failed);
       if (window.klarnaAsyncCallback === ready) window.klarnaAsyncCallback = priorCallback;
-      if (error) { script.remove(); sdkPromise = undefined; reject(error); }
+      if (error) { if (!existing) script.remove(); sdkPromise = undefined; reject(error); }
       else resolve();
     };
     const ready = () => {
@@ -46,13 +47,16 @@ export function loadKlarnaExpressCheckoutSdk(): Promise<void> {
     const failed = () => finish(new Error('Klarna kunne ikke lastes. Prøv igjen senere.'));
     const timeout = window.setTimeout(failed, 15_000);
     window.klarnaAsyncCallback = ready;
-    document.getElementById(SCRIPT_ID)?.remove();
-    script.id = SCRIPT_ID;
-    script.src = 'https://x.klarnacdn.net/kp/lib/v1/api.js';
-    script.async = true;
     script.addEventListener('load', ready);
     script.addEventListener('error', failed);
-    document.body.append(script);
+    // Register the callback before inserting the asynchronous script. React
+    // hoists <script async> into the head, so place it explicitly in the body.
+    if (!existing) {
+      script.id = SCRIPT_ID;
+      script.src = 'https://x.klarnacdn.net/kp/lib/v1/api.js';
+      script.async = true;
+      document.body.prepend(script);
+    } else ready();
   });
   return sdkPromise;
 }
