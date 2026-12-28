@@ -70,6 +70,26 @@ test("default selection prefers an available Stor; falls back to available then 
   );
 });
 
+test("an advertised TechDown variant is previewed without selecting its size", () => {
+  const id = params => variants.resolveVariant(techdown, params).id.split("/").at(-1);
+  const ad = { farge: "fjellbla", annonsevare: "2" };
+  assert.equal(id(ad), "2");
+  assert.equal(variants.awaitsSizeChoice(techdown, variants.resolveVariant(techdown, ad), ad), true);
+  // A real choice wins; sold-out, unknown, repeated or mismatched values keep the ordinary preview.
+  assert.equal(id({ ...ad, storrelse: "stor" }), "3");
+  assert.equal(id({ ...ad, variant: "3" }), "3");
+  assert.equal(id({ annonsevare: "1" }), "3");
+  assert.equal(id({ annonsevare: "999" }), "3");
+  assert.equal(id({ annonsevare: ["2", "2"] }), "3");
+  assert.equal(id({ farge: "vargnatt", annonsevare: "2" }), "5");
+  const other = product([variant(2, "Middels"), variant(3, "Stor")], "utekos-dun");
+  assert.equal(variants.resolveVariant(other, { annonsevare: "2" }).id, "gid://shopify/ProductVariant/3");
+  // Choosing a size drops the advertised variant from the address.
+  const size = variants.variantOptions(techdown, variants.resolveVariant(techdown, ad))
+    .find(option => option.name === "Størrelse").values.find(value => value.value === "Middels");
+  assert.equal(size.href.includes("annonsevare"), false);
+});
+
 test("TechDown awaits a size unless the link names one or everything is sold out", () => {
   const preview = variants.resolveVariant(techdown);
   for (const params of [{}, { farge: "fjellbla" }, { utm_source: "facebook", fbclid: "x" }])

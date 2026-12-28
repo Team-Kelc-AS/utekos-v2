@@ -7,6 +7,8 @@ const optionNames: Record<string, string> = { 'Størrelse': 'storrelse', Size: '
 export function optionParam(name: string) { return optionNames[name] ?? null; }
 export function optionLabel(name: string) { return optionParam(name) === 'storrelse' ? 'Størrelse' : name; }
 export const variantParamKeys = ['variant', 'farge', 'storrelse', 'kjonn'] as const;
+/** The variant an ad showed. It never selects a size, it only decides which one is previewed and measured. */
+export const adVariantParam = 'annonsevare';
 type VariantSelection = Pick<ProductVariant, 'id' | 'selectedOptions' | 'availableForSale'>;
 export function publicVariants<T extends VariantSelection>(product: { handle: string; variants: { nodes: T[] } }) {
   if (!isPublicProduct(product.handle)) return [];
@@ -28,6 +30,10 @@ export function resolveVariant<T extends VariantSelection>(product: { handle: st
     const query = params[key] as string;
     return slugifyVariantOption(value) === query || (['Liten', 'Middels', 'Stor', 'Større'].includes(value) && resolveTechDownSizeValue(query) === value);
   }));
+  if (product.handle === 'utekos-techdown' && !id && !params.storrelse) {
+    const shown = matches.find(v => v.availableForSale && v.id.split('/').at(-1) === params[adVariantParam]);
+    if (shown) return shown;
+  }
   const defaultVariant = (product.handle === 'comfyrobe'
     ? variants.find(v => v.selectedOptions.some(o => optionParam(o.name) === 'storrelse' && o.value === 'XL'))
     : undefined) ?? preferred(variants);
