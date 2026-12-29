@@ -24,6 +24,7 @@ import { recordJourney } from "./journey";
 import { buildDataLayer } from "./data-layer";
 import { claimCartEvent } from "./cartEventGate";
 import { mirrorToClarity } from "./clarityBridge";
+import { signalSnapchatEarly } from "./snapchatEarlySignal";
 import {
   subscribeStorefrontActions,
   type ActionContext,
@@ -156,6 +157,8 @@ export async function dispatchEvent(event: StorefrontEvent, prepared = false, la
   const existing = deliveries.get(key);
   if (existing) return existing;
   const openAiClick = landing && Boolean(landingOpenAiAdsReference(window.location));
+  // Before enrichment and collection, which a quick exit can cut short.
+  if (stillAllowed(event)) signalSnapchatEarly(enrichWithCachedCustomerMatching(event));
   const work = (async () => {
     // Start Google readiness alongside Meta enrichment.
     const google = prepared ? Promise.resolve(event) : enrichCanonicalEventWithGoogleAnalyticsIds(event);
