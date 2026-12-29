@@ -1,7 +1,5 @@
 const VARIANT_FIELDS = `
-  id title availableForSale currentlyNotInStock quantityAvailable taxable sku barcode
-  price { amount currencyCode }
-  compareAtPrice { amount currencyCode }
+  id title taxable
   image { url altText width height }
   selectedOptions { name value }
 `;

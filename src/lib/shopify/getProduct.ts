@@ -1,6 +1,6 @@
+import { readCatalogStock } from './catalogStock';
 import { isPublicProduct } from '@/lib/products/publicProduct';
 import 'server-only';
-import { productFacts } from '@/lib/product-card/catalogFacts';
 import { completeConnection } from './completeConnection';
 import { cacheLife } from 'next/dist/server/use-cache/cache-life';
 import { cacheTag } from 'next/dist/server/use-cache/cache-tag';
@@ -19,14 +19,13 @@ type ProductResponse = Omit<ShopifyProduct, 'options'> & {
 
 export async function getProduct(handle: string): Promise<ShopifyProduct | null> {
   'use cache';
-  const card = productFacts(handle);
-  if (!isPublicProduct(handle) || (card && !card.channels.storefront)) return null;
+  if (!isPublicProduct(handle)) return null;
   cacheTag('shopify:products', `shopify:product:${handle}`);
   const { product } = await shopifyFetch<{ product: ProductResponse | null }, { handle: string }>({
     query: PRODUCT_QUERY, variables: { handle },
   });
   if (!product) { cacheLife('seconds'); return null; }
-  const [images, variants, collections] = await Promise.all([
+  const [images, variants, collections, applyStock] = await Promise.all([
     completeConnection(product.images, async (after) => {
       const data = await shopifyFetch<{ product: Pick<ProductResponse, 'images'> | null }, { handle: string; after: string }>({
         query: PRODUCT_IMAGES_QUERY, variables: { handle, after },
@@ -48,12 +47,14 @@ export async function getProduct(handle: string): Promise<ShopifyProduct | null>
       if (!data.product) throw new Error('Product disappeared during collection pagination');
       return data.product.collections;
     }),
+    readCatalogStock(),
   ]);
-  cacheLife('minutes');
+  cacheLife('seconds');
+  const nodes = applyStock(product.id, variants.nodes);
+  if (!nodes.length) return null;
   return {
     ...product, images, collections,
-    variants: card?.productId === product.id ? { ...variants, nodes: variants.nodes.filter(node =>
-      card.variants.some(v => v.id === node.id.split('/').at(-1))) } : variants,
+    variants: { ...variants, nodes },
     // Preserve the UI contract while using Storefront 2026-10's optionValues.
     options: product.options.map(option => ({ name: option.name, values: option.optionValues.map(value => value.name) })),
   };

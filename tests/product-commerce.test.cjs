@@ -581,6 +581,7 @@ function productHarness(handler) {
     tags = [];
   const api = loadTypeScript("lib/shopify/getProduct.ts", {
     mocks: {
+    './catalogStock': { readCatalogStock: async () => (_id, nodes) => nodes },
       "next/dist/server/use-cache/cache-life": {
         cacheLife: (life) => lifetimes.push(life),
       },
@@ -644,7 +645,7 @@ test("getProduct returns all image and variant pages while preserving source ord
     "shopify:products",
     "shopify:product:utekos-techdown",
   ]);
-  assert.deepEqual(h.lifetimes, ["minutes"]);
+  assert.deepEqual(h.lifetimes, ["seconds"]);
 });
 
 test("missing product retains the short negative-cache policy and makes no pagination requests", async () => {

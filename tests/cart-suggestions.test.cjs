@@ -32,6 +32,7 @@ test('suggestion server removes unavailable, out-of-stock and backordered produc
   const candidate = (id, extra = {}) => ({ id, handle: id, title: id, availableForSale: true, totalInventory: 3, tags: [], priceRange: { minVariantPrice: money(299) }, variants: { nodes: [{ id: `${id}-sold`, availableForSale: false, currentlyNotInStock: false, price: money(299) }, { id: `${id}-ready`, title: 'Orange', availableForSale: true, currentlyNotInStock: false, price: money(299), image: null }], pageInfo: { hasNextPage: false } }, ...extra });
   const ready = candidate('utekos-stapper');
   const api = loadTypeScript('lib/cart/suggestion-products.ts', { mocks: {
+    '@/lib/shopify/catalogStock': { readCatalogStock: async () => (id, nodes) => id === 'utekos-stapper' ? nodes : [] },
     '@/lib/shopify/client': { shopifyFetch: async () => ({ accessories: { nodes: [ready, candidate('sold', { totalInventory: 0 })] }, recommended: { nodes: [ready, candidate('hidden', { availableForSale: false })] } }) },
     '@/lib/shopify/getProduct': {},
   } });

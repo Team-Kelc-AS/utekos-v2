@@ -15,6 +15,7 @@ test('retired Svale has no public variants or product content', () => {
 
 test('retired product direct lookup stops before contacting Shopify', async () => {
   const { getProduct } = loadTypeScript('lib/shopify/getProduct.ts', { mocks: {
+    './catalogStock': { readCatalogStock: async () => (_id, nodes) => nodes },
     'next/dist/server/use-cache/cache-life': { cacheLife() {} },
     'next/dist/server/use-cache/cache-tag': { cacheTag() {} },
     './client': { shopifyFetch() { throw new Error('Must not request retired product'); } },

@@ -1,4 +1,5 @@
 import 'server-only';
+import { readCatalogStock } from './catalogStock';
 
 import { cacheLife } from 'next/dist/server/use-cache/cache-life';
 import { cacheTag } from 'next/dist/server/use-cache/cache-tag';
@@ -43,6 +44,7 @@ export async function getProductCards(): Promise<ProductCardData[]> {
     return data.products;
   });
 
+  const applyStock = await readCatalogStock();
   const cards = await Promise.all(products.map(async (product) => {
     const collections = await completeConnection(product.collections, async after => {
       const data = await shopifyFetch<{ product: Pick<ProductResponse, 'collections'> | null }, { handle: string; after: string }>({
@@ -51,7 +53,7 @@ export async function getProductCards(): Promise<ProductCardData[]> {
       if (!data.product) throw new Error('Product disappeared during card collection pagination');
       return data.product.collections;
     });
-    const variants = product.variants.pageInfo.hasNextPage
+    const source = product.variants.pageInfo.hasNextPage
       ? await readAll<StockVariant>(async (after) => {
           if (after === null) return product.variants;
           const data = await shopifyFetch<{ product: Pick<ProductResponse, 'variants'> | null }, { handle: string; after: string }>({
@@ -62,6 +64,7 @@ export async function getProductCards(): Promise<ProductCardData[]> {
         })
       : product.variants.nodes;
 
+    const variants = applyStock(product.id, source);
     return publicVariants({ handle: product.handle, variants: { nodes: variants } })
       .filter(variant => variant.availableForSale && variant.currentlyNotInStock === false)
       .map(variant => ({ product: { id: product.id, handle: product.handle, title: product.title, vendor: product.vendor, productType: product.productType, collections, variants: { nodes: variants } }, variant }));

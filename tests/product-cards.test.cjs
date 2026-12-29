@@ -14,6 +14,7 @@ const product = (variants, handle = 'test-product') => ({ id: `product-${handle}
 function harness(responses) {
   const calls = [];
   const api = loadTypeScript('lib/shopify/getProductCards.ts', { mocks: {
+    './catalogStock': { readCatalogStock: async () => (_id, nodes) => nodes },
     'next/dist/server/use-cache/cache-life': { cacheLife() {} },
     'next/dist/server/use-cache/cache-tag': { cacheTag() {} },
     './client': { shopifyFetch: async (request) => {
