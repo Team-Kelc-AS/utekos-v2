@@ -37,6 +37,14 @@ export const merchantShippingService: ShippingService = {
   '@type': 'ShippingService', '@id': MERCHANT_SHIPPING_SERVICE_ID,
   name: 'Ordinær frakt i Norge', url: `${policyUrl}#frakt-og-levering`,
   description: 'Ordinær frakt i Norge koster 99 kr på bestillinger under 999 kr. Fra 999 kr er ordinær frakt gratis.',
+  // Same terms as /frakt-og-retur. No UTC offset: 14:00 is Oslo local time all year.
+  // https://developers.google.com/search/docs/appearance/structured-data/shipping-policy
+  handlingTime: {
+    '@type': 'ServicePeriod',
+    businessDays: ['https://schema.org/Monday', 'https://schema.org/Tuesday', 'https://schema.org/Wednesday', 'https://schema.org/Thursday', 'https://schema.org/Friday'],
+    cutoffTime: '14:00:00',
+    duration: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
+  },
   shippingConditions: [
     {
       '@type': 'ShippingConditions',

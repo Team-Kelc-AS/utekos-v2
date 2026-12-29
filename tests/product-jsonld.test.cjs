@@ -89,7 +89,9 @@ test('new variants of current products keep the applicable shipping and return p
     const result = buildProductJsonLd(product([variant({ id: 'gid://shopify/ProductVariant/999', price: { amount, currencyCode: 'NOK' } })]), null);
     assert.equal(result.offers.shippingDetails.shippingRate.value, expected);
     assert.equal(result.offers.hasMerchantReturnPolicy, undefined);
-    assert.equal(result.offers.shippingDetails.deliveryTime.handlingTime, undefined);
+    assert.deepEqual(plain(result.offers.shippingDetails.deliveryTime.handlingTime), {
+      '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY',
+    });
     assert.deepEqual(plain(result.offers.shippingDetails.deliveryTime.transitTime), {
       '@type': 'QuantitativeValue', minValue: 1, maxValue: 4, unitCode: 'DAY',
     });

@@ -22,8 +22,11 @@ export function productOfferPolicies(handle: string, money: Money): Pick<Offer, 
         '@type': 'OpeningHoursSpecification',
         dayOfWeek: ['https://schema.org/Monday', 'https://schema.org/Tuesday', 'https://schema.org/Wednesday', 'https://schema.org/Thursday', 'https://schema.org/Friday', 'https://schema.org/Saturday'],
       },
+      // Confirmed by the merchant on 2026-12-29: orders before 14:00 on a weekday
+      // ship the same day, all others on the next weekday. Google documents only
+      // min/max here; the cutoff itself is stated in merchantShippingService.
+      handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
       // Transit after carrier collection, NOT total time from order placement.
-      // Handling time remains missing evidence; do not invent 0 or 1 day.
       transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 4, unitCode: 'DAY' },
     },
   };

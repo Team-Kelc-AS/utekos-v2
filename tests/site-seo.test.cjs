@@ -106,7 +106,10 @@ test('shared merchant policies preserve complete return terms and standard Norwa
   assert.equal(service['@id'], 'https://utekos.no/frakt-og-retur#shipping-service');
   assert.equal(service.url, 'https://utekos.no/frakt-og-retur#frakt-og-levering');
   assert.equal(service.description, 'Ordinær frakt i Norge koster 99 kr på bestillinger under 999 kr. Fra 999 kr er ordinær frakt gratis.');
-  for (const field of ['handlingTime', 'fulfillmentType', 'validForMemberTier']) assert.equal(service[field], undefined);
+  assert.equal(service.handlingTime.cutoffTime, '14:00:00');
+  assert.equal(service.handlingTime.businessDays.length, 5);
+  assert.equal(service.handlingTime.duration.maxValue, 1);
+  for (const field of ['fulfillmentType', 'validForMemberTier']) assert.equal(service[field], undefined);
   assert.equal(service.shippingConditions.length, 2);
   for (const condition of service.shippingConditions) {
     assert.equal(condition.shippingDestination.addressCountry, 'NO');
