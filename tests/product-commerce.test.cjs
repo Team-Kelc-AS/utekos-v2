@@ -645,7 +645,7 @@ test("getProduct returns all image and variant pages while preserving source ord
     "shopify:products",
     "shopify:product:utekos-techdown",
   ]);
-  assert.deepEqual(h.lifetimes, ["seconds"]);
+  assert.deepEqual(h.lifetimes, ["minutes"]);
 });
 
 test("missing product retains the short negative-cache policy and makes no pagination requests", async () => {

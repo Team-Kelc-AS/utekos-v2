@@ -49,7 +49,8 @@ export async function getProduct(handle: string): Promise<ShopifyProduct | null>
     }),
     readCatalogStock(),
   ]);
-  cacheLife('seconds');
+  // Product details are also read by prerendered pages outside Suspense.
+  cacheLife('minutes');
   const nodes = applyStock(product.id, variants.nodes);
   if (!nodes.length) return null;
   return {
