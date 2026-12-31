@@ -5,6 +5,8 @@ import Breadcrumbs from '@/components/Breadcrumbs';
 import { CategoryRelatedGuides } from '@/components/knowledge/RelatedContent';
 import { ShippingReturnsSummary } from '@/components/commerce/ShippingReturnsSummary';
 import { categories, listingPath } from '@/lib/catalog/categories';
+import { buildCampingJsonLd, campingBreadcrumbs } from '@/lib/seo/JSON-LD/buildCampingJsonLd';
+import { serializeJsonLd } from '@/lib/seo/JSON-LD/serializeJsonLd';
 import { NBCC_PATH } from '@/lib/nbcc/content';
 import { getProduct } from '@/lib/shopify/getProduct';
 import { campingVariantCards } from '@/lib/catalog/campingVariantCards';
@@ -25,11 +27,12 @@ export async function CampingPage({ searchParams }: CategoryPageProps) {
   const models = await Promise.all(products.map(product => getProduct(product.handle)));
   const cards = campingVariantCards(models.filter(product => product !== null));
   return <main className={styles.page} data-tracking-route={listingPath(categoryKey)}>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildCampingJsonLd(cards, page)) }} />
     <CampingScene>
       <Image src="/images/products/bobil-camping.webp" alt="Bobil med campingstoler, bord og tent bålpanne ved en fjord i solnedgang" width={2017} height={807} sizes="100vw" className={styles.heroImage} loading="eager" fetchPriority="high" />
     </CampingScene>
     <div className={styles.container}>
-      <Breadcrumbs items={[{ label: 'Forsiden', href: '/' }, { label: 'Produkter', href: '/produkter' }, { label: category.label }]} />
+      <Breadcrumbs items={campingBreadcrumbs} />
       <header className={styles.hero}>
         <h1>{category.title}</h1>
         <div><p>{category.intro}</p><a href="#camping-products" className={styles.heroLink}>Finn ditt varmeplagg <span aria-hidden="true">↓</span></a></div>

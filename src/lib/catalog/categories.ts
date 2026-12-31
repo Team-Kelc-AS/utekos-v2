@@ -33,7 +33,7 @@ export const categories = {
   "camping-og-bobil": {
     label: "Camping og bobil",
     title: "Skreddersy varmen på camping- og bobiltur",
-    description: "Se hvordan Utekos-plaggene er skreddersydd camping og bobil.",
+    description: "Finn varmeplagg til kjølige morgener og sene kvelder på campingplassen. Se modeller, farger og størrelser fra Utekos til camping- og bobilturen.",
     intro:
       "Morgenkaffen utenfor bobilen, en pause i campingstolen eller en lang kveld rundt campingbordet. Her finner du komfortable varmeplagg som både oppgraderer og forlenger de fine stundene utendørs. Juster, form og nyt.",
     guidanceTitle: "Velg ut fra hvordan du reiser",

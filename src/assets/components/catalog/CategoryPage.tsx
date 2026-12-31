@@ -26,6 +26,7 @@ import { absoluteUrl, productPath } from "@/lib/seo/site";
 import {
   buildRobotsMetadata,
   buildWebsiteSocialMetadata,
+  type SocialImage,
 } from "@/lib/seo/siteMetadata";
 import { getProductListing } from "@/lib/shopify/getProductListing";
 import { NBCC_PATH } from "@/lib/nbcc/content";
@@ -56,6 +57,7 @@ export async function readCategoryListing(
 export async function getCategoryMetadata(
   key: ListingKey,
   searchParams: Promise<SearchParams>,
+  image?: SocialImage,
 ): Promise<Metadata> {
   const listing = await readCategoryListing(key, searchParams);
   const category = key === "all" ? catalogIndex : categories[key];
@@ -65,7 +67,7 @@ export async function getCategoryMetadata(
     title,
     description: category.description,
     alternates: { canonical },
-    ...buildWebsiteSocialMetadata(title, category.description, canonical),
+    ...buildWebsiteSocialMetadata(title, category.description, canonical, image),
     robots: buildRobotsMetadata(listing.products.length > 0),
   };
 }
