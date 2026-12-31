@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/Accordion";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import SupportJsonLd from "@/components/SupportJsonLd";
 import { supportPages } from "@/lib/seo/supportPages";
 import { googleSansFlex } from "@/lib/fonts";
 import { getContactEmailConfig } from "@/lib/contact";
@@ -18,6 +19,7 @@ function ContactFormSection() {
 export default function ContactPage() {
   return (
     <main className={`${googleSansFlex.variable} ${styles.page}`}>
+      <SupportJsonLd page="contact" />
       <div className={styles.container}>
         <div className={styles.breadcrumbs}>
           <Breadcrumbs items={supportPages.contact.breadcrumbs} />
@@ -58,7 +60,7 @@ export default function ContactPage() {
 
         <section className={styles.faq} aria-labelledby="contact-faq-heading">
           <h2 id="contact-faq-heading">Vanlige spørsmål til kundeservice</h2>
-          <Accordion>
+          <Accordion keepMounted>
             <AccordionItem value="faq-1">
               <AccordionTrigger>Hvordan får jeg hjelp med bestillingen min?</AccordionTrigger>
               <AccordionContent>

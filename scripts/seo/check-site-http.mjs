@@ -42,6 +42,39 @@ function checkIdentity($, route) {
   return all;
 }
 
+function checkContactPage($, nodes, meta) {
+  assert.equal($('main').length, 1);
+  assert.equal($('body script[type="application/ld+json"]').length, 1);
+  const script = $('main > script#support-contact[type="application/ld+json"]');
+  assert.equal(script.length, 1, 'Contact graph must be inside main');
+  const graph = JSON.parse(script.text())['@graph'];
+  const page = graph.find(node => node['@type'] === 'ContactPage');
+  const crumbs = graph.find(node => node['@type'] === 'BreadcrumbList');
+  const service = nodes.find(node => node['@type'] === 'OnlineStore').contactPoint;
+  assert.equal(page.mainEntity['@id'], service['@id']);
+  assert.equal(page.url, service.url);
+  assert.equal(page.breadcrumb['@id'], crumbs['@id']);
+  const labels = $('main nav[aria-label="Brødsmuler"] [data-slot="breadcrumb-item"]').toArray();
+  assert.deepEqual(crumbs.itemListElement.map(item => item.name), labels.map(el => $(el).text().trim()));
+
+  const links = $('main aside a[href]').toArray().map(el => $(el).attr('href'));
+  assert.ok(links.includes(`mailto:${service.email}`));
+  assert.ok(links.includes(`tel:${service.telephone}`));
+  const faq = $('main section[aria-labelledby="contact-faq-heading"]');
+  const questions = faq.find('button[aria-expanded]');
+  assert.ok(questions.length > 0);
+  assert.equal(faq.find('[role="region"]').filter((_, el) => $(el).text().trim()).length,
+    questions.length, 'Each contact FAQ answer must be present before interaction');
+
+  assert.equal(meta('og:image:width', 'property'), '1200');
+  assert.equal(meta('og:image:height', 'property'), '630');
+  assert.equal(meta('og:image:type', 'property'), 'image/jpeg');
+  const alt = meta('og:image:alt', 'property');
+  assert.ok(alt?.includes(service.email));
+  assert.ok(alt.replace(/\s/g, '').includes(service.telephone));
+  assert.equal(meta('twitter:image:alt'), alt);
+}
+
 for (const route of routes) {
   for (const [agent, userAgent] of Object.entries(agents)) {
     const response = await fetch(`${base}${route}`, { headers: { 'user-agent': userAgent }, signal: AbortSignal.timeout(90_000) });
@@ -64,6 +97,7 @@ for (const route of routes) {
     assert.equal(meta('robots')?.includes('noindex'), preview);
     assert.match(meta('robots'), /max-image-preview:large/);
     const nodes = checkIdentity($, route);
+    if (route === '/kontaktskjema') checkContactPage($, nodes, meta);
     if (route === '/') assert.deepEqual(nodes.map(node => node['@type']), ['OnlineStore', 'WebSite', 'WebPage']);
     if (route === '/produkter/camping-og-bobil') {
       const pageGraph = $('main script[type="application/ld+json"]');
