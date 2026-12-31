@@ -1,5 +1,6 @@
 import 'server-only';
-import type { Article, BreadcrumbList, Graph, ImageObject, Person, Thing, WebPage } from 'schema-dts';
+import type { Article, BreadcrumbList, Graph, ImageObject, Person, Table, Thing, WebPage } from 'schema-dts';
+import { sizeGuideTables } from '../../products/sizeGuideData';
 import { absoluteUrl } from '../site';
 import { SITE_CUSTOMER_SERVICE_ID, SITE_ORGANIZATION_ID, SITE_WEBSITE_ID, siteIdentity } from '../siteIdentity';
 import { supportPages, supportProductFamilies, type SupportPageKey } from '../supportPages';
@@ -60,6 +61,12 @@ export function buildSupportJsonLd(key: SupportPageKey): Graph {
     ];
   } else {
     webpage.about = productFamilies;
+    if (key === 'sizeGuide') {
+      webpage.hasPart = Object.values(sizeGuideTables).map(({ id, name }): Table => ({
+        '@type': 'Table', '@id': `${url}#${id}`, url: `${url}#${id}`,
+        name, inLanguage: siteIdentity.language, isPartOf: { '@id': pageId },
+      }));
+    }
     if ('article' in page) {
       const article: Article = {
         '@type': 'Article', '@id': `${url}#article`, url,

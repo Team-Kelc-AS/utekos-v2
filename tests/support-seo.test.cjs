@@ -117,6 +117,19 @@ test('founder and article markup contain documented facts and no inferred public
   assert.ok(families.every(node => node['@type'] === 'Thing' && node.url.startsWith(origin + '/produkter/')));
 });
 
+test('size guide describes the three linked measurement tables as parts of its WebPage', () => {
+  const page = plain(buildSupportJsonLd('sizeGuide'))['@graph'][0];
+  const fragments = ['tech-down-measurements', 'utekos-measurements', 'comfyrobe-measurements'];
+  assert.deepEqual(page.hasPart.map(table => table.url), fragments.map(id => `${page.url}#${id}`));
+  for (const table of page.hasPart) {
+    assert.equal(table['@type'], 'Table');
+    assert.equal(table['@id'], table.url);
+    assert.equal(table.isPartOf['@id'], page['@id']);
+    assert.equal(table.inLanguage, page.inLanguage);
+    assert.ok(table.name.trim());
+  }
+});
+
 test('shipping policy page links to shared policies and uses its visible revision date', () => {
   const page = plain(buildSupportJsonLd('shippingReturns'))['@graph'][0];
   const merchant = plain(buildSiteJsonLd())['@graph'][0];

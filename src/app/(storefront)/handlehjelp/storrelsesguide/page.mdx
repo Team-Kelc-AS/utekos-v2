@@ -1,11 +1,12 @@
 {/* page.mdx */}
 import { SizeGuideGrid, SizeOptionCard, ComfyrobeSizeCard, GuideNotice, GuideInfoCard, GuideStep, measurementSectionClasses } from './SizeGuideCards';
 import { TECH_DOWN_MEASUREMENT_COLUMNS, TECH_DOWN_SIZE_ROWS, TECH_DOWN_SLEEVE_GUIDE } from '@/lib/products/techDownSizes';
+import { comfyrobeData, sizeGuideTables, utekosData } from '@/lib/products/sizeGuideData';
 import { Separator } from '@/components/ui/separator';
 
 # Størrelsesguide
 
-Finn den perfekte passformen. Her finner du detaljerte mål og anbefalinger for alle våre modeller, slik at du enkelt kan velge den størrelsen som passer din kroppsfasong og ditt bruk aller best.
+Velg modellen din og sammenlign plaggmålene i tabellen med et plagg som passer deg. Legg plagget flatt med glidelåsen lukket før du måler.
 
 <TableOfContents
   title="Finn størrelsen til ditt plagg"
@@ -13,9 +14,9 @@ Finn den perfekte passformen. Her finner du detaljerte mål og anbefalinger for 
   className="bg-[#001211]! bg-[linear-gradient(90deg,#001211,#001a18,#001f1c,#001f1c,#001a18,#001211)]!"
   entries={[
     { id: "techdown", label: "Utekos TechDown™" },
+    { id: "faq", label: "Ofte stilte spørsmål om TechDown™" },
     { id: "mikrofiber", label: "Utekos Dun™ og Utekos Mikrofiber™" },
     { id: "comfyrobe", label: "Comfyrobe™" },
-    { id: "faq", label: "Ofte stilte spørsmål om TechDown™" },
     { id: "storrelsesbytte", label: "Gratis størrelsesbytte" },
   ]}
 />
@@ -30,13 +31,13 @@ Finn den perfekte passformen. Her finner du detaljerte mål og anbefalinger for 
 Utekos TechDown™ er designet med en normal og balansert passform over skuldre, bryst og ermer. Velg størrelse primært ut fra høyden din, og tilpass deretter valget etter hvor mye rom du ønsker til varme klær under. Plagget har en fyldig, isolert konstruksjon med YKK®-glidelåser og innvendig snorstramming slik at du enkelt kan justere silhuetten.
 
 <SizeGuideGrid>
-  <SizeOptionCard id="liten" title="Liten" measurement="155–165 cm." label="Din høyde" tableId="tech-down-measurements">
+  <SizeOptionCard id="liten" title="Liten" measurement="155–165 cm." label="Din høyde" tableId={sizeGuideTables.techDown.id}>
 
   Velg Liten hvis du ønsker en komfortabel og romslig passform. Ligger du i det øvre sjiktet mot 165 cm, vil du få en noe mer kroppsnær opplevelse.
 
   </SizeOptionCard>
 
-  <SizeOptionCard id="middels" title="Middels" measurement="165–175 cm." label="Din høyde" tableId="tech-down-measurements">
+  <SizeOptionCard id="middels" title="Middels" measurement="165–175 cm." label="Din høyde" tableId={sizeGuideTables.techDown.id}>
 
   Velg Middels hvis du ønsker en komfortabel og romslig passform. Ligger du i det øvre sjiktet mot 175 cm, vil du få en noe mer kroppsnær opplevelse.
 
@@ -47,14 +48,14 @@ Utekos TechDown™ er designet med en normal og balansert passform over skuldre,
   title="Stor"
   measurement="175–185 cm."
   label="Din høyde"
-  tableId="tech-down-measurements"
+  tableId={sizeGuideTables.techDown.id}
 >
 
   Gir en god romslighet for de fleste. Hvis du nærmer deg 185 cm i høyde, vil passformen oppleves som mer skreddersydd og kroppsnær.
 
 </SizeOptionCard>
 
-  <SizeOptionCard id="større" title="Større" measurement="185 cm og høyere." label="Din høyde" tableId="tech-down-measurements">
+  <SizeOptionCard id="større" title="Større" measurement="185 cm og høyere." label="Din høyde" tableId={sizeGuideTables.techDown.id}>
 
   Det naturlige valget hvis du er over 185 cm. Også et utmerket valg for deg som er lavere, men kraftig bygget og ønsker ekstra romslighet til bevegelse.
 
@@ -91,10 +92,10 @@ Utekos TechDown™ er designet med en normal og balansert passform over skuldre,
 
 <Separator className="my-[clamp(2.5rem,5vw,3.5rem)] bg-[#f0eee9]/20" />
 
-<section id="tech-down-measurements" aria-labelledby="techdown--plaggmål-i-centimeter" className={measurementSectionClasses}>
+<section id={sizeGuideTables.techDown.id} aria-labelledby="techdown--plaggmål-i-centimeter" className={measurementSectionClasses}>
 <span id="tech-down-measurements-caption" />
 
-<h3 id="techdown--plaggmål-i-centimeter" className="mt-6 text-[clamp(1.4rem,2vw,1.8rem)] leading-[1.3] font-extrabold text-balance">Utekos TechDown™</h3>
+<h3 id="techdown--plaggmål-i-centimeter" className="mt-6 text-[clamp(1.4rem,2vw,1.8rem)] leading-[1.3] font-extrabold text-balance">{sizeGuideTables.techDown.name}</h3>
 
 <MeasurementTable aria-labelledby="techdown--plaggmål-i-centimeter" className="table-auto! [&_th:first-child]:w-auto! max-sm:[&_th]:text-[clamp(0.75rem,3.6vw,1rem)]! max-sm:[&_td]:text-[clamp(0.75rem,3.6vw,1rem)]! max-sm:[&_th]:px-1! max-sm:[&_td]:px-1!">
   <TableHeader>
@@ -120,10 +121,10 @@ Utekos TechDown™ er designet med en normal og balansert passform over skuldre,
 
 <Card className="rounded-3xl bg-[#001211] bg-[linear-gradient(90deg,#001211,#001a18,#001f1c,#001f1c,#001a18,#001211)]! shadow-none">
 <CardHeader>
-<CardTitle><h3 id="techdown-faq-title" className="m-0 text-[clamp(1.4rem,2vw,1.8rem)] leading-[1.3] font-extrabold text-balance">Ofte stilte spørsmål</h3></CardTitle>
+<CardTitle><h3 id="techdown-faq-title" className="m-0 text-[clamp(1.4rem,2vw,1.8rem)] leading-[1.3] font-extrabold text-balance">Ofte stilte spørsmål om TechDown™</h3></CardTitle>
 </CardHeader>
 <CardContent>
-<Accordion>
+<Accordion keepMounted>
 
 <AccordionItem value="normal-passform">
   <AccordionTrigger headingLevel={4}>
@@ -189,16 +190,18 @@ Utekos TechDown™ er designet med en normal og balansert passform over skuldre,
 
 ## Utekos Dun™ og Utekos Mikrofiber™
 
-For våre Dun- og Mikrofiber-modeller er størrelsesspranget mellom Medium og Large bevisst gjort betydelig. Plaggene er utstyrt med smarte justeringer som lar deg forme passformen etter mengden klær du har under, og hvordan du selv ønsker å bruke plagget.
+Medium sitter tettere på kroppen. Velg Large hvis du er over 180 cm eller trenger mer plass til tykke klær under.
+
+**Vurderer du Small?** Begge modellene finnes også i Small. Tabellen viser målene for Medium og Large. [Kontakt oss for hjelp med Small](/kontaktskjema).
 
 <SizeGuideGrid>
-<SizeOptionCard id="medium" title="Medium" measurement="Opptil ca. 180 cm." label="Din høyde" tableId="utekos-measurements">
+<SizeOptionCard id="medium" title="Medium" measurement="Opptil ca. 180 cm." label="Din høyde" tableId={sizeGuideTables.utekos.id}>
 
   Gir en generøs og romslig passform, men følger likevel kroppen tettere. Perfekt for bruk over lettere klær, som en varm genser eller t-skjorte.
 
 </SizeOptionCard>
 
-<SizeOptionCard id="large" title="Large" measurement="Over 180 cm." label="Din høyde" tableId="utekos-measurements">
+<SizeOptionCard id="large" title="Large" measurement="Over 180 cm." label="Din høyde" tableId={sizeGuideTables.utekos.id}>
 
   For deg over 180 cm, eller for deg som ønsker en overdimensjonert "kokong"-effekt med maksimal plass til tykke lag – for eksempel en boblejakke. Kan trekkes helt ned over beina.
 
@@ -229,10 +232,10 @@ For våre Dun- og Mikrofiber-modeller er størrelsesspranget mellom Medium og La
 </SizeGuideGrid>
 </section>
 
-<section id="utekos-measurements" aria-labelledby="dun-og-mikrofiber--plaggmål-i-centimeter" className={`${measurementSectionClasses} pt-[clamp(2rem,4vw,3rem)]`}>
+<section id={sizeGuideTables.utekos.id} aria-labelledby="dun-og-mikrofiber--plaggmål-i-centimeter" className={`${measurementSectionClasses} pt-[clamp(2rem,4vw,3rem)]`}>
 <span id="utekos-measurements-caption" />
 
-<h3 id="dun-og-mikrofiber--plaggmål-i-centimeter" className="mt-6 text-[clamp(1.4rem,2vw,1.8rem)] leading-[1.3] font-extrabold text-balance">Størrelsestabell: Utekos Dun™ og Mikrofiber™</h3>
+<h3 id="dun-og-mikrofiber--plaggmål-i-centimeter" className="mt-6 text-[clamp(1.4rem,2vw,1.8rem)] leading-[1.3] font-extrabold text-balance">{sizeGuideTables.utekos.name}</h3>
 
 <MeasurementTable aria-labelledby="dun-og-mikrofiber--plaggmål-i-centimeter">
 <TableHeader>
@@ -243,15 +246,13 @@ For våre Dun- og Mikrofiber-modeller er størrelsesspranget mellom Medium og La
 </TableRow>
 </TableHeader>
 <TableBody>
-<TableRow><TableHead scope="row">Total lengde (nakke til bunn)</TableHead><TableCell>170 cm</TableCell><TableCell>200 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Brystvidde (flatmål)</TableHead><TableCell>66 cm</TableCell><TableCell>75 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Armlengde (fra senter bryst)</TableHead><TableCell>85 cm</TableCell><TableCell>100 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Armlengde (fra kropp)</TableHead><TableCell>55 cm</TableCell><TableCell>65 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Bredde nederst (flatmål)</TableHead><TableCell>66 cm</TableCell><TableCell>75 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Lengde på glidelås (V-hals)</TableHead><TableCell>73 cm</TableCell><TableCell>85.5 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Høyde på hette</TableHead><TableCell>35 cm</TableCell><TableCell>35 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Høyde på baklomme</TableHead><TableCell>42 cm</TableCell><TableCell>42 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Fullengde inkl. hette</TableHead><TableCell>205 cm</TableCell><TableCell>235 cm</TableCell></TableRow>
+  {utekosData.map(row => (
+    <TableRow key={row.measurement}>
+      <TableHead scope="row">{row.measurement}</TableHead>
+      <TableCell>{row.m}</TableCell>
+      <TableCell>{row.l}</TableCell>
+    </TableRow>
+  ))}
 </TableBody>
 </MeasurementTable>
 </section>
@@ -281,10 +282,10 @@ Comfyrobe™ har en rektangulær, unisex og bevisst romslig passform, med god pl
 </ComfyrobeSizeCard>
 </SizeGuideGrid>
 
-<section id="comfyrobe-measurements" aria-labelledby="comfyrobe--plaggmål-i-centimeter" className={measurementSectionClasses}>
+<section id={sizeGuideTables.comfyrobe.id} aria-labelledby="comfyrobe--plaggmål-i-centimeter" className={measurementSectionClasses}>
 <span id="comfyrobe-measurements-caption" />
 
-<h3 id="comfyrobe--plaggmål-i-centimeter" className="mt-6 text-[clamp(1.4rem,2vw,1.8rem)] leading-[1.3] font-extrabold text-balance">Comfyrobe™</h3>
+<h3 id="comfyrobe--plaggmål-i-centimeter" className="mt-6 text-[clamp(1.4rem,2vw,1.8rem)] leading-[1.3] font-extrabold text-balance">{sizeGuideTables.comfyrobe.name}</h3>
 
 <MeasurementTable scrollable aria-labelledby="comfyrobe--plaggmål-i-centimeter">
 <TableHeader>
@@ -295,20 +296,13 @@ Comfyrobe™ har en rektangulær, unisex og bevisst romslig passform, med god pl
 </TableRow>
 </TableHeader>
 <TableBody>
-<TableRow><TableHead scope="row">Total lengde (fra HSP til front)</TableHead><TableCell>97 cm</TableCell><TableCell>113 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Glidelåslengde</TableHead><TableCell>85 cm</TableCell><TableCell>95 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Bredde over bryst</TableHead><TableCell>65 cm</TableCell><TableCell>77 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Ermelengde</TableHead><TableCell>57 cm</TableCell><TableCell>66 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Skulderbredde</TableHead><TableCell>53 cm</TableCell><TableCell>71 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Mansjettbredde</TableHead><TableCell>14 1/2 cm</TableCell><TableCell>18 1/2 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Mansjetthøyde</TableHead><TableCell>6 cm</TableCell><TableCell>6 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Splitt-høyde</TableHead><TableCell>16 cm</TableCell><TableCell>20 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Kragehøyde</TableHead><TableCell>11 cm</TableCell><TableCell>11 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Lommehøyde</TableHead><TableCell>18 cm</TableCell><TableCell>22 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Hettehøyde</TableHead><TableCell>35 cm</TableCell><TableCell>40 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Hettebredde</TableHead><TableCell>27 cm</TableCell><TableCell>32 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Underarmsbredde</TableHead><TableCell>19 cm</TableCell><TableCell>23 cm</TableCell></TableRow>
-<TableRow><TableHead scope="row">Ermehull</TableHead><TableCell>32 cm</TableCell><TableCell>38 cm</TableCell></TableRow>
+  {comfyrobeData.map(row => (
+    <TableRow key={row.measurement}>
+      <TableHead scope="row">{row.measurement}</TableHead>
+      <TableCell>{row.xs}</TableCell>
+      <TableCell>{row.lxl}</TableCell>
+    </TableRow>
+  ))}
 </TableBody>
 </MeasurementTable>
 </section>
@@ -326,7 +320,7 @@ Ble det feil størrelse? Vi ordner og betaler returfrakten slik at du kostnadsfr
 <SizeGuideGrid>
 <GuideStep number={1} title="Ta kontakt med oss" badge="warmth">
 
-  Send en e-post til kundeservice@kelc.no eller ring 40 21 63 43 innen 14 kalenderdager etter at du mottok pakken, så hjelper vi deg med en returetikett.
+  Send en e-post til [kundeservice@kelc.no](mailto:kundeservice@kelc.no) eller ring [40 21 63 43](tel:+4740216343) innen 14 kalenderdager etter at du mottok pakken, så hjelper vi deg med en returetikett.
 
 </GuideStep>
 

@@ -1,3 +1,10 @@
+// The page and its structured data share the same measurement section links and headings.
+export const sizeGuideTables = {
+  techDown: { id: 'tech-down-measurements', name: 'Plaggmål for Utekos TechDown™' },
+  utekos: { id: 'utekos-measurements', name: 'Plaggmål for Utekos Dun™ og Utekos Mikrofiber™' },
+  comfyrobe: { id: 'comfyrobe-measurements', name: 'Plaggmål for Comfyrobe™' }
+} as const
+
 export const comfyrobeData = [
   {
     measurement: 'Total lengde (fra HSP til front)',

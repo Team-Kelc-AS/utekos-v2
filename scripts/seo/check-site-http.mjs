@@ -42,6 +42,38 @@ function checkIdentity($, route) {
   return all;
 }
 
+function checkSizeGuide($, meta) {
+  assert.equal($('main').length, 1);
+  assert.equal($('body script[type="application/ld+json"]').length, 1);
+  const script = $('main > script#support-sizeGuide[type="application/ld+json"]');
+  assert.equal(script.length, 1, 'Size guide graph must be inside main');
+  const graph = JSON.parse(script.text())['@graph'];
+  const page = graph.find(node => node['@type'] === 'WebPage');
+  assert.equal(page.url, $('link[rel="canonical"]').attr('href'));
+  assert.equal($('main h1').text().trim(), 'Størrelsesguide');
+  const tables = $('main table').toArray();
+  assert.equal(tables.length, 3);
+  assert.equal(page.hasPart.length, tables.length);
+  tables.forEach((el, index) => {
+    const table = $(el);
+    const section = table.closest('section[id]');
+    const part = page.hasPart[index];
+    assert.equal(part['@type'], 'Table');
+    assert.equal(part.url, `${page.url}#${section.attr('id')}`);
+    assert.equal(part.name, section.find(`h3[id="${table.attr('aria-labelledby')}"]`).text().trim());
+    assert.ok(table.find('tbody tr').length > 0, `Missing measurements for ${part.name}`);
+  });
+  const questions = $('#faq button[aria-expanded]');
+  assert.equal(questions.length, 5);
+  assert.equal($('#faq [role="region"]').filter((_, el) => $(el).text().trim()).length,
+    questions.length, 'Each size guide FAQ answer must be present before interaction');
+  assert.equal(meta('og:image:width', 'property'), '1200');
+  assert.equal(meta('og:image:height', 'property'), '630');
+  const alt = meta('og:image:alt', 'property');
+  assert.ok(alt?.trim() && alt === alt.trim());
+  assert.equal(meta('twitter:image:alt'), alt);
+}
+
 function checkAboutPage($, meta) {
   assert.equal($('main').length, 1);
   assert.equal($('body script[type="application/ld+json"]').length, 1);
@@ -122,6 +154,7 @@ for (const route of routes) {
     const nodes = checkIdentity($, route);
     if (route === '/kontaktskjema') checkContactPage($, nodes, meta);
     if (route === '/om-oss') checkAboutPage($, meta);
+    if (route === '/handlehjelp/storrelsesguide') checkSizeGuide($, meta);
     if (route === '/') assert.deepEqual(nodes.map(node => node['@type']), ['OnlineStore', 'WebSite', 'WebPage']);
     if (route === '/produkter/camping-og-bobil') {
       const pageGraph = $('main script[type="application/ld+json"]');
