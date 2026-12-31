@@ -47,6 +47,7 @@ export function buildSupportJsonLd(key: SupportPageKey): Graph {
     };
     webpage.mainEntity = { '@id': SITE_ORGANIZATION_ID };
     webpage.about = [{ '@id': SITE_ORGANIZATION_ID }, { '@id': founder['@id']! }];
+    webpage.primaryImageOfPage = { '@id': founderImage['@id']! };
     nodes.push(founder, founderImage);
   } else if (key === 'contact') {
     webpage.about = { '@id': SITE_ORGANIZATION_ID };

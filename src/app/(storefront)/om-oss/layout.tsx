@@ -12,18 +12,14 @@ export const metadata = buildSupportMetadata("about");
 
 export default function AboutLayout({ children }: { children: ReactNode }) {
   return (
-    <>
+    <main className={`${googleSansFlex.variable} ${styles.page}`}>
       <SupportJsonLd page="about" />
-      <main className={`${googleSansFlex.variable} ${styles.page}`}>
-        <div className={styles.breadcrumbBar}>
-          <div className={`${styles.container} ${styles.breadcrumbs}`}>
-            <Breadcrumbs
-              items={supportPages.about.breadcrumbs}
-            />
-          </div>
+      <div className={styles.breadcrumbBar}>
+        <div className={`${styles.container} ${styles.breadcrumbs}`}>
+          <Breadcrumbs items={supportPages.about.breadcrumbs} />
         </div>
-        {children}
-      </main>
-    </>
+      </div>
+      {children}
+    </main>
   );
 }

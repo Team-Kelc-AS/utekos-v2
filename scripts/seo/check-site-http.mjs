@@ -42,6 +42,29 @@ function checkIdentity($, route) {
   return all;
 }
 
+function checkAboutPage($, meta) {
+  assert.equal($('main').length, 1);
+  assert.equal($('body script[type="application/ld+json"]').length, 1);
+  const script = $('main > script#support-about[type="application/ld+json"]');
+  assert.equal(script.length, 1, 'About graph must be inside main');
+  const graph = JSON.parse(script.text())['@graph'];
+  const page = graph.find(node => node['@type'] === 'AboutPage');
+  const founder = graph.find(node => node['@type'] === 'Person');
+  const image = graph.find(node => node['@type'] === 'ImageObject');
+  assert.equal($('main h1').text().trim(), 'Om Utekos');
+  assert.equal(page.url, $('link[rel="canonical"]').attr('href'));
+  assert.equal(page.mainEntity['@id'], 'https://utekos.no/#organization');
+  assert.equal(page.primaryImageOfPage['@id'], image['@id']);
+  assert.equal(founder.image['@id'], image['@id']);
+  assert.ok($('main #historien').text().includes(founder.name));
+  assert.equal($('main #historien img').attr('alt'), image.caption);
+  assert.equal(meta('og:image:width', 'property'), '1200');
+  assert.equal(meta('og:image:height', 'property'), '630');
+  const alt = meta('og:image:alt', 'property');
+  assert.ok(alt?.trim() && alt === alt.trim());
+  assert.equal(meta('twitter:image:alt'), alt);
+}
+
 function checkContactPage($, nodes, meta) {
   assert.equal($('main').length, 1);
   assert.equal($('body script[type="application/ld+json"]').length, 1);
@@ -98,6 +121,7 @@ for (const route of routes) {
     assert.match(meta('robots'), /max-image-preview:large/);
     const nodes = checkIdentity($, route);
     if (route === '/kontaktskjema') checkContactPage($, nodes, meta);
+    if (route === '/om-oss') checkAboutPage($, meta);
     if (route === '/') assert.deepEqual(nodes.map(node => node['@type']), ['OnlineStore', 'WebSite', 'WebPage']);
     if (route === '/produkter/camping-og-bobil') {
       const pageGraph = $('main script[type="application/ld+json"]');

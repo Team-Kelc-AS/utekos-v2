@@ -15,10 +15,11 @@ export function AboutHero() {
         className={styles.heroImage}
       />
       <div className={styles.heroCopy}>
-        <h1 aria-label="Om Utekos">
+        <h1>
+          <span className="sr-only">Om Utekos</span>
           <Image
             src="/WordmarkWhite.svg"
-            alt="Utekos"
+            alt=""
             width={1280}
             height={311.16}
             loading="eager"

@@ -104,6 +104,7 @@ test('founder and article markup contain documented facts and no inferred public
   assert.equal(about[0].mainEntity['@id'], origin + '/#organization');
   const image = about.find(node => node['@type'] === 'ImageObject');
   assert.equal(founder.image['@id'], image['@id']);
+  assert.equal(about[0].primaryImageOfPage['@id'], image['@id']);
   assert.equal(image.url, origin + '/UtekosGrunder.webp');
   const article = plain(buildSupportJsonLd('maintenance'))['@graph'].find(node => node['@type'] === 'Article');
   assert.equal(article.headline, 'Riktig pleie. Varme som varer.');
