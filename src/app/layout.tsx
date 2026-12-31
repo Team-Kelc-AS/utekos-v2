@@ -22,8 +22,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="nb"
       className={`${googleSansFlex.variable} h-full antialiased`}
     >
+      <head>
+        <script
+          id="site-jsonld"
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildSiteJsonLd()) }}
+        />
+      </head>
       <body className="min-h-full flex flex-col">
-        <script id="site-jsonld" type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildSiteJsonLd()) }} />
         <StapeScripts />
         <Suspense fallback={null}><Tracking /><Telemetry /></Suspense>
         <Header />

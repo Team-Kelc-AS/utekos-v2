@@ -7,13 +7,14 @@ const base = process.env.SEO_TEST_ORIGIN ?? 'http://localhost:3000';
 const output = process.env.SEO_TEST_OUTPUT ?? '/tmp/utekos-site-seo-http';
 const preview = process.env.SEO_EXPECT_PREVIEW === '1';
 fs.mkdirSync(output, { recursive: true });
-const routes = ['/', '/kontaktskjema', '/om-oss', '/handlehjelp/storrelsesguide', '/handlehjelp/vask-og-vedlikehold', '/frakt-og-retur', '/personvern', '/forhandlere', '/produkter', '/produkter/camping-og-bobil/nbcc', '/produkter/utekos-techdown', '/uteguiden', '/uteguiden/hvorfor-blir-man-kald'];
+const routes = ['/', '/kontaktskjema', '/om-oss', '/handlehjelp/storrelsesguide', '/handlehjelp/vask-og-vedlikehold', '/frakt-og-retur', '/personvern', '/forhandlere', '/produkter', '/produkter/camping-og-bobil', '/produkter/camping-og-bobil/nbcc', '/produkter/utekos-techdown', '/uteguiden', '/uteguiden/hvorfor-blir-man-kald'];
 const agents = { browser: 'Mozilla/5.0', google: 'Googlebot', bing: 'bingbot', facebook: 'facebookexternalhit/1.1' };
 const results = [];
 
 function checkIdentity($, route) {
   const script = $('script#site-jsonld[type="application/ld+json"]');
   assert.equal(script.length, 1, `Root graph count: ${route}`);
+  assert.equal(script.parent().is('head'), true, `Root graph outside head: ${route}`);
   const all = [];
   $('script[type="application/ld+json"]').each((_, el) => {
     const data = JSON.parse($(el).text());
@@ -63,7 +64,27 @@ for (const route of routes) {
     assert.equal(meta('robots')?.includes('noindex'), preview);
     assert.match(meta('robots'), /max-image-preview:large/);
     const nodes = checkIdentity($, route);
-    if (route === '/') assert.deepEqual(nodes.map(node => node['@type']), ['OnlineStore', 'WebSite']);
+    if (route === '/') assert.deepEqual(nodes.map(node => node['@type']), ['OnlineStore', 'WebSite', 'WebPage']);
+    if (route === '/produkter/camping-og-bobil') {
+      const pageGraph = $('main script[type="application/ld+json"]');
+      assert.equal(pageGraph.length, 1);
+      const graph = JSON.parse(pageGraph.text())['@graph'];
+      assert.ok(graph.some(node => node['@type'] === 'CollectionPage'));
+      assert.ok(graph.some(node => node['@type'] === 'BreadcrumbList'));
+      const cards = $('#camping-products [data-product-card]').toArray();
+      const entries = graph.find(node => node['@type'] === 'ItemList')?.itemListElement ?? [];
+      assert.equal(entries.length, cards.length);
+      cards.forEach((el, i) => {
+        const card = $(el);
+        assert.equal(entries[i].position, i + 1);
+        assert.equal(entries[i].name, card.attr('aria-label'));
+        assert.equal(entries[i].url, new URL(card.find('a[href]').first().attr('href'), 'https://utekos.no').href);
+        assert.ok(entries[i].item['@id'].endsWith('#variant-' + card.attr('data-product-card').split('/').pop()));
+      });
+      assert.equal(meta('og:image:width', 'property'), '1200');
+      assert.equal(meta('og:image:height', 'property'), '630');
+      assert.ok(meta('og:image:alt', 'property')?.trim());
+    }
     if (route.startsWith('/uteguiden/')) assert.equal(nodes.filter(node => node['@type'] === 'Article').length, 1);
     if (route === '/produkter/utekos-techdown') {
       const product = nodes.find(node => ['Product', 'ProductGroup'].includes(node['@type']));
@@ -74,7 +95,7 @@ for (const route of routes) {
       const name = route === '/' ? 'home' : route.slice(1).replaceAll('/', '-');
       fs.writeFileSync(`${output}/${name}.html`, html);
       // Public schema + metadata only; suitable for external code validators.
-      fs.writeFileSync(`${output}/${name}-schema.html`, `<!doctype html><html lang="nb"><head>${$('head').html()}</head><body>${$('script[type="application/ld+json"]').toArray().map(el => $.html(el)).join('')}</body></html>`);
+      fs.writeFileSync(`${output}/${name}-schema.html`, `<!doctype html><html lang="nb"><head>${$('head').html()}</head><body>${$('body script[type="application/ld+json"]').toArray().map(el => $.html(el)).join('')}</body></html>`);
     }
     results.push({ route, agent, status: response.status, title, graphs: $('script[type="application/ld+json"]').length });
   }
