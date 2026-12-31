@@ -1,0 +1,168 @@
+/* «Ønsk deg denne»: secondary to the purchase, per DESIGN.md (one primary per view). */
+.entry {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.trigger.trigger {
+  margin-top: 0;
+  border-radius: 9999px;
+  border-color: #f0eee940;
+  font-weight: 600;
+}
+.trigger:hover {
+  background: #02252a;
+  border-color: #f0eee966;
+}
+.hint {
+  margin: 0;
+  color: #96a5a3;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.dialog {
+  width: min(30rem, calc(100% - 2rem));
+}
+.product {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid #033b37;
+  border-radius: 0.75rem;
+  background: #001a18;
+  line-height: 1.4;
+}
+.product strong {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.product span {
+  color: #96a5a3;
+  font-size: 0.875rem;
+}
+.product .productLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.form,
+.ready {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+.field {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.label {
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.optional {
+  color: #96a5a3;
+  font-weight: 400;
+}
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid #033b37;
+  border-radius: 0.5rem;
+  background: #001a18;
+  color: #f0eee9;
+  font: inherit;
+  font-weight: 400;
+}
+.input::placeholder {
+  color: #96a5a3;
+}
+.input:focus-visible {
+  outline: none;
+  border-color: #75dbd3;
+}
+.textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+.count {
+  justify-self: end;
+  color: #96a5a3;
+  font-size: 0.75rem;
+}
+
+.tones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.tone {
+  min-height: 36px;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid #f0eee933;
+  border-radius: 9999px;
+  background: transparent;
+  color: #f0eee9;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tone[aria-pressed="true"] {
+  border-color: #b94700;
+  background: #b947002e;
+}
+.tone:focus-visible,
+.channel:focus-visible {
+  outline: 2px solid #f0eee9;
+  outline-offset: 2px;
+}
+
+.muted {
+  margin: 0;
+  color: #96a5a3;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.readyLead {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #f0eee933;
+  border-radius: 9999px;
+  background: transparent;
+  color: #f0eee9;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.channel:hover {
+  background: #02252a;
+}
+.error {
+  margin: 1rem 0 0;
+  color: #ffb4ab;
+  font-size: 0.875rem;
+}

@@ -1,0 +1,178 @@
+/* Gift page: tonal layering and one primary action, per DESIGN.md. */
+.page {
+  background: #001a18;
+  color: #f0eee9;
+  font-family: var(--font-google-sans-flex), sans-serif;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 120;
+  font-weight: 500;
+  line-height: 1.6;
+  padding: 1.5rem 0 6rem;
+}
+.fallback {
+  min-height: 80vh;
+}
+/* Mobile reads who it is from first; desktop keeps the image beside the text. */
+.wish {
+  display: grid;
+  grid-template-areas: "intro" "media" "purchase";
+  gap: 1.5rem;
+  width: min(100% - 2rem, 72rem);
+  margin-inline: auto;
+}
+.intro {
+  grid-area: intro;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.purchase {
+  grid-area: purchase;
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.media {
+  grid-area: media;
+  overflow: hidden;
+  border: 1px solid #033b37;
+  border-radius: 0.75rem;
+  background: #012622;
+}
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-self: start;
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #d7a70059;
+  border-radius: 9999px;
+  color: #d7a700;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.title {
+  margin: 0;
+  max-width: 18ch;
+  font-size: clamp(1.875rem, 5vw, 3rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.message {
+  margin: 0;
+  padding: 0 0 0 1rem;
+  border-left: 2px solid #b94700;
+  border-radius: 0;
+  max-width: 55ch;
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.55;
+}
+.message p {
+  margin: 0;
+}
+.card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  border: 1px solid #033b37;
+  border-radius: 0.75rem;
+  background: #012622;
+}
+.productTitle {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.variant {
+  margin: 0;
+  color: #96a5a3;
+  font-size: 0.875rem;
+}
+.price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+.price strong {
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+.price del {
+  color: #f0eee9b3;
+}
+.stock {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.actions {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.actions > :is(button, a) {
+  border-radius: 9999px;
+  min-height: 48px;
+}
+.actions .details {
+  margin-top: 0;
+}
+.trust {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+.trust li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.trust svg {
+  flex-shrink: 0;
+}
+.trust a {
+  color: inherit;
+}
+.note {
+  margin: 0;
+  color: #96a5a3;
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 1024px) {
+  .page {
+    padding-top: 3rem;
+  }
+  .wish {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "media intro" "media purchase";
+    grid-template-rows: auto 1fr;
+    column-gap: 3rem;
+    row-gap: 1.5rem;
+    align-items: start;
+  }
+  .media {
+    position: sticky;
+    top: 6rem;
+  }
+}
