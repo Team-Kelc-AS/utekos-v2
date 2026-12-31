@@ -41,7 +41,20 @@ test('text-only messages and the browser empty-file placeholder remain supported
   assert.ok(calls.every(({ payload }) => !Object.hasOwn(payload, 'attachments')));
 });
 
+test('Next.js multipart decoding of an unselected file does not block contact delivery', async () => {
+  const { submit, calls, tracking } = setup();
+  const placeholder = new File([], 'undefined', { type: 'application/octet-stream' });
+  const result = await submit(submission([placeholder]));
+  assert.equal(result.status, 'success');
+  assert.equal(calls.length, 1);
+  assert.ok(!Object.hasOwn(calls[0].payload, 'attachments'));
+  assert.equal(tracking.length, 1);
+});
+
 for (const [label, files] of [
+  ['empty named binary', [new File([], 'photo.bin', { type: 'application/octet-stream' })]],
+  ['empty PNG named undefined', [new File([], 'undefined', { type: 'image/png' })]],
+  ['non-empty binary named undefined', [new File([png], 'undefined', { type: 'application/octet-stream' })]],
   ['too many images', Array.from({ length: 4 }, (_, i) => new File([png], `${i}.png`, { type: 'image/png' }))],
   ['too many bytes', [new File([Buffer.alloc(4_000_001)], 'large.png', { type: 'image/png' })]],
   ['empty named image', [new File([], 'empty.png', { type: 'image/png' })]],

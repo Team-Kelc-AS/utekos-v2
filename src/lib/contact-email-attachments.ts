@@ -26,6 +26,13 @@ export async function prepareContactAttachments(entries: FormDataEntryValue[]): 
   if (selected.some((entry) => typeof entry === "string")) return { error: "Velg gyldige bildefiler som vedlegg." };
   const files = selected.filter((entry): entry is File => typeof entry !== "string")
     .filter((file) => file.name || file.size);
+  // Next.js 16.5.1's hydrated multipart decoder gives the browser's empty
+  // file placeholder the literal name "undefined". Keep real uploads validated.
+  const [only] = files;
+  if (files.length === 1 && only.name === "undefined" &&
+      only.size === 0 && only.type === "application/octet-stream") {
+    return { attachments: [] };
+  }
   const error = validateContactAttachmentSelection(files);
   if (error) return { error };
 
