@@ -4,7 +4,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const { load } = require('cheerio');
-const { resolveSitemap } = require('next/dist/build/webpack/loaders/metadata/resolve-route-data');
 const { loadTypeScript } = require('./load-typescript.cjs');
 
 const { DUN_PRODUCT_GALLERY_IMAGES } = loadTypeScript('lib/products/gallery/dun/dunProductGalleryImages.ts');
@@ -20,7 +19,7 @@ const { sitemapImages, productSitemapImages, editorialSitemapImages } = loadType
     './gallery/mikrofiber/mikrofiberProductGalleryImages': { MICROFIBER_MOBILE_GALLERY_IMAGES: [] },
   },
 });
-const { encodeSitemapEntry } = loadTypeScript('lib/seo/sitemapXml.ts');
+const { serializeSitemap } = loadTypeScript('lib/seo/sitemapXml.ts');
 
 test('product sitemap includes responsive galleries and exact color-specific images', () => {
   const variants = [{ selectedOptions: [{ name: 'Farge', value: 'Fjellblå' }] }, {
@@ -54,7 +53,7 @@ test('curated editorial image sources exist without transforming their originals
 test('Christmas image sitemap includes the displayed hero exactly once', () => {
   const url = 'https://utekos.no/uteguiden/julegaven-til-den-som-har-alt';
   const images = sitemapImages(editorialSitemapImages['/uteguiden/julegaven-til-den-som-har-alt']);
-  const xml = resolveSitemap([encodeSitemapEntry({ url, images })]);
+  const xml = serializeSitemap([{ url, images }]);
   const $ = load(xml, { xml: true });
   const emittedImages = $('image\\:loc').map((_, element) => $(element).text()).get();
 
@@ -66,16 +65,16 @@ test('Christmas image sitemap includes the displayed hero exactly once', () => {
   assert.ok(!emittedImages.some(image => image.includes('/uteguiden/social/')));
 });
 
-test('current Next serializer produces XML that preserves media URLs and video text', () => {
+test('serializer produces XML that preserves media URLs and video text', () => {
   const image = 'https://cdn.shopify.com/image.jpg?v=1&width=1200';
   const content = 'https://cdn.shopify.com/video.mp4?v=1&quality=high';
   const title = 'Størrelser & passform <Utekos>';
   const description = 'Svale "Stor" og TechDown™';
-  const xml = resolveSitemap([encodeSitemapEntry({
+  const xml = serializeSitemap([{
     url: 'https://utekos.no/produkter/utekos-svale',
     images: [image],
     videos: [{ title, description, thumbnail_loc: image, content_loc: content }],
-  })]);
+  }]);
   const $ = load(xml, { xml: true });
   assert.equal($('image\\:loc').text(), image);
   assert.equal($('video\\:content_loc').text(), content);

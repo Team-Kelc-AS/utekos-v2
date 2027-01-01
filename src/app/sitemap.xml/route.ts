@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { connection } from "next/dist/server/request/connection";
+import { connection } from "next/server";
 import { assertProductHandles, categorySlugs, listingPath } from "@/lib/catalog/categories";
 import { absoluteUrl, productPath } from "@/lib/seo/site";
 import { supportPages } from "@/lib/seo/supportPages";
@@ -10,15 +10,15 @@ import { NBCC_PATH } from "@/lib/nbcc/content";
 import { heroImage as nbccHeroImage, nbccProducts } from "@/lib/nbcc/products";
 import { getProduct } from "@/lib/shopify/getProduct";
 import { editorialSitemapImages, productSitemapImages, sitemapImages } from "@/lib/seo/sitemapImages";
-import { encodeSitemapEntry } from "@/lib/seo/sitemapXml";
+import { serializeSitemap } from "@/lib/seo/sitemapXml";
 import { homeSitemapVideos, getProductSitemapVideos } from "@/lib/seo/videoMedia";
 import { retailers, retailerPath } from "@/lib/retailers";
 import { techDownHero } from "@/lib/products/techDownModel";
 import { TECHDOWN_PRODUCT_GALLERY_IMAGES } from "@/lib/products/gallery/techdown/productGalleryImages";
 import { giftCardArtwork } from "@/lib/catalog/giftCardArtwork";
-import { campaign } from "./(marketing)/kampanje/julegaver/(oversikt)/_data/campaign";
+import { campaign } from "../(marketing)/kampanje/julegaver/(oversikt)/_data/campaign";
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+export async function GET(): Promise<Response> {
   // Check current publication on every crawl; draft products must not remain
   // in a cached sitemap after their product pages become unavailable.
   await connection();
@@ -86,5 +86,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
-  return entries.map(encodeSitemapEntry);
+  return new Response(serializeSitemap(entries), {
+    headers: {
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=0, must-revalidate",
+    },
+  });
 }

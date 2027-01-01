@@ -5,7 +5,8 @@
   "scripts": {
     "sync": "f() { git add . && git commit -m \"$1\" && git push; }; f",
     "dev": "node scripts/build-article-reading-times.mjs && node scripts/build-ai-summary-sources.mjs && next dev",
-    "build": "node scripts/build-article-reading-times.mjs && node scripts/build-ai-summary-sources.mjs && tsx scripts/prepare-ai-article-summaries.ts --check && node scripts/build-google-reviews.mjs && node scripts/performance/check-motion-budget.mjs && next build && node scripts/check-content-routes.mjs",
+    "build": "node scripts/build-article-reading-times.mjs && node scripts/build-ai-summary-sources.mjs && tsx scripts/prepare-ai-article-summaries.ts --check && node scripts/build-google-reviews.mjs && node scripts/performance/check-motion-budget.mjs && node --test tests/sitemap-*.test.cjs && next build && node scripts/check-content-routes.mjs && node scripts/seo/check-sitemap.mjs",
+    "check:sitemap": "node scripts/seo/check-sitemap.mjs",
     "build:reviews": "node scripts/build-google-reviews.mjs",
     "start": "next start",
     "pdf:worker": "node scripts/sync-pdf-worker.mjs",
@@ -99,7 +100,8 @@
     "shadcn": "4.21.4",
     "tailwindcss": "^4",
     "tsx": "4.21.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "xmllint-wasm": "5.3.0"
   },
   "intent": {
     "skills": [

@@ -39,3 +39,23 @@ Lokale kontroller er ikke bevis for publisering eller indeksering. Etter en auto
 - [Google: bildesitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/image-sitemaps).
 - [Google: videositemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/video-sitemaps).
 - [Google: videooppdagelse](https://developers.google.com/search/docs/appearance/video).
+
+## Automatisk validering av sitemap
+
+`src/app/sitemap.xml/route.ts` henter publiserte produkter ved forespørsel. XML fra
+`src/lib/seo/sitemapXml.ts` følger rekkefølgen i XSD-skjemaene. `lastmod` kommer
+før medieutvidelsene, og `video:thumbnail_loc` før `video:title`.
+
+Etter `next build` starter `pnpm build` den bygde appen på en lokal, tilfeldig
+port og validerer hele svaret fra `/sitemap.xml`. Feil i HTTP-status, innholdstype
+eller XSD-validering stopper bygget. Kontrollen bruker det aktuelle miljøets
+Shopify-tilgang. Skjemafilene leses lokalt og inngår ikke i forespørsler til butikken.
+
+- Kjør `node --test tests/sitemap-*.test.cjs` for lokale regresjonstester uten Shopify.
+- Kjør `pnpm check:sitemap` etter et bygg eller `pnpm check:sitemap https://utekos.no/sitemap.xml` for en tilgjengelig, publisert fil.
+
+`scripts/seo/xsd/combined.xsd` importerer lokale kopier fra 1. januar 2027 av
+[Sitemap 0.9](https://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd),
+[Google Image 1.1](https://www.google.com/schemas/sitemap-image/1.1/sitemap-image.xsd)
+og [Google Video 1.1](https://www.google.com/schemas/sitemap-video/1.1/sitemap-video.xsd).
+Ved oppdatering må både gyldige eksempler og avvisning av feil rekkefølge testes på nytt.
